@@ -16,6 +16,7 @@ from xml.etree import ElementTree as ET
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml.ns import qn
 
 
@@ -242,6 +243,44 @@ def _page_number_findings(document, spec: dict[str, Any], template: dict[str, An
     return findings
 
 
+def _organization_footer_findings(document, spec: dict[str, Any], template: dict[str, Any]) -> list[dict[str, str]]:
+    organization = spec["organizations"][template["organization"]]
+    expected_text = organization.get("footerText")
+    if not expected_text:
+        return []
+
+    common = spec["commonStyle"]
+    style = common["organizationFooter"]
+    section = document.sections[0]
+    footers = [("default", section.footer)]
+    if section.different_first_page_header_footer:
+        footers.insert(0, ("first-page", section.first_page_footer))
+
+    findings = []
+    for label, footer in footers:
+        paragraphs = [paragraph for paragraph in footer.paragraphs if paragraph.text.strip()]
+        if len(paragraphs) != 1 or paragraphs[0].text != expected_text:
+            findings.append(_finding(
+                "missing-organization-footer",
+                f"{label} footer must contain exactly the declared organization branding text.",
+            ))
+            continue
+
+        paragraph = paragraphs[0]
+        expected_alignment = getattr(WD_ALIGN_PARAGRAPH, style["alignment"].upper())
+        if paragraph.alignment != expected_alignment:
+            findings.append(_finding("organization-footer-alignment", f"{label} footer alignment does not match the rule spec."))
+        for run in paragraph.runs:
+            if run.text and (
+                run.font.size is None
+                or abs(run.font.size.pt - style["fontPt"]) > 0.05
+                or run.font.italic is not bool(style["italic"])
+            ):
+                findings.append(_finding("organization-footer-style", f"{label} footer typography does not match the rule spec."))
+                break
+    return findings
+
+
 def verify_docx(path: Path, spec: dict[str, Any], template: dict[str, Any]) -> dict[str, Any]:
     path = Path(path)
     findings: list[dict[str, str]] = []
@@ -306,6 +345,7 @@ def verify_docx(path: Path, spec: dict[str, Any], template: dict[str, Any]) -> d
 
     findings.extend(_paragraph_style_findings(document, spec, template))
     findings.extend(_page_number_findings(document, spec, template))
+    findings.extend(_organization_footer_findings(document, spec, template))
     findings.extend(_package_control_findings(path))
     semantic_findings = [finding for finding in findings if finding["code"] in SEMANTIC_FINDING_CODES]
     structural_findings = [finding for finding in findings if finding["code"] not in SEMANTIC_FINDING_CODES]

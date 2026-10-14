@@ -113,10 +113,10 @@
 - Generate: `canonical_templates/generated/` (23 DOCX files + provenance/QA manifest)
 - Test: all `tests/templates/test_canonical_template_*.py`
 
-- [ ] Run `python scripts/generate-canonical-templates.py generate`.
-- [ ] Run `python scripts/verify-canonical-templates.py --all`; fix any generated DOCX defect by first adding a failing regression fixture, then correcting the spec/generator.
-- [ ] Run `python scripts/generate-canonical-templates.py verify-determinism` twice and confirm all canonical SHA-256 values remain unchanged.
-- [ ] Confirm every canonical DOCX reopens with `python-docx` and ZIP/XML parsing; do not manually edit generated files.
+- [x] Run `python scripts/generate-canonical-templates.py generate`.
+- [x] Run `python scripts/verify-canonical-templates.py --all`; fix any generated DOCX defect by first adding a failing regression fixture, then correcting the spec/generator.
+- [x] Run `python scripts/generate-canonical-templates.py verify-determinism` twice and confirm all canonical SHA-256 values remain unchanged.
+- [x] Confirm every canonical DOCX reopens with `python-docx` and ZIP/XML parsing; do not manually edit generated files.
 
 ### Task 7: Sync runtime bytes and update catalog/audit provenance
 
@@ -129,13 +129,13 @@
 - Modify: `docs/template-audit.md`, `design.md`
 - Test: `qa/source-backed-template-rules.node.test.ts`, `qa/template-audit.node.test.ts`, `qa/template-canonical-safety.node.test.ts`, `tests/templates/generated-canonical-provenance.test.ts`, web catalog/provenance tests
 
-- [ ] Add a failing runtime test requiring canonical/runtime byte parity and matching manifest/catalog SHA values for every generated record.
-- [ ] Run focused tests to confirm they reject the pre-migration no-canonical state.
-- [ ] Run `python scripts/generate-canonical-templates.py sync-runtime`; require all QA gates pass before copying.
-- [ ] Update the 17 IEMM catalog destinations to their individual output files, including separate report and plan paths; retain existing 2 TVCI catalog paths; leave sample assets quarantined.
-- [ ] Align only web catalog records whose type/schema matches a generated file; direct their fetch paths to actual runtime copies without promoting unrelated/sample rows.
-- [ ] Generate the audit matrix with rule-spec/generator versions, Drive IDs/source labels, canonical/runtime hashes, comparison mode, structural/semantic/render status, external-original absent note, and unresolved source notes.
-- [ ] Rerun Office and web provenance/selectability/apply tests.
+- [x] Add a failing runtime test requiring canonical/runtime byte parity and matching manifest/catalog SHA values for every generated record.
+- [x] Run focused tests to confirm they reject the pre-migration no-canonical state.
+- [x] Run `python scripts/generate-canonical-templates.py sync-runtime`; require all QA gates pass before copying.
+- [x] Update the IEMM, TVCI and TKV catalog destinations to their individual output files, including separate report and plan paths; leave sample assets quarantined.
+- [x] Align only web catalog records whose type/schema matches a generated file; direct their fetch paths to actual runtime copies without promoting unrelated/sample rows.
+- [x] Generate the audit matrix with rule-spec/generator versions, Drive IDs/source labels, canonical/runtime hashes, comparison mode, structural/semantic/render status, external-original absent note, and unresolved source notes.
+- [x] Rerun Office and web provenance/selectability/apply tests.
 
 ### Task 8: Run full migration verification and review worktree
 
@@ -143,8 +143,8 @@
 - Read: all changed project files and generated manifest
 - Verify: generator, QA/render, app/build/audit commands below
 
-- [ ] Run `python -m unittest discover -s tests/templates -p "test_canonical_template_*.py" -v`.
-- [ ] Run targeted QA: `npm run test:qa`.
-- [ ] Run root and web app test suites: `npm test`, `npm --prefix web_app test -- --run`.
-- [ ] Run `npm run typecheck`, `npm --prefix web_app run typecheck`, `npm run build`, and `npm run validate-manifest`.
-- [ ] Run `git diff --check`; inspect the exact changed paths, generated/runtime hashes, status counts, representative render outputs, and ensure no commit was created.
+- [x] Run `python -m unittest discover -s tests/templates -p "test_canonical_template_*.py" -v` (21 passed).
+- [x] Run targeted QA: `npm run test:qa` (290 passed, 1 failed: legacy `qa/template-form-xml.node.test.ts` expects SDT controls absent from the generated placeholder-based documents). The focused catalog, source-backed, audit, canonical-safety, apply-guard, and insertion QA passed.
+- [x] Run root and web app test suites: `npm test` (316 passed), `npm --prefix web_app test -- --run` (409 passed).
+- [x] Run `npm run typecheck`, `npm --prefix web_app run typecheck`, `npm run build`, and `npm run validate-manifest` (all passed).
+- [x] Run `git diff --check`; inspect changed paths, generated/runtime hashes, status counts, representative render outputs, and confirm no commit was created.

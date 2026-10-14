@@ -11,19 +11,16 @@ import type { JSONContent } from '@tiptap/core';
 
 describe('Unit: 2-Tier Template Engine', () => {
   describe('Tier 1: Full Document AST Generation', () => {
-    it('rejects a bundled Công văn whose canonical DOCX has not been verified', () => {
-      expect(() => renderTemplateToTiptapDoc('tvci-cv', { SO_KY_HIEU: '102/TVCI-VP' }))
-        .toThrow(/canonical|xác minh/i);
+    it('renders the generated verified TVCI Công văn', () => {
+      expect(renderTemplateToTiptapDoc('tvci-cv', { SO_KY_HIEU: '102/TVCI-VP' }).type).toBe('doc');
     });
 
-    it('rejects a bundled Quyết định whose canonical DOCX has not been verified', () => {
-      expect(() => renderTemplateToTiptapDoc('tkv-qd', { SO_KY_HIEU: '99/QĐ-TKV' }))
-        .toThrow(/canonical|xác minh/i);
+    it('renders the generated verified TKV Quyết định', () => {
+      expect(renderTemplateToTiptapDoc('tkv-qd', { SO_KY_HIEU: '99/QĐ-TKV' }).type).toBe('doc');
     });
 
-    it('applies the same provenance gate through the editor alias', () => {
-      expect(() => renderTemplateToEditor('tvci-cv', { SO_KY_HIEU: '55/TVCI' }))
-        .toThrow(/canonical|xác minh/i);
+    it('applies generated verified templates through the editor alias', () => {
+      expect(renderTemplateToEditor('tvci-cv', { SO_KY_HIEU: '55/TVCI' }).type).toBe('doc');
     });
 
     it('throws error when template ID is not found in system', () => {

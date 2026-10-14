@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { createCoreEditorExtensions } from '@/editor/extensions';
 import type { SpellcheckControls } from '@/editor/spellcheck-extension';
 import { defaultDocumentState } from '@/editor/schema';
+import { createRecoveryStore, type RecoveryFailureReason, type RecoverySnapshot, type RecoverySnapshotInput } from '@/editor/recovery-store';
 import { Header } from '@/components/layout/Header';
 import { Sidebar, type SidebarTab } from '@/components/layout/Sidebar';
 import { StatusBar } from '@/components/layout/StatusBar';
@@ -22,6 +23,9 @@ import { runSpellcheckPreflight } from '@/spellcheck/preflight';
 import type { SpellcheckIssue } from '@/spellcheck/types';
 
 type WorkspaceUser = { username: string; role: 'user' | 'superadmin' };
+const DEFAULT_DOCUMENT_TITLE = 'Văn_bản_TVCI_mới.docx';
+const RECOVERY_DEBOUNCE_MS = 750;
+const recoveryStore = createRecoveryStore();
 
 export default function EditorWorkspace({ user }: { user: WorkspaceUser }) {
   return <EditorWorkspaceForUser key={user.username} user={user} />;
@@ -30,8 +34,13 @@ export default function EditorWorkspace({ user }: { user: WorkspaceUser }) {
 function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const router = useRouter();
   const [currentDriveFileId, setCurrentDriveFileId] = useState<string | null>(null);
-  const [documentTitle, setDocumentTitle] = useState('Văn_bản_TVCI_mới.docx');
+  const [documentTitle, setDocumentTitle] = useState(DEFAULT_DOCUMENT_TITLE);
+  const documentTitleRef = useRef(documentTitle);
+  documentTitleRef.current = documentTitle;
+  const [localDocumentId, setLocalDocumentId] = useState(createLocalDocumentId);
+  const localDocumentIdRef = useRef(localDocumentId);
   const [isSaved, setIsSaved] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [driveConnected, setDriveConnected] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<SidebarTab>('audit');
@@ -43,7 +52,21 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const [spellcheckLoading, setSpellcheckLoading] = useState(false);
   const [spellcheckError, setSpellcheckError] = useState<string | null>(null);
   const [dictionaryError, setDictionaryError] = useState<string | null>(null);
+  const [recoverySnapshots, setRecoverySnapshots] = useState<RecoverySnapshot[]>([]);
+  const [recoveryMessage, setRecoveryMessage] = useState<string | null>(null);
+  const recoveryTimerRef = useRef<number | null>(null);
+  const recoveryRevisionRef = useRef(0);
+  const recoverySourceDriveFileIdRef = useRef<string | undefined>(undefined);
+  const recoveryKnownRevisionsRef = useRef(new Map<string, Set<number>>());
+  const recoveryWriteQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const recoveryMountedRef = useRef(true);
+  const suppressDraftTrackingRef = useRef(false);
+  const editorRef = useRef<Editor | null>(null);
+  const documentSessionGenerationRef = useRef(0);
   const spellcheckControlsRef = useRef<SpellcheckControls | null>(null);
+  const hasUnsavedChangesRef = useRef(false);
+  const draftChangeRevisionRef = useRef(0);
+  const driveSaveInFlightRef = useRef(false);
   const ignoredSpellcheckIssueIdsRef = useRef(new Set<string>());
   const userDictionaryWordsRef = useRef<string[]>([]);
   const spellcheckErrorRef = useRef<string | null>(null);
@@ -52,6 +75,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [wordCount, setWordCount] = useState(0);
   const [paragraphCount, setParagraphCount] = useState(1);
+  const toastTimerRef = useRef<number | null>(null);
 
   const spellcheckCallbacksRef = useRef<{
     onIssues: (issues: SpellcheckIssue[]) => void;
@@ -112,7 +136,11 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
-    window.setTimeout(() => setToastMessage(null), 3500);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      setToastMessage(null);
+    }, 3500);
   }, []);
 
   const calculateStats = (ed: Editor | null | undefined) => {
@@ -133,16 +161,295 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     setParagraphCount(Math.max(1, paragraphs));
   };
 
+  const markDraftChanged = () => {
+    draftChangeRevisionRef.current += 1;
+    recoveryRevisionRef.current += 1;
+    hasUnsavedChangesRef.current = true;
+    setHasUnsavedChanges(true);
+    setIsSaved(false);
+    scheduleRecoverySnapshot();
+  };
+
+  const markDraftClean = () => {
+    clearRecoveryTimer();
+    hasUnsavedChangesRef.current = false;
+    setHasUnsavedChanges(false);
+  };
+
+  const confirmDraftReplacement = () => {
+    if (!hasUnsavedChangesRef.current) return true;
+    const revision = draftChangeRevisionRef.current;
+    const approved = window.confirm('Tài liệu hiện tại có thay đổi chưa lưu. Nếu tiếp tục, tài liệu hiện tại sẽ bị thay thế. Bạn có muốn tiếp tục?');
+    return approved && revision === draftChangeRevisionRef.current;
+  };
+
   const editor = useEditor({
     extensions: editorExtensions,
     content: defaultDocumentState,
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     onUpdate: ({ editor: updatedEditor }) => {
-      setIsSaved(false);
+      if (!suppressDraftTrackingRef.current) markDraftChanged();
       calculateStats(updatedEditor);
     },
   });
+
+  editorRef.current = editor;
+
+  useEffect(() => {
+    recoveryMountedRef.current = true;
+    let active = true;
+    setRecoveryMessage(null);
+    void recoveryStore.list(user.username).then((result) => {
+      if (!active) return;
+      if (!result.ok) {
+        setRecoveryMessage(recoveryFailureMessage(result.reason));
+        return;
+      }
+      const known = new Map<string, Set<number>>(
+        [...recoveryKnownRevisionsRef.current].map(([localId, revisions]) => [localId, new Set(revisions)])
+      );
+      for (const snapshot of result.value) {
+        const revisions = known.get(snapshot.localDocumentId) ?? new Set<number>();
+        revisions.add(snapshot.revision);
+        known.set(snapshot.localDocumentId, revisions);
+      }
+      recoveryKnownRevisionsRef.current = known;
+      setRecoverySnapshots((current) => mergeRecoverySnapshots(result.value, current));
+    }).catch(() => {
+      if (active) setRecoveryMessage(recoveryFailureMessage('storage'));
+    });
+    return () => { active = false; };
+  }, [user.username]);
+
+  useEffect(() => {
+    recoveryMountedRef.current = true;
+    return () => {
+      recoveryMountedRef.current = false;
+      clearRecoveryTimer();
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+    };
+  }, []);
+
+  function clearRecoveryTimer() {
+    if (recoveryTimerRef.current !== null) {
+      window.clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
+    }
+  }
+
+  function beginLocalDocument(sourceDriveFileId?: string, id = createLocalDocumentId(), revision = 0) {
+    clearRecoveryTimer();
+    documentSessionGenerationRef.current += 1;
+    localDocumentIdRef.current = id;
+    setLocalDocumentId(id);
+    recoveryRevisionRef.current = revision;
+    recoverySourceDriveFileIdRef.current = sourceDriveFileId;
+  }
+
+  function captureRecoverySnapshot(expectedLocalDocumentId = localDocumentIdRef.current): RecoverySnapshotInput | null {
+    const activeEditor = editorRef.current;
+    if (!activeEditor || !hasUnsavedChangesRef.current || expectedLocalDocumentId !== localDocumentIdRef.current) return null;
+
+    const title = documentTitleRef.current;
+    const content = activeEditor.getJSON();
+    const hasMeaningfulContent = JSON.stringify(content) !== JSON.stringify(defaultDocumentState);
+    const hasMeaningfulTitle = title.trim().length > 0 && title !== DEFAULT_DOCUMENT_TITLE;
+    if (!hasMeaningfulContent && !hasMeaningfulTitle) return null;
+
+    const snapshot: RecoverySnapshotInput = {
+      localDocumentId: expectedLocalDocumentId,
+      title,
+      content,
+      revision: recoveryRevisionRef.current,
+    };
+    if (recoverySourceDriveFileIdRef.current) snapshot.sourceDriveFileId = recoverySourceDriveFileIdRef.current;
+    return snapshot;
+  }
+
+  function enqueueRecoveryWrite(snapshot: RecoverySnapshotInput): Promise<void> {
+    const write = recoveryWriteQueueRef.current.then(async () => {
+      let result;
+      try {
+        result = await recoveryStore.put(user.username, snapshot);
+      } catch {
+        if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage('storage'));
+        return;
+      }
+      if (!result.ok) {
+        if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage(result.reason));
+        return;
+      }
+      const revisions = recoveryKnownRevisionsRef.current.get(snapshot.localDocumentId) ?? new Set<number>();
+      revisions.add(snapshot.revision);
+      recoveryKnownRevisionsRef.current.set(snapshot.localDocumentId, revisions);
+      if (recoveryMountedRef.current) {
+        setRecoverySnapshots((current) => replaceRecoverySnapshot(current, result.value));
+        setRecoveryMessage(null);
+      }
+    });
+    recoveryWriteQueueRef.current = write.catch(() => {
+      if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage('storage'));
+    });
+    return recoveryWriteQueueRef.current;
+  }
+
+  function scheduleRecoverySnapshot() {
+    clearRecoveryTimer();
+    const scheduledForDocument = localDocumentIdRef.current;
+    recoveryTimerRef.current = window.setTimeout(() => {
+      recoveryTimerRef.current = null;
+      const snapshot = captureRecoverySnapshot(scheduledForDocument);
+      if (snapshot) void enqueueRecoveryWrite(snapshot);
+    }, RECOVERY_DEBOUNCE_MS);
+  }
+
+  function flushRecoverySnapshot() {
+    clearRecoveryTimer();
+    const snapshot = captureRecoverySnapshot();
+    if (snapshot) void enqueueRecoveryWrite(snapshot);
+  }
+
+  function setEditorContentWithoutTracking(activeEditor: Editor, content: JSONContent) {
+    suppressDraftTrackingRef.current = true;
+    try {
+      activeEditor.commands.setContent(content);
+    } finally {
+      suppressDraftTrackingRef.current = false;
+    }
+  }
+
+  function updateTitle(title: string) {
+    documentTitleRef.current = title;
+    setDocumentTitle(title);
+  }
+
+  function rememberRecoveryRemoval(localId: string, revision: number) {
+    const revisions = recoveryKnownRevisionsRef.current.get(localId);
+    revisions?.delete(revision);
+    if (revisions?.size === 0) recoveryKnownRevisionsRef.current.delete(localId);
+    if (recoveryMountedRef.current) {
+      setRecoverySnapshots((current) => current.filter((snapshot) =>
+        snapshot.localDocumentId !== localId || snapshot.revision !== revision
+      ));
+    }
+  }
+
+  async function pruneSafelySavedRecovery(
+    localId: string,
+    savedRevision: number,
+    savedTitle: string,
+    savedContent: JSONContent,
+  ) {
+    await recoveryWriteQueueRef.current;
+    try {
+      const matchingSnapshot = await recoveryStore.get(user.username, localId, savedRevision);
+      if (!matchingSnapshot.ok) {
+        if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage(matchingSnapshot.reason));
+        return;
+      }
+      const snapshot = matchingSnapshot.value;
+      if (
+        !snapshot ||
+        snapshot.localDocumentId !== localId ||
+        snapshot.revision !== savedRevision ||
+        snapshot.title !== savedTitle ||
+        JSON.stringify(snapshot.content) !== JSON.stringify(savedContent)
+      ) return;
+
+      const result = await recoveryStore.remove(user.username, localId, savedRevision);
+      if (!result.ok) {
+        if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage(result.reason));
+        return;
+      }
+      rememberRecoveryRemoval(localId, savedRevision);
+    } catch {
+      if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage('storage'));
+    }
+  }
+
+  const handleDiscardRecovery = async (snapshot: RecoverySnapshot) => {
+    try {
+      const result = await recoveryStore.remove(user.username, snapshot.localDocumentId, snapshot.revision);
+      if (!result.ok) {
+        if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage(result.reason));
+        return;
+      }
+      rememberRecoveryRemoval(snapshot.localDocumentId, snapshot.revision);
+      if (recoveryMountedRef.current) setRecoveryMessage(null);
+    } catch {
+      if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage('storage'));
+    }
+  };
+
+  const handleRestoreRecovery = async (snapshot: RecoverySnapshot) => {
+    const activeEditor = editorRef.current;
+    if (!activeEditor) return;
+    const draftRevisionBeforeLoad = draftChangeRevisionRef.current;
+    const localDocumentIdBeforeLoad = localDocumentIdRef.current;
+    if (hasUnsavedChangesRef.current && !window.confirm(
+      'The current editor has unsaved changes. Restore this local copy and replace the editor contents?'
+    )) return;
+
+    let result;
+    try {
+      result = await recoveryStore.get(user.username, snapshot.localDocumentId, snapshot.revision);
+    } catch {
+      if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage('storage'));
+      return;
+    }
+    if (!result.ok) {
+      if (recoveryMountedRef.current) setRecoveryMessage(recoveryFailureMessage(result.reason));
+      return;
+    }
+    if (!result.value) {
+      rememberRecoveryRemoval(snapshot.localDocumentId, snapshot.revision);
+      if (recoveryMountedRef.current) setRecoveryMessage('This local recovery copy is no longer available or may be damaged.');
+      return;
+    }
+    if (
+      draftChangeRevisionRef.current !== draftRevisionBeforeLoad ||
+      localDocumentIdRef.current !== localDocumentIdBeforeLoad
+    ) {
+      if (recoveryMountedRef.current) setRecoveryMessage('The editor changed while recovery was loading. Choose Restore again to replace it.');
+      return;
+    }
+
+    const recovered = result.value;
+    flushRecoverySnapshot();
+    const knownRevisions = recoveryKnownRevisionsRef.current.get(recovered.localDocumentId) ?? new Set<number>();
+    const highestKnownRevision = Math.max(
+      recovered.revision,
+      ...knownRevisions,
+      ...(localDocumentIdRef.current === recovered.localDocumentId ? [recoveryRevisionRef.current] : []),
+    );
+    beginLocalDocument(recovered.sourceDriveFileId, recovered.localDocumentId, highestKnownRevision);
+    setEditorContentWithoutTracking(activeEditor, recovered.content);
+    calculateStats(activeEditor);
+    setCurrentDriveFileId(null);
+    updateTitle(recovered.title);
+    markDraftChanged();
+    setIsSaved(false);
+    setSelectedAiResources([]);
+    setRecoveryMessage(null);
+    showToast('Local recovery restored. Save to Drive when ready.');
+  };
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!hasUnsavedChangesRef.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges]);
 
   useEffect(() => {
     let active = true;
@@ -179,10 +486,16 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
 
   const handleNewDocument = () => {
     if (!window.confirm('Khởi tạo tài liệu mới? Các thay đổi chưa lưu sẽ bị xóa.')) return;
-    editor?.commands.setContent(defaultDocumentState);
-    if (editor) calculateStats(editor);
+    flushRecoverySnapshot();
+    beginLocalDocument();
+    if (editor) {
+      setEditorContentWithoutTracking(editor, defaultDocumentState);
+      calculateStats(editor);
+    }
+    markDraftClean();
     setCurrentDriveFileId(null);
-    setDocumentTitle('Văn_bản_TVCI_mới.docx');
+    recoverySourceDriveFileIdRef.current = undefined;
+    updateTitle(DEFAULT_DOCUMENT_TITLE);
     setIsSaved(false);
     setSelectedAiResources([]);
     showToast('Đã khởi tạo văn bản mới');
@@ -193,10 +506,14 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     if (!file || !editor) return;
     try {
       const importedJson = await importDocx(await file.arrayBuffer());
-      editor.commands.setContent(importedJson);
+      flushRecoverySnapshot();
+      beginLocalDocument();
+      setEditorContentWithoutTracking(editor, importedJson);
       calculateStats(editor);
       setCurrentDriveFileId(null);
-      setDocumentTitle(file.name);
+      recoverySourceDriveFileIdRef.current = undefined;
+      updateTitle(file.name);
+      markDraftChanged();
       setIsSaved(false);
       setSelectedAiResources([]);
       showToast(`Đã nhập tài liệu "${file.name}"`);
@@ -308,7 +625,6 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     try {
       const blob = await exportDocx(editor.getJSON(), { title: documentTitle, outputType: 'blob' }) as Blob;
       downloadDocx(blob, documentTitle);
-      setIsSaved(true);
       showToast('Đã xuất DOCX về thiết bị này');
     } catch (error) {
       console.error('[Editor] Failed to export DOCX:', error);
@@ -317,38 +633,74 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   };
 
   const handleSaveToDrive = async (saveAs = false) => {
+    if (driveSaveInFlightRef.current) return;
     if (!editor || !driveConnected) {
       if (!driveConnected) showToast('Kết nối Google Drive để lưu dài hạn');
       return;
     }
-    if (!await runPreflight(saveAs ? 'lưu bản sao vào Google Drive' : 'lưu vào Google Drive')) return;
-    const content = editor.getJSON();
-    const endpoint = !saveAs && currentDriveFileId ? `/api/drive/documents/${currentDriveFileId}` : '/api/drive/documents';
+    driveSaveInFlightRef.current = true;
     try {
-      const response = await fetch(endpoint, {
-        method: currentDriveFileId && !saveAs ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: documentTitle, content }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        showToast(result.error || 'Không thể lưu vào Google Drive');
+      const requestedSessionGeneration = documentSessionGenerationRef.current;
+      const requestedLocalDocumentId = localDocumentIdRef.current;
+      if (!await runPreflight(saveAs ? 'lưu bản sao vào Google Drive' : 'lưu vào Google Drive')) return;
+      if (
+        documentSessionGenerationRef.current !== requestedSessionGeneration ||
+        localDocumentIdRef.current !== requestedLocalDocumentId
+      ) {
+        showToast('The active document changed during the save check. Retry saving the current document.');
         return;
       }
-      if (result.resource?.fileId) setCurrentDriveFileId(result.resource.fileId);
-      setIsSaved(true);
-      showToast(saveAs ? `Đã lưu bản sao "${documentTitle}" vào Drive` : `Đã lưu "${documentTitle}" vào Drive`);
-    } catch {
-      showToast('Không thể kết nối Google Drive. Nội dung vẫn chỉ nằm trong phiên hiện tại.');
+      const content = editor.getJSON();
+      const saveRevision = draftChangeRevisionRef.current;
+      const savedLocalDocumentId = localDocumentIdRef.current;
+      const savedRecoveryRevision = recoveryRevisionRef.current;
+      const savedSessionGeneration = documentSessionGenerationRef.current;
+      const savedTitle = documentTitleRef.current;
+      const endpoint = !saveAs && currentDriveFileId ? `/api/drive/documents/${currentDriveFileId}` : '/api/drive/documents';
+      try {
+        const response = await fetch(endpoint, {
+          method: currentDriveFileId && !saveAs ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: savedTitle, content }),
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          showToast(result.error || 'Không thể lưu vào Google Drive');
+          return;
+        }
+        const stillInSavedDocument =
+          localDocumentIdRef.current === savedLocalDocumentId &&
+          documentSessionGenerationRef.current === savedSessionGeneration;
+        if (result.resource?.fileId && stillInSavedDocument) {
+          setCurrentDriveFileId(result.resource.fileId);
+          recoverySourceDriveFileIdRef.current = result.resource.fileId;
+        }
+        const savedCurrentRevision = stillInSavedDocument && draftChangeRevisionRef.current === saveRevision;
+        if (stillInSavedDocument) {
+          if (savedCurrentRevision) markDraftClean();
+          setIsSaved(savedCurrentRevision);
+        }
+        await pruneSafelySavedRecovery(savedLocalDocumentId, savedRecoveryRevision, savedTitle, content);
+        showToast(saveAs ? `Đã lưu bản sao "${savedTitle}" vào Drive` : `Đã lưu "${savedTitle}" vào Drive`);
+      } catch {
+        showToast('Không thể kết nối Google Drive. Nội dung vẫn chỉ nằm trong phiên hiện tại.');
+      }
+    } finally {
+      driveSaveInFlightRef.current = false;
     }
   };
 
   const handleOpenDriveDocument = (document: ResourceEntry) => {
     if (!editor || document.content === undefined) return;
-    editor.commands.setContent(document.content as JSONContent);
+    if (!confirmDraftReplacement()) return;
+    flushRecoverySnapshot();
+    beginLocalDocument(document.fileId);
+    setEditorContentWithoutTracking(editor, document.content as JSONContent);
     calculateStats(editor);
+    markDraftClean();
     setCurrentDriveFileId(document.fileId);
-    setDocumentTitle(document.title);
+    recoverySourceDriveFileIdRef.current = document.fileId;
+    updateTitle(document.title);
     setIsSaved(true);
     setSelectedAiResources([]);
     showToast(`Đã mở "${document.title}" từ Drive`);
@@ -356,11 +708,15 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
 
   const handleApplyPersonalTemplate = (template: ResourceEntry) => {
     if (!editor || template.content === undefined) return;
-    editor.commands.setContent(template.content as JSONContent);
+    if (!confirmDraftReplacement()) return;
+    flushRecoverySnapshot();
+    beginLocalDocument();
+    setEditorContentWithoutTracking(editor, template.content as JSONContent);
     calculateStats(editor);
     setCurrentDriveFileId(null);
-    setDocumentTitle(`${template.title} - Bản mới`);
-    setIsSaved(false);
+    recoverySourceDriveFileIdRef.current = undefined;
+    updateTitle(`${template.title} - Bản mới`);
+    markDraftChanged();
     setSelectedAiResources([]);
     showToast(`Đã tạo văn bản từ mẫu "${template.title}"`);
   };
@@ -389,6 +745,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     setActiveTab('personal');
   };
   const currentDocument = editor ? { title: documentTitle, content: editor.getJSON() } : undefined;
+  const offeredRecoverySnapshots = recoverySnapshots.filter((snapshot) => snapshot.localDocumentId !== localDocumentId);
   const selectedAiContext = useMemo(
     () => buildSelectedAiContext(selectedAiResources, selectedAiResources.map((resource) => resource.fileId)),
     [selectedAiResources]
@@ -412,7 +769,12 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
         username={user.username}
         role={user.role}
         driveConnected={driveConnected}
-        onTitleChange={(title) => { setDocumentTitle(title); setIsSaved(false); }}
+        onTitleChange={(title) => {
+          if (title !== documentTitle) {
+            updateTitle(title);
+            markDraftChanged();
+          }
+        }}
         onToggleSidebar={() => setSidebarOpen((open) => !open)}
         sidebarToggleRef={sidebarToggleRef}
         onNewDocument={handleNewDocument}
@@ -457,6 +819,20 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           onSelectedContextConsumed={handleSelectedContextConsumed}
         />
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100">
+          {(offeredRecoverySnapshots.length > 0 || recoveryMessage) && <section aria-label="Local recovery" className="mx-3 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 sm:mx-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h2 className="font-semibold">Local recovery</h2>
+              <p className="text-amber-800">These copies stay on this device and are not saved to Drive.</p>
+            </div>
+            {recoveryMessage && <p role="status" aria-label="Recovery status" aria-live="polite" className="mt-1">{recoveryMessage}</p>}
+            {offeredRecoverySnapshots.length > 0 && <ul className="mt-2 space-y-1">
+              {offeredRecoverySnapshots.map((snapshot) => <li key={`${snapshot.localDocumentId}:${snapshot.revision}`} className="flex flex-wrap items-center gap-2 rounded border border-amber-200 bg-white/70 px-2 py-1">
+                <span className="min-w-0 flex-1 break-words font-medium">{snapshot.title || 'Untitled draft'}</span>
+                <button type="button" aria-label={`Restore ${snapshot.title}`} onClick={() => { void handleRestoreRecovery(snapshot); }} className="rounded px-2 py-1 font-semibold text-indigo-700 underline hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">Restore</button>
+                <button type="button" aria-label={`Discard ${snapshot.title}`} onClick={() => { void handleDiscardRecovery(snapshot); }} className="rounded px-2 py-1 text-slate-700 underline hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-600">Discard</button>
+              </li>)}
+            </ul>}
+          </section>}
           <EditorToolbar
             editor={editor}
             onSpellcheck={() => { void handleSpellcheck(); }}
@@ -470,4 +846,37 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
         activeProfile={activeProfile} profileName={activeProfile} onProfileChange={setProfile} onOpenAudit={() => { setSidebarOpen(true); setActiveTab('audit'); }} />
     </div>
   );
+}
+
+function createLocalDocumentId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  } catch {
+    // Fall back to a per-document identifier when secure random IDs are unavailable.
+  }
+  return `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function replaceRecoverySnapshot(snapshots: RecoverySnapshot[], next: RecoverySnapshot): RecoverySnapshot[] {
+  return mergeRecoverySnapshots(snapshots, [next]);
+}
+
+function mergeRecoverySnapshots(...groups: RecoverySnapshot[][]): RecoverySnapshot[] {
+  const byKey = new Map<string, RecoverySnapshot>();
+  for (const snapshots of groups) {
+    for (const snapshot of snapshots) {
+      byKey.set(`${snapshot.localDocumentId}:${snapshot.revision}`, snapshot);
+    }
+  }
+  return [...byKey.values()].sort((left, right) => right.updatedAt - left.updatedAt);
+}
+
+function recoveryFailureMessage(reason: RecoveryFailureReason): string {
+  switch (reason) {
+    case 'unavailable': return 'Local recovery is unavailable in this browser.';
+    case 'quota': return 'Local recovery storage is full. Free browser storage space or save a copy to Drive.';
+    case 'too-large': return 'This document is too large for local recovery.';
+    case 'invalid': return 'This local recovery copy could not be validated.';
+    case 'storage': return 'Local recovery is temporarily unavailable.';
+  }
 }

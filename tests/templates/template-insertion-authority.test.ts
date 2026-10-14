@@ -8,6 +8,7 @@ describe('bundled template insertion authority', () => {
     if (catalogRecord.source.kind !== 'bundled') throw new Error('Expected a bundled catalog record.');
     const forgedRecord: TemplateRecord = {
       ...catalogRecord,
+      id: `${catalogRecord.id}-forged`,
       verification: {
         status: 'verified',
         reason: 'Forged caller metadata.',

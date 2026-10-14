@@ -15,38 +15,39 @@ function renderTemplateSidebar(onApplyTemplate = vi.fn()) {
   );
 }
 
-describe('Unit: fail-closed template Sidebar', () => {
-  it('shows the verified-only catalog and explains when no official template is available', () => {
+describe('Unit: generated verified template Sidebar', () => {
+  it('shows the count of generated verified production templates', () => {
     renderTemplateSidebar();
 
-    expect(screen.getByText(/Kho biểu mẫu chính thức đã xác minh \(0 mẫu\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/\(20 [^)]*\)/i)).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/Tìm kiếm mẫu biểu/i)).toBeInTheDocument();
-    expect(screen.getByTestId('official-template-empty')).toHaveTextContent(/chưa có biểu mẫu chính thức nào được xác minh/i);
+    expect(screen.queryByTestId('official-template-empty')).not.toBeInTheDocument();
   });
 
-  it('does not reveal unverified records through catalog search', () => {
+  it('reveals a verified generated record through catalog search', () => {
     renderTemplateSidebar();
     fireEvent.change(screen.getByPlaceholderText(/Tìm kiếm mẫu biểu/i), { target: { value: 'công văn' } });
 
-    expect(screen.queryByTestId('template-card-tvci-cv')).not.toBeInTheDocument();
-    expect(screen.getByTestId('official-template-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('template-card-tvci-cv')).toBeInTheDocument();
+    expect(screen.queryByTestId('official-template-empty')).not.toBeInTheDocument();
   });
 
-  it('does not reveal unverified records through category filters', () => {
+  it('reveals a verified generated record through category filters', () => {
     renderTemplateSidebar();
     fireEvent.click(screen.getByRole('button', { name: 'Quyết định' }));
 
-    expect(screen.queryByTestId('template-card-tkv-qd')).not.toBeInTheDocument();
-    expect(screen.getByTestId('official-template-empty')).toBeInTheDocument();
+    expect(screen.getByTestId('template-card-tkv-qd')).toBeInTheDocument();
+    expect(screen.queryByTestId('official-template-empty')).not.toBeInTheDocument();
   });
 
-  it('does not expose selection or apply actions for an unverified catalog row', () => {
+  it('selects and applies a verified generated production template', () => {
     const onApplyTemplate = vi.fn();
     renderTemplateSidebar(onApplyTemplate);
 
-    expect(screen.queryByTestId('template-card-tvci-cv')).not.toBeInTheDocument();
-    expect(screen.queryByText('Chèn toàn bộ biểu mẫu (Tier 1)')).not.toBeInTheDocument();
-    expect(screen.queryByText('Điền vào tài liệu hiện tại (Tier 2)')).not.toBeInTheDocument();
-    expect(onApplyTemplate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('template-card-tvci-cv'));
+
+    fireEvent.click(screen.getByRole('button', { name: /Tier 1/ }));
+    expect(screen.getByRole('button', { name: /Tier 2/ })).toBeInTheDocument();
+    expect(onApplyTemplate).toHaveBeenCalledWith('tvci-cv', expect.any(Object), 'insert');
   });
 });

@@ -7,10 +7,10 @@ import { validateParagraph } from "../rules/validator";
 import { classifyDocumentComponents, type ClassifiedComponent } from "../rules/component-classifier";
 import { getComponentRule, getRecipientsItemRule } from "../rules/component-rules";
 import { validateComponentParagraph } from "../rules/component-validator";
-import type { ValidationIssue } from "../rules/models";
+import type { PageRules, ValidationIssue } from "../rules/models";
 import { ACTIVE_RULE_PROFILES, getRuleProfile, resolveRuleProfileForOrganization, type RuleProfileId } from "../rules/profiles";
 import { validatePageSetup } from "../rules/page-validator";
-import { applyPageIssueFix, applyPageRules } from "../word/page-formatting.service";
+import { applyPageIssueFix, applyPageRules, supportsDesktopPageSetup } from "../word/page-formatting.service";
 import { TEMPLATE_CATALOG } from "../templates/catalog";
 import { distinctTemplateValues, isOfficialTemplateVerified, isTemplateSelectable, searchTemplates, selectSelectableTemplatesById, type TemplateOrganization, type TemplateRecord } from "../templates/library";
 import { deleteUserTemplate, getUserTemplateData, listUserTemplates, saveUserTemplate } from "../templates/storage";
@@ -75,7 +75,6 @@ import { SmartDraftingModal } from "./components/SmartDraftingModal";
 import { LearnExperienceModal } from "./components/LearnExperienceModal";
 import { openOfficeDialog } from "../commands/dialog";
 import { SmartDraftDialogBridge } from "../commands/smart-draft-bridge";
-import { applyA4Margins } from "../word/page-toolkit.service";
 import {
   loadSavedSettings,
   saveDefaultSettings,
@@ -87,6 +86,61 @@ import { consumeFallbackView, closeDialogContainer } from "../commands/dialog";
 import { inspectCurrentDocument } from "../rules/document-inspection";
 
 type ActiveModalType = "none" | "document_settings" | "inspect" | "template_library" | "template_wizard" | "knowledge" | "ai_settings" | "smart_draft" | "learn_experience";
+
+const PAGE_ISSUE_FIELDS: Record<string, keyof PageRules> = {
+  "page.paperSize": "paperSize",
+  "page.orientation": "orientation",
+  "page.topMm": "topMm",
+  "page.bottomMm": "bottomMm",
+  "page.leftMm": "leftMm",
+  "page.rightMm": "rightMm",
+};
+
+const SAFE_BODY_ISSUE_FIELDS = new Set([
+  "fontName", "fontSize", "alignment", "spaceBefore", "spaceAfter",
+  "firstLineIndentMm", "lineSpacingPt", "lineSpacingMultiple",
+]);
+const SAFE_COMPONENT_ISSUE_FIELDS = new Set([
+  "fontName", "fontSize", "alignment", "bold", "italic", "underline",
+]);
+
+interface SafeIssueApplyResult {
+  successful: number;
+  failed: number;
+  skipped: number;
+  pageRulesUnavailable: boolean;
+  firstError?: string;
+}
+
+function formatSafeFixStatus(
+  label: string,
+  result: SafeIssueApplyResult,
+  rescanError?: string,
+  explainUndoLimit = false,
+): string {
+  const details = [`Thành công ${result.successful} thao tác; lỗi ${result.failed} thao tác; bỏ qua ${result.skipped} thao tác.`];
+  if (result.pageRulesUnavailable) details.push("Không áp dụng quy tắc trang vì Word không hỗ trợ PageSetup API.");
+  if (result.firstError) details.push(`Lỗi đầu tiên: ${result.firstError}`);
+  if (rescanError) details.push(`Quét lại chưa thực hiện được: ${rescanError}`);
+  if (explainUndoLimit) details.push("Thao tác này không lưu patch nên không thể hoàn tác bằng nút Hoàn tác.");
+  return `${label}: ${details.join(" ")}`;
+}
+
+function isSupportedAutoFixIssue(issue: ValidationIssue, pageRules?: PageRules): boolean {
+  if (!issue.autoFixable || issue.ruleId.startsWith("text.")) return false;
+  if (issue.targetId === "page") {
+    const field = PAGE_ISSUE_FIELDS[issue.ruleId];
+    return Boolean(field && pageRules?.[field] !== undefined);
+  }
+  if (!/^(?:doc:)?p:\d+$/.test(issue.targetId)) return false;
+  if (issue.ruleId.startsWith("body.")) {
+    return SAFE_BODY_ISSUE_FIELDS.has(issue.ruleId.slice("body.".length));
+  }
+  if (issue.ruleId.startsWith("component.")) {
+    return SAFE_COMPONENT_ISSUE_FIELDS.has(issue.ruleId.slice(issue.ruleId.lastIndexOf(".") + 1));
+  }
+  return false;
+}
 
 const TEMPLATE_ORGANIZATIONS: Array<{ value: TemplateOrganization; label: string }> = [
   { value: "TVCI", label: "Trung tâm Thử nghiệm - Kiểm định Công nghiệp" },
@@ -195,8 +249,8 @@ export default function App() {
   const [validationScope, setValidationScope] = useState<"selection" | "document">("document");
   const [customerName, setCustomerName] = useState("");
   const [legalBasisInputText, setLegalBasisInputText] = useState("");
-  const [signerRoleInput, setSignerRoleInput] = useState("GIÁM ĐỐC");
-  const [signerNameInput, setSignerNameInput] = useState("");
+  const [signerRoleInput, setSignerRoleInput] = useState("TUQ. VIỆN TRƯỞNG\nGIÁM ĐỐC TRUNG TÂM TN-KĐCN");
+  const [signerNameInput, setSignerNameInput] = useState("Phạm Hồng Thái");
   const [userTemplates, setUserTemplates] = useState<TemplateRecord[]>([]);
   const [templateOrg, setTemplateOrg] = useState<TemplateOrganization>("TVCI");
   const [templateQuery, setTemplateQuery] = useState("");
@@ -503,7 +557,13 @@ export default function App() {
     handleViewParam(initialView, filter);
   }, [isDialog]);
 
-  const autoFixCount = useMemo(() => issues.filter((i) => i.autoFixable).length, [issues]);
+  const inspectionIssues = useMemo(() => {
+    const pageRules = getRuleProfile(ruleProfileId).page;
+    return issues.map((issue) => ({
+      ...issue,
+      autoFixable: !isDialog && isSupportedAutoFixIssue(issue, pageRules),
+    }));
+  }, [issues, ruleProfileId, isDialog]);
   const templateFillReadyCount = useMemo(() => templateFillFields.filter((field) => Boolean(field.value?.trim())
     && (field.reviewed === true || field.confidence >= MIN_AUTO_FILL_CONFIDENCE)).length, [templateFillFields]);
   const rawTemplates = useMemo(() => [...TEMPLATE_CATALOG, ...userTemplates], [userTemplates]);
@@ -592,13 +652,55 @@ export default function App() {
     if (page) await applyPageRules(page);
   };
 
+  const applySupportedSafeIssues = async (sourceIssues: ValidationIssue[], applyProfilePageRules = false) => {
+    const pageRules = getRuleProfile(ruleProfileId).page;
+    const pageIssues = sourceIssues.filter((issue) => issue.targetId === "page" && isSupportedAutoFixIssue(issue, pageRules));
+    const formattingIssues = sourceIssues.filter((issue) => issue.targetId !== "page" && isSupportedAutoFixIssue(issue, pageRules));
+    const skippedIssueCount = sourceIssues.filter((issue) =>
+      issue.autoFixable && !pageIssues.includes(issue) && !formattingIssues.includes(issue),
+    ).length;
+    const result = {
+      successful: 0,
+      failed: 0,
+      skipped: skippedIssueCount,
+      pageRulesUnavailable: false,
+      firstError: undefined as string | undefined,
+    };
+
+    if (pageRules && (applyProfilePageRules || pageIssues.length > 0)) {
+      if (!supportsDesktopPageSetup()) {
+        result.skipped += 1;
+        result.pageRulesUnavailable = true;
+      } else {
+        try {
+          await applyPageRules(pageRules);
+          result.successful += 1;
+        } catch (error) {
+          result.failed += 1;
+          result.firstError ??= messageOf(error);
+        }
+      }
+    }
+
+    for (const issue of formattingIssues) {
+      try {
+        await applyIssueFix(issue);
+        result.successful += 1;
+      } catch (error) {
+        result.failed += 1;
+        result.firstError ??= messageOf(error);
+      }
+    }
+    return result;
+  };
+
   const handleRead = () => run(async () => {
     const text = await readSelection();
     setSelection(text);
     setStatus(`Đã đọc ${text.length} ký tự từ đoạn chọn.`);
   });
 
-  const handleCheck = (requestedScope: "selection" | "document" = validationScope) => run(async () => {
+  const check = async (requestedScope: "selection" | "document"): Promise<void> => {
     if (isDialog) {
       try {
         Office.context.ui.messageParent(JSON.stringify({ type: "inspect_request" }));
@@ -671,7 +773,11 @@ export default function App() {
     setStatus(
       `Kiểm tra theo ${profile.name}: Đạt ${summary.passedRules}/${summary.applicableRules} tiêu chuẩn (${summary.healthScore}%).${componentNote}`
     );
-  });
+  };
+  const handleCheck = (
+    requestedScope: "selection" | "document" = validationScope,
+    manageBusy = true,
+  ): Promise<void> => manageBusy ? run(() => check(requestedScope)) : check(requestedScope);
 
   const handleFix = (issue: ValidationIssue) => run(async () => {
     if (isDialog) {
@@ -693,54 +799,46 @@ export default function App() {
 
   const handleFixAllSafeIssues = () => run(async () => {
     if (isDialog) {
-      try {
-        Office.context.ui.messageParent(JSON.stringify({ type: "fix_all_safe" }));
-      } catch (e) {
-        sendDebug(`messageParent fix_all_safe error: ${String(e)}`);
-      }
-      setStatus("Đang tự động sửa các lỗi an toàn trên Word...");
+      setStatus("Chưa thể sửa an toàn trong cửa sổ dialog. Hãy chạy thao tác từ khung tác vụ để dùng đúng quy tắc và thống kê.");
       return;
     }
-    const safeIssues = issues.filter((i) => i.autoFixable);
-    if (safeIssues.length === 0) return;
-    let fixed = 0;
-    for (const issue of safeIssues) {
-      try {
-        if (issue.targetId === "page") await applyPageIssueFix(issue);
-        else if (issue.ruleId.startsWith("text.")) await applyTextIssueFix(issue);
-        else await applyIssueFix(issue);
-        fixed++;
-      } catch {
-        // Continue fixing remaining safe issues
-      }
+    const result = await applySupportedSafeIssues(issues);
+    let rescanError: string | undefined;
+    try {
+      await handleCheck(validationScope, false);
+    } catch (error) {
+      rescanError = messageOf(error);
     }
-    await handleCheck();
-    setStatus(`Đã tự động sửa thành công ${fixed}/${safeIssues.length} lỗi thể thức an toàn.`);
+    setStatus(formatSafeFixStatus("Sửa lỗi an toàn", result, rescanError));
   });
 
   const handle1ClickStandardize = () => run(async () => {
     if (isDialog) {
-      try {
-        Office.context.ui.messageParent(JSON.stringify({ type: "standardize_1click" }));
-      } catch (e) {
-        sendDebug(`messageParent standardize_1click error: ${String(e)}`);
-      }
-      setStatus("Đang thực hiện Chuẩn hóa 1-click (Lề A4 + Sửa lỗi an toàn)...");
+      setStatus("Chưa thể chuẩn hóa an toàn trong cửa sổ dialog. Hãy chạy thao tác từ khung tác vụ để dùng đúng quy tắc và thống kê.");
       return;
     }
-    await applyA4Margins();
-    await handleFixAllSafeIssues();
-    setStatus("Đã hoàn tất Chuẩn hóa 1-click (Lề A4 + Sửa toàn bộ lỗi an toàn).");
+    const result = await applySupportedSafeIssues(issues, true);
+    let rescanError: string | undefined;
+    try {
+      await handleCheck(validationScope, false);
+    } catch (error) {
+      rescanError = messageOf(error);
+    }
+    setStatus(formatSafeFixStatus("Chuẩn hóa một thao tác", result, rescanError, true));
   });
 
   const handleRollbackLastAction = () => run(async () => {
     if (isDialog) {
+      let sent = false;
       try {
         Office.context.ui.messageParent(JSON.stringify({ type: "rollback" }));
+        sent = true;
       } catch (e) {
         sendDebug(`messageParent rollback error: ${String(e)}`);
       }
-      setStatus("Đang hoàn tác thao tác chuẩn hóa gần nhất...");
+      setStatus(sent
+        ? "Đã gửi yêu cầu kiểm tra và áp dụng patch hoàn nguyên của giao dịch gần nhất."
+        : "Không thể gửi yêu cầu hoàn nguyên tới Word.");
       return;
     }
     const txManager = new TransactionManager();
@@ -748,9 +846,9 @@ export default function App() {
     if (tx && tx.inversePatches && tx.inversePatches.length > 0) {
       await applyInversePatches(tx.inversePatches);
       await txManager.clearHistory();
-      setStatus("Đã hoàn tác thao tác chuẩn hóa gần nhất.");
+      setStatus("Đã áp dụng patch hoàn nguyên của giao dịch gần nhất.");
     } else {
-      setStatus("Không có thao tác nào trong lịch sử để hoàn tác.");
+      setStatus("Không có patch hoàn nguyên trong lịch sử giao dịch.");
     }
   });
 
@@ -796,20 +894,33 @@ export default function App() {
   });
 
   const handleInsertSignerBlock = () => run(async () => {
-    const role = signerRoleInput.trim() || "GIÁM ĐỐC";
-    const name = signerNameInput.trim() || "Họ và tên";
+    const role = signerRoleInput.trim() || "TUQ. VIỆN TRƯỞNG\nGIÁM ĐỐC TRUNG TÂM TN-KĐCN";
+    const name = signerNameInput.trim() || "Phạm Hồng Thái";
     await Word.run(async (context) => {
       const selection = context.document.getSelection();
-      const roleP = selection.insertParagraph(role.toUpperCase(), Word.InsertLocation.after);
-      roleP.font.name = "Times New Roman";
-      roleP.font.size = 13;
-      roleP.font.bold = true;
-      roleP.font.italic = false;
-      roleP.alignment = Word.Alignment.right;
-      roleP.spaceBefore = 6;
-      roleP.spaceAfter = 48;
+      const roleLines = role.split("\n").map((l) => l.trim()).filter(Boolean);
+      let lastP: Word.Paragraph = selection.insertParagraph(roleLines[0].toUpperCase(), Word.InsertLocation.after);
+      lastP.font.name = "Times New Roman";
+      lastP.font.size = 13;
+      lastP.font.bold = true;
+      lastP.font.italic = false;
+      lastP.alignment = Word.Alignment.right;
+      lastP.spaceBefore = 6;
+      lastP.spaceAfter = roleLines.length === 1 ? 48 : 0;
 
-      const nameP = roleP.insertParagraph(name, Word.InsertLocation.after);
+      for (let i = 1; i < roleLines.length; i++) {
+        const nextP = lastP.insertParagraph(roleLines[i].toUpperCase(), Word.InsertLocation.after);
+        nextP.font.name = "Times New Roman";
+        nextP.font.size = 13;
+        nextP.font.bold = true;
+        nextP.font.italic = false;
+        nextP.alignment = Word.Alignment.right;
+        nextP.spaceBefore = 0;
+        nextP.spaceAfter = i === roleLines.length - 1 ? 48 : 0;
+        lastP = nextP;
+      }
+
+      const nameP = lastP.insertParagraph(name, Word.InsertLocation.after);
       nameP.font.name = "Times New Roman";
       nameP.font.size = 13;
       nameP.font.bold = true;
@@ -820,7 +931,7 @@ export default function App() {
 
       await context.sync();
     });
-    setStatus(`Đã chèn khối chữ ký: ${role} - ${name}.`);
+    setStatus(`Đã chèn khối chữ ký: ${role.replace(/\n/g, " - ")} - ${name}.`);
   });
 
   const handleAskAiAboutIssue = (issue: ValidationIssue) => {
@@ -1603,7 +1714,7 @@ export default function App() {
     const source = proofreadingInput.trim();
     if (!source) throw new Error("Nhập nội dung hoặc lấy đoạn đang chọn để kiểm tra.");
     const raw = await requestAiPromptDirect({ provider: aiProvider, model: aiModel, apiKey: aiApiKey }, buildProofreadingPrompt(source));
-    const result = parseProofreadingResult(raw);
+    const result = parseProofreadingResult(raw, source);
     setProofreadingResult(result);
     setAiPreview(result.revisedText);
     setAiDraftAccepted(false);
@@ -1746,11 +1857,11 @@ export default function App() {
           onClose={closeActiveModal}
           onCheck={handleCheck}
           summary={evaluationSummary}
-          issues={issues}
+          issues={inspectionIssues}
           onLocateIssue={handleLocateIssue}
           onFixIssue={handleFix}
           onFixAllSafe={handleFixAllSafeIssues}
-          on1ClickStandardize={handle1ClickStandardize}
+          on1ClickStandardize={isDialog ? undefined : handle1ClickStandardize}
           onRollback={handleRollbackLastAction}
           busy={busy}
         />

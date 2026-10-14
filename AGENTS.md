@@ -83,3 +83,37 @@ Always run these before declaring work complete:
 2. **Defensive Programming**:
    - Check for null/undefined content controls, selections, and templates.
    - Handle Office runtime errors gracefully with informative error messages.
+
+---
+
+## 4. Quy tắc sử dụng `design.md`
+
+`design.md` là SSOT ở cấp thiết kế, nhưng **không phải dependency bắt buộc** của mọi Atomic Task.
+
+### 1. Không mặc định đọc/cập nhật:
+- `Local fix -> code first.`
+- `System/design change -> consult design.md.`
+- `Only persistent design decisions -> update design.md.`
+
+### 2. Chỉ đọc `design.md` khi:
+- Thay đổi kiến trúc hệ thống.
+- Thêm tính năng hoặc workflow mới.
+- Thay đổi logic nghiệp vụ / domain rule.
+- Thay đổi schema, model dữ liệu hoặc quan hệ dữ liệu quan trọng.
+- Thay đổi quy tắc mã hóa, trạng thái, quyền, routing.
+- Thay đổi shared component, shared UI contract hoặc pattern dùng chung.
+- Thay đổi template hoặc hành vi ảnh hưởng nhiều module.
+- Yêu cầu chưa rõ ràng, cần đối chiếu quyết định thiết kế đã chốt.
+
+### 3. Không đọc `design.md` với task cục bộ:
+- Sửa CSS, căn lề, overflow, wrap text.
+- Sửa typo, label.
+- Sửa checkbox, modal, input cụ thể.
+- Sửa bug trong component/hàm đã xác định.
+- Test hoặc sửa regression nhỏ.
+- Task tác động 1–2 file, không đổi contract.
+
+### 4. Quy tắc cập nhật:
+- **Tuyệt đối không** cập nhật `design.md` chỉ để ghi nhận sửa bug hay hoàn thành task.
+- **Chỉ cập nhật** khi tạo ra hoặc thay đổi một quyết định thiết kế lâu dài.
+- Khi đọc: chỉ đọc phần liên quan, không đọc cả file. Nếu yêu cầu mới mâu thuẫn với `design.md`, ưu tiên yêu cầu mới và cập nhật lại thiết kế chính thức.

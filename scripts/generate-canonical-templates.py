@@ -27,7 +27,7 @@ from docx.oxml.ns import qn
 from docx.shared import Mm, Pt, RGBColor
 
 
-GENERATOR_VERSION = "1.0.0"
+GENERATOR_VERSION = "1.0.1"
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SPEC = ROOT / "templates" / "specs" / "administrative-templates.v1.json"
 DEFAULT_OUTPUT = ROOT / "canonical_templates" / "generated"
@@ -255,6 +255,25 @@ def _add_document_header(document, spec: dict[str, Any], template: dict[str, Any
         _cell_paragraph(right, common["nationalMotto"]["text"], common["nationalMotto"], common)
 
 
+def _add_organization_footer(document, spec: dict[str, Any], template: dict[str, Any]) -> None:
+    common = spec["commonStyle"]
+    organization = spec["organizations"][template["organization"]]
+    footer_text = organization.get("footerText")
+    if not footer_text:
+        return
+
+    section = document.sections[0]
+    footers = [section.footer]
+    if section.different_first_page_header_footer:
+        footers.insert(0, section.first_page_footer)
+    style = common["organizationFooter"]
+    for footer in footers:
+        paragraph = footer.paragraphs[0]
+        paragraph.clear()
+        _format_paragraph(paragraph, style, common)
+        _add_text(paragraph, footer_text, style, common)
+
+
 def _add_number_date(document, spec: dict[str, Any], template: dict[str, Any], block: dict[str, Any]) -> None:
     common = spec["commonStyle"]
     page = common["page"]
@@ -373,6 +392,7 @@ def build_document(spec: dict[str, Any], template: dict[str, Any]) -> Document:
 
     type_spec = spec["documentTypes"][template["typeSchema"]]
     _add_document_header(document, spec, template)
+    _add_organization_footer(document, spec, template)
     for block in type_spec["blocks"]:
         _add_block(document, spec, template, block)
 

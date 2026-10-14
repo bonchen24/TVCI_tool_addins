@@ -130,6 +130,54 @@ describe('DOCX Exporter Engine', () => {
       ],
     };
 
+    it('rejects content-bearing unsupported nodes while allowing supported roots and empty nodes', async () => {
+      expect(() => buildDocxDocument(sampleDoc)).not.toThrow();
+
+      const emptyUnsupportedDoc: JSONContent = {
+        type: 'doc',
+        content: [{ type: 'futureWidget', attrs: { align: 'center' }, content: [] }],
+      };
+      expect(() => buildDocxDocument(emptyUnsupportedDoc)).not.toThrow();
+
+      const unsupportedDoc: JSONContent = {
+        type: 'doc',
+        content: [{ type: 'futureBlock', content: [{ type: 'text', text: 'Nội dung bị mất' }] }],
+      };
+      expect(() => buildDocxDocument(unsupportedDoc)).toThrow('futureBlock');
+      await expect(exportDocx(unsupportedDoc, { outputType: 'buffer' })).rejects.toThrow('futureBlock');
+
+      const nestedUnsupportedDoc: JSONContent = {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: [
+              {
+                type: 'tableRow',
+                content: [
+                  {
+                    type: 'tableCell',
+                    content: [
+                      {
+                        type: 'paragraph',
+                        content: [
+                          {
+                            type: 'futureInline',
+                            content: [{ type: 'text', text: 'Nội dung lồng bị mất' }],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+      expect(() => buildDocxDocument(nestedUnsupportedDoc)).toThrow('futureInline');
+    });
+
     it('generates a valid DOCX Buffer with standard PK zip header', async () => {
       const buffer = (await exportDocx(sampleDoc, { outputType: 'buffer' })) as Buffer;
 

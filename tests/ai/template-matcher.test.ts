@@ -68,8 +68,11 @@ describe("Template Matcher", () => {
   });
 
   describe("provenance filter", () => {
-    it("does not suggest shipped candidates while they remain unverified", () => {
-      expect(suggestMatchingTemplates("TỜ TRÌNH xin phê duyệt", TEMPLATE_CATALOG)).toEqual([]);
+    it("suggests generated verified candidates and excludes quarantined samples", () => {
+      const suggestions = suggestMatchingTemplates("TỜ TRÌNH xin phê duyệt", TEMPLATE_CATALOG);
+      expect(suggestions.some((record) => record.id === "iemm-tt-001")).toBe(true);
+      expect(suggestions.every((record) => record.verification?.status === "verified")).toBe(true);
+      expect(suggestions.some((record) => record.id.includes("sample"))).toBe(false);
     });
   });
 

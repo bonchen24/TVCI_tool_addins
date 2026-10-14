@@ -44,7 +44,7 @@ function LoginLogos({ isDark = false }: { isDark?: boolean }) {
 const productValues = [
   {
     label: 'Soạn thảo & chuẩn hóa',
-    description: 'Tự động định dạng thể thức theo chuẩn Nghị định 30/2020/NĐ-CP',
+    description: 'Hỗ trợ định dạng thể thức theo Nghị định 30/2020/NĐ-CP',
     Icon: FileCheck2,
   },
   {
@@ -87,7 +87,7 @@ export function LoginExperience() {
       {/* Left Showcase (Desktop Only) */}
       <aside
         aria-label="Thông tin sản phẩm TVCI"
-        className="relative z-10 hidden min-h-screen flex-col justify-between overflow-hidden border-r border-white/5 bg-slate-950/60 px-10 py-12 backdrop-blur-2xl lg:flex xl:px-16"
+        className="relative z-10 hidden min-h-screen flex-col justify-between overflow-hidden border-r border-white/5 bg-slate-950/60 px-10 py-12 backdrop-blur-2xl lg:flex lg:py-8 xl:px-16"
       >
         {/* Top brand header */}
         <div className="relative z-10 max-w-xs">
@@ -95,10 +95,10 @@ export function LoginExperience() {
         </div>
 
         {/* Middle hero content */}
-        <div className="relative z-10 my-auto max-w-lg py-10">
+        <div className="relative z-10 my-auto max-w-lg py-10 lg:py-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-indigo-300 backdrop-blur-md shadow-sm shadow-indigo-500/10">
             <Sparkles size={13} className="text-indigo-400 animate-pulse" />
-            <span>NỀN TẢNG VĂN BẢN ĐIỆN TỬ TIÊU CHUẨN</span>
+            <span>HỖ TRỢ SOẠN THẢO VĂN BẢN</span>
           </div>
 
           <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-white xl:text-4xl">
@@ -136,17 +136,17 @@ export function LoginExperience() {
             <div className="flex items-center gap-2.5">
               <CheckCircle2 size={16} className="text-emerald-400" />
               <span className="text-xs font-medium text-slate-300">
-                Tuân thủ Nghị định 30/2020/NĐ-CP về công tác văn thư
+                Hỗ trợ rà soát thể thức văn bản theo Nghị định 30/2020/NĐ-CP
               </span>
             </div>
             <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400 border border-emerald-500/20">
-              ĐÃ XÁC THỰC
+              HỖ TRỢ RÀ SOÁT
             </span>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="relative z-10 flex items-center justify-between text-xs text-slate-500">
+        <div className="relative z-10 flex items-center justify-between text-xs text-slate-400">
           <span>Bản quyền © 2026 Viện IEMM & TVCI.</span>
           <span>Bảo lưu mọi quyền.</span>
         </div>
@@ -192,7 +192,7 @@ export function LoginExperience() {
 
           <div className="mt-6 flex items-center justify-center gap-2 text-center text-xs text-slate-400">
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400/80 animate-ping" />
-            <span>Hệ thống quản lý văn bản nghiệp vụ tiêu chuẩn Viện IEMM & TVCI</span>
+            <span>Hỗ trợ quản lý văn bản nghiệp vụ tại Viện IEMM & TVCI</span>
           </div>
         </div>
       </section>

@@ -90,6 +90,34 @@ describe('AI Client Module (direct-client)', () => {
     expect(data.text).toBe('Thành công sau retry');
   });
 
+  it.each(
+    (['openai', 'gemini'] as const).flatMap((provider) =>
+      ['', 'mock', 'sk-mock-test-key-12345', 'AIzaSyMockKeyTest'].map((apiKey) => ({
+        provider,
+        apiKey,
+      }))
+    )
+  )('should reject placeholder $provider API keys without fetching', async ({ provider, apiKey }) => {
+    vi.stubEnv('MOCK_AI', 'false');
+    const fetchImpl = vi.fn(async () => new Response('unexpected fetch', { status: 200 })) as unknown as
+      typeof fetch;
+
+    try {
+      const client = new DirectAiClient({ provider, apiKey }, fetchImpl);
+
+      const result = client.generateText('Draft this document');
+      await expect(result).rejects.toMatchObject({
+        name: 'AiServiceError',
+        code: 'AUTH_ERROR',
+        status: 401,
+        message: expect.stringContaining('placeholder'),
+      });
+      expect(fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('should throw AiServiceError with normalized code on 401 unauthorized', async () => {
     const mockFetch = vi.fn().mockImplementation(async () => {
       return new Response(JSON.stringify({ error: { message: 'Invalid API key' } }), {
@@ -104,6 +132,20 @@ describe('AI Client Module (direct-client)', () => {
         { timeoutMs: 5000, maxRetries: 1, fetchImpl: mockFetch as any }
       )
     ).rejects.toThrow(AiServiceError);
+  });
+
+  it('should use the mock path when MOCK_AI is explicitly enabled', async () => {
+    vi.stubEnv('MOCK_AI', 'true');
+    const fetchImpl = vi.fn() as unknown as typeof fetch;
+
+    try {
+      const client = new DirectAiClient({ provider: 'openai', apiKey: '' }, fetchImpl);
+
+      await expect(client.generateText('Draft this document')).resolves.toBe('Draft this document');
+      expect(fetchImpl).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('should generate text directly using mock configuration without network calls', async () => {

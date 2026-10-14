@@ -11,9 +11,10 @@ import { searchTemplates } from "../src/templates/library.ts";
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const repoPath = (...parts: string[]) => path.resolve(process.cwd(), ...parts);
 function assertCanonicalRepoPath(canonicalPath: string, id: string): string {
-  assert.match(canonicalPath.replaceAll("\\", "/"), /^\/?(?:canonical_templates\/|templates\/canonical\/)(?!.*(?:^|\/)\.\.(?:\/|$)).+\.docx$/i, id + " canonical path is outside a protected source root");
   const repository = realpathSync(repoPath("."));
   const resolved = realpathSync(canonicalPath);
+  const relativeCanonicalPath = path.relative(repository, resolved).replaceAll("\\", "/");
+  assert.match(relativeCanonicalPath, /^(?:canonical_templates\/|templates\/canonical\/)(?!.*(?:^|\/)\.\.(?:\/|$)).+\.docx$/i, id + " canonical path is outside a protected source root");
   const isWithin = (parent: string, child: string) => {
     const relative = path.relative(parent, child);
     return relative !== "" && relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative);

@@ -20,6 +20,7 @@ describe('spell-check sidebar navigation', () => {
     const onTabChange = vi.fn();
     const onApply = vi.fn();
     const onIgnore = vi.fn();
+    const onAddToDictionary = vi.fn();
     render(<Sidebar
       isOpen
       activeTab="spellcheck"
@@ -30,15 +31,19 @@ describe('spell-check sidebar navigation', () => {
       onSelectSpellcheckIssue={vi.fn()}
       onApplySpellcheckSuggestion={onApply}
       onIgnoreSpellcheckIssue={onIgnore}
-      onAddSpellcheckTerm={vi.fn()}
+      onAddSpellcheckTerm={onAddToDictionary}
       onRemoveSpellcheckTerm={vi.fn()}
     />);
 
     expect(screen.getByRole('tab', { name: 'Chính tả' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('Chính tả (1)')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sửa thành “bản”' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Bỏ qua một lần' }));
+    const ignoreButton = screen.getByRole('button', { name: 'Bỏ qua' });
+    expect(ignoreButton).toHaveTextContent('Bỏ qua');
+    expect(screen.getByRole('button', { name: 'Thêm vào từ điển' })).toBeInTheDocument();
+    fireEvent.click(ignoreButton);
     expect(onApply).toHaveBeenCalledWith(issue, 'bản');
     expect(onIgnore).toHaveBeenCalledWith(issue);
+    expect(onAddToDictionary).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,71 @@ import { generateAiDiff } from '@/ai/diff';
 describe('AI Workspace UI & Diff Workflow', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('clears legacy API keys without reading or persisting them in localStorage', () => {
+    const storedValues = new Map([
+      ['tvci_ai_key', 'legacy-secret'],
+      ['tvci_ai_provider', 'openai'],
+    ]);
+    const storage = {
+      getItem: vi.fn((key: string) => storedValues.get(key) ?? null),
+      setItem: vi.fn((key: string, value: string) => storedValues.set(key, value)),
+      removeItem: vi.fn((key: string) => storedValues.delete(key)),
+    };
+    vi.stubGlobal('localStorage', storage);
+
+    try {
+      render(<AiWorkspacePanel />);
+
+      expect(storage.getItem).not.toHaveBeenCalledWith('tvci_ai_key');
+      expect(storage.removeItem).toHaveBeenCalledWith('tvci_ai_key');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cấu hình AI' }));
+      const apiKeyInput = screen.getByLabelText(/API key/i);
+      expect(apiKeyInput).toHaveValue('');
+
+      fireEvent.change(apiKeyInput, { target: { value: 'session-secret' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
+
+      expect(storage.setItem).toHaveBeenCalledWith('tvci_ai_provider', 'openai');
+      expect(storage.setItem).not.toHaveBeenCalledWith('tvci_ai_key', expect.anything());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps optional drafting details across tabs and sends labeled details with the selected context', async () => {
+    const request = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ content: 'Draft output', paragraphs: ['Draft output'], tokensUsed: 1 }), { status: 200 }));
+    vi.stubGlobal('fetch', request);
+    render(<AiWorkspacePanel selectedContext="Tài liệu Drive đã chọn" />);
+
+    fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'quyet_dinh' } });
+    expect(screen.getByText('Quyết định cần ban hành hoặc xác lập việc gì?')).toBeInTheDocument();
+    expect(screen.getAllByText('Chưa cung cấp')).toHaveLength(5);
+
+    fireEvent.change(screen.getByTestId('input-draft-prompt'), { target: { value: 'Soạn dự thảo quyết định' } });
+    fireEvent.change(screen.getByTestId('draft-detail-purpose'), { target: { value: 'Phê duyệt kế hoạch kiểm tra' } });
+    fireEvent.change(screen.getByTestId('draft-detail-audience'), { target: { value: 'Các đơn vị trực thuộc' } });
+    fireEvent.change(screen.getByTestId('draft-detail-requirements'), { target: { value: 'Gửi báo cáo kết quả' } });
+    fireEvent.change(screen.getByTestId('draft-detail-deadline'), { target: { value: 'Trước ngày 30/11' } });
+    expect(screen.getByText('Chưa có dữ liệu (tùy chọn): Số liệu/căn cứ do bạn cung cấp')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('tab-ai-proofreading'));
+    fireEvent.click(screen.getByTestId('tab-ai-drafting'));
+    expect(screen.getByTestId('draft-detail-purpose')).toHaveValue('Phê duyệt kế hoạch kiểm tra');
+
+    fireEvent.click(screen.getByTestId('btn-run-drafting'));
+    await waitFor(() => expect(request).toHaveBeenCalled());
+    const body = JSON.parse(String(request.mock.calls[0]?.[1]?.body || '{}'));
+
+    expect(body.context).toContain('Tài liệu Drive đã chọn');
+    expect(body.context).toContain('Mục đích: Phê duyệt kế hoạch kiểm tra');
+    expect(body.context).toContain('Đối tượng: Các đơn vị trực thuộc');
+    expect(body.context).toContain('Yêu cầu thực hiện: Gửi báo cáo kết quả');
+    expect(body.context).toContain('Thời hạn: Trước ngày 30/11');
+    expect(body.context).toContain('Số liệu/căn cứ do bạn cung cấp: Chưa cung cấp');
+    expect(body.context).toContain('Không tự tạo căn cứ, số liệu hoặc tên riêng');
+  });
+
   it('sends only the context explicitly selected for the current AI request', async () => {
     const request = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ content: 'Draft output', paragraphs: ['Draft output'], tokensUsed: 1 }), { status: 200 }));
     vi.stubGlobal('fetch', request);
@@ -63,6 +128,31 @@ describe('AI Workspace UI & Diff Workflow', () => {
     expect(document.getElementById(settingsButton.getAttribute('aria-controls')!)).toBeInTheDocument();
   });
 
+  it('labels simulated results and marks a real provider without a key as unconfigured', async () => {
+    const request = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ revisedText: 'Văn bản thử nghiệm.', issues: [] }), { status: 200 }));
+    vi.stubGlobal('fetch', request);
+    render(<AiWorkspacePanel />);
+
+    expect(screen.getByRole('button', { name: 'Cấu hình AI' })).toHaveTextContent('Chế độ minh họa');
+    expect(screen.getByTestId('ai-provider-status')).toHaveTextContent('Chế độ minh họa (không gọi AI thực)');
+
+    fireEvent.click(screen.getByTestId('tab-ai-proofreading'));
+    fireEvent.change(screen.getByTestId('input-proofread-text'), { target: { value: 'Văn bản thử nghiệm.' } });
+    fireEvent.click(screen.getByTestId('btn-run-proofread'));
+
+    expect(await screen.findByText(/Kết quả mô phỏng/)).toBeInTheDocument();
+    expect(screen.queryByText(/Văn bản chuẩn xác/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cấu hình AI' }));
+    fireEvent.change(screen.getByLabelText(/Nhà cung cấp AI/), { target: { value: 'openai' } });
+
+    expect(screen.getByTestId('ai-provider-status')).toHaveTextContent('Chưa cấu hình');
+    expect(screen.getByText(/Kết quả mô phỏng/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/API key/i)).toHaveAttribute('type', 'password');
+    expect(screen.getByTestId('btn-run-proofread')).toBeDisabled();
+    expect(screen.getByText(/gửi qua máy chủ ứng dụng/i)).toBeInTheDocument();
+  });
+
   it('switches between subsystem tabs smoothly', () => {
     render(<AiWorkspacePanel />);
 
@@ -105,14 +195,14 @@ describe('AI Workspace UI & Diff Workflow', () => {
       />
     );
 
-    expect(screen.getByText(/Xem trước khác biệt/i)).toBeInTheDocument();
+    expect(screen.getByText(/Xem trước thay đổi/i)).toBeInTheDocument();
     expect(screen.getByTestId('diff-preview-content')).toBeInTheDocument();
     expect(screen.getByTestId('apply-diff-button')).toBeInTheDocument();
   });
 
-  it('toggles Accept / Reject decision per change group in DiffPreviewModal', () => {
-    const original = 'Hội đồng quản trị';
-    const updated = 'Hội đồng thành viên';
+  it('keeps every change until explicitly accepted and applies only the reviewed result', () => {
+    const original = 'A old; B old.';
+    const updated = 'A new; B new.';
     const diff = generateAiDiff(original, updated);
     const onApply = vi.fn();
     const onClose = vi.fn();
@@ -126,20 +216,56 @@ describe('AI Workspace UI & Diff Workflow', () => {
       />
     );
 
-    // Initial state: Accepted
-    const toggleBtn = screen.getByTestId('toggle-diff-group-group-1');
-    expect(toggleBtn).toHaveTextContent(/Đã nhận/i);
+    expect(diff.groups).toHaveLength(2);
+    expect(screen.getByTestId('accepted-diff-count')).toHaveTextContent('Đã chấp nhận 0/2 nhóm');
+    expect(screen.getByTestId('resolved-diff-preview')).toHaveTextContent(original);
+    expect(screen.getByTestId('apply-diff-button')).toHaveAttribute('aria-label', 'Xác nhận · giữ nguyên văn bản');
+    expect(onApply).not.toHaveBeenCalled();
 
-    // Toggle to Rejected
-    fireEvent.click(toggleBtn);
-    expect(toggleBtn).toHaveTextContent(/Bỏ qua/i);
+    fireEvent.click(screen.getByTestId('accept-diff-group-group-1'));
 
-    // Click confirm: onApply should receive the rejected text (original: 'Hội đồng quản trị')
-    const applyBtn = screen.getByTestId('apply-diff-button');
-    fireEvent.click(applyBtn);
+    expect(screen.getByTestId('accepted-diff-count')).toHaveTextContent('Đã chấp nhận 1/2 nhóm');
+    expect(screen.getByTestId('resolved-diff-preview')).toHaveTextContent('A new; B old.');
+    expect(screen.getByTestId('accept-diff-group-group-1')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('keep-diff-group-group-2')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('apply-diff-button')).toHaveAttribute('aria-label', 'Xác nhận · áp dụng 1/2 thay đổi');
+    expect(onApply).not.toHaveBeenCalled();
 
-    expect(onApply).toHaveBeenCalledWith('Hội đồng quản trị');
+    fireEvent.click(screen.getByTestId('apply-diff-button'));
+
+    expect(onApply).toHaveBeenCalledWith('A new; B old.');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('closes with the close button or Escape without applying the preview', () => {
+    const diff = generateAiDiff('Original wording.', 'Suggested wording.');
+    const onApply = vi.fn();
+    const onClose = vi.fn();
+
+    render(
+      <DiffPreviewModal
+        isOpen={true}
+        diff={diff}
+        onClose={onClose}
+        onApply={onApply}
+      />
+    );
+
+    const closeButton = screen.getByRole('button', { name: 'Đóng' });
+    const confirmButton = screen.getByTestId('apply-diff-button');
+
+    expect(closeButton).toHaveFocus();
+    confirmButton.focus();
+    fireEvent.keyDown(confirmButton, { key: 'Tab' });
+    expect(closeButton).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+    expect(onApply).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+
+    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onApply).not.toHaveBeenCalled();
   });
 
   it('renders AiWorkspacePanel inside Sidebar when activeTab is "ai"', () => {

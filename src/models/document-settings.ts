@@ -242,10 +242,10 @@ export const PRESET_PRESETS: Record<DocumentSettingsPresetId, DocumentSettings> 
       signerSize: 14,
     },
     signer: {
-      title: "GIÁM ĐỐC",
-      fullName: "",
+      title: "TUQ. VIỆN TRƯỞNG\nGIÁM ĐỐC TRUNG TÂM TN-KĐCN",
+      fullName: "Phạm Hồng Thái",
     },
-    recipients: ["Viện Cơ khí Năng lượng và Mỏ - Vinacomin (để b/c)", "Các đơn vị đối tác", "Lưu: VT, TVCI."],
+    recipients: ["- Như trên;", "- Lưu: TTTN, VP."],
   },
   PARTY: {
     presetId: "PARTY",

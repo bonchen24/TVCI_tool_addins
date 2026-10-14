@@ -53,6 +53,108 @@ export interface AiWorkspacePanelProps {
 
 type AiSubsystemTab = 'drafting' | 'proofreading' | 'template_fill';
 const AI_SUBSYSTEM_TABS: AiSubsystemTab[] = ['drafting', 'proofreading', 'template_fill'];
+const AI_PROVIDER_LABELS: Record<AiProviderName, string> = {
+  mock: 'Chế độ minh họa',
+  openai: 'OpenAI',
+  gemini: 'Google Gemini',
+};
+
+type DraftDetailKey = 'purpose' | 'audience' | 'requirements' | 'deadline' | 'evidence';
+type DraftGuidance = Record<DraftDetailKey, string>;
+
+const DRAFT_DOC_TYPE_LABELS: Record<AdministrativeDocType, string> = {
+  cong_van: 'Công văn hành chính',
+  quyet_dinh: 'Quyết định ban hành',
+  to_trinh: 'Tờ trình phê duyệt',
+  thong_bao: 'Thông báo điều hành',
+  bao_cao: 'Báo cáo',
+  bien_ban: 'Biên bản cuộc họp',
+  ke_hoach: 'Kế hoạch công tác',
+  hop_dong: 'Hợp đồng',
+  thu_moi: 'Thư mời',
+  don_nghi_phep: 'Đơn xin nghỉ phép',
+};
+
+const DRAFTING_GUIDANCE: Record<AdministrativeDocType, DraftGuidance> = {
+  cong_van: {
+    purpose: 'Công văn cần đề nghị, phản hồi hay thông báo việc gì?',
+    audience: 'Đơn vị hoặc người nhận là ai?',
+    requirements: 'Người nhận cần thực hiện nội dung nào?',
+    deadline: 'Thời hạn phản hồi hoặc hoàn thành là khi nào?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  quyet_dinh: {
+    purpose: 'Quyết định cần ban hành hoặc xác lập việc gì?',
+    audience: 'Đơn vị hoặc cá nhân chịu trách nhiệm là ai?',
+    requirements: 'Các điều khoản hoặc nhiệm vụ cần thực hiện là gì?',
+    deadline: 'Thời điểm hiệu lực hoặc thời hạn thực hiện là khi nào?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  to_trinh: {
+    purpose: 'Bạn đề nghị xem xét hoặc phê duyệt nội dung gì?',
+    audience: 'Cấp hoặc đơn vị nào xem xét tờ trình?',
+    requirements: 'Nội dung cần xin ý kiến hoặc phê duyệt là gì?',
+    deadline: 'Khi nào cần có ý kiến hoặc quyết định?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  thong_bao: {
+    purpose: 'Cần thông báo sự việc hoặc quyết định nào?',
+    audience: 'Đơn vị hoặc người nhận thông báo là ai?',
+    requirements: 'Người nhận cần biết hoặc thực hiện việc gì?',
+    deadline: 'Mốc thời gian cần lưu ý là khi nào?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  bao_cao: {
+    purpose: 'Cần báo cáo kết quả hoặc vấn đề gì?',
+    audience: 'Báo cáo gửi đơn vị hoặc người nào?',
+    requirements: 'Nội dung, đánh giá hoặc kiến nghị cần có là gì?',
+    deadline: 'Kỳ báo cáo hoặc hạn gửi là khi nào?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  bien_ban: {
+    purpose: 'Cuộc họp hoặc sự việc nào cần ghi nhận?',
+    audience: 'Ai tham dự hoặc có trách nhiệm xác nhận?',
+    requirements: 'Diễn biến, ý kiến hoặc kết luận cần ghi nhận là gì?',
+    deadline: 'Thời điểm lập hoặc hạn thực hiện kết luận là khi nào?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  ke_hoach: {
+    purpose: 'Kế hoạch hướng đến kết quả nào?',
+    audience: 'Đơn vị hoặc người thực hiện là ai?',
+    requirements: 'Nhiệm vụ, phối hợp hoặc sản phẩm cần hoàn thành là gì?',
+    deadline: 'Tiến độ và mốc hoàn thành nào cần áp dụng?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  hop_dong: {
+    purpose: 'Hợp đồng cần ghi nhận việc hợp tác hoặc giao dịch nào?',
+    audience: 'Các bên tham gia là ai?',
+    requirements: 'Quyền, nghĩa vụ hoặc sản phẩm cần ghi rõ là gì?',
+    deadline: 'Thời hạn thực hiện hoặc hiệu lực là khi nào?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  thu_moi: {
+    purpose: 'Thư mời tham dự hoạt động nào?',
+    audience: 'Bạn muốn mời đơn vị hoặc người nào?',
+    requirements: 'Người được mời cần chuẩn bị hoặc phản hồi điều gì?',
+    deadline: 'Thời gian tổ chức hoặc hạn phản hồi là khi nào?',
+    evidence: 'Bạn có số liệu hoặc căn cứ đã xác nhận nào cần nêu?',
+  },
+  don_nghi_phep: {
+    purpose: 'Bạn xin nghỉ vì lý do nào?',
+    audience: 'Đơn gửi người hoặc đơn vị nào?',
+    requirements: 'Bạn cần bàn giao hoặc đề xuất việc gì?',
+    deadline: 'Thời gian xin nghỉ từ ngày nào đến ngày nào?',
+    evidence: 'Bạn có thông tin đã xác nhận nào cần nêu?',
+  },
+};
+
+const DRAFT_DETAIL_FIELDS: Array<{ key: DraftDetailKey; label: string; testId: string }> = [
+  { key: 'purpose', label: 'Mục đích', testId: 'draft-detail-purpose' },
+  { key: 'audience', label: 'Đối tượng', testId: 'draft-detail-audience' },
+  { key: 'requirements', label: 'Yêu cầu thực hiện', testId: 'draft-detail-requirements' },
+  { key: 'deadline', label: 'Thời hạn', testId: 'draft-detail-deadline' },
+  { key: 'evidence', label: 'Số liệu/căn cứ do bạn cung cấp', testId: 'draft-detail-evidence' },
+];
 
 export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, selectedContextItems = [], onRemoveSelectedContextItem, onSelectedContextConsumed }: AiWorkspacePanelProps) {
   // Active Subsystem Tab
@@ -75,8 +177,15 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
   // Settings State
   const [provider, setProvider] = useState<AiProviderName>('mock');
-  const [apiKey, setApiKey] = useState<string>('mock');
+  const [apiKey, setApiKey] = useState<string>('');
   const [showSettings, setShowSettings] = useState<boolean>(false);
+  const normalizedApiKey = apiKey.trim();
+  const hasConfiguredRealProvider = provider !== 'mock'
+    && normalizedApiKey !== ''
+    && normalizedApiKey !== 'mock'
+    && !normalizedApiKey.startsWith('sk-mock')
+    && !normalizedApiKey.startsWith('AIzaSyMock');
+  const canRunAi = provider === 'mock' || hasConfiguredRealProvider;
 
   // Common UI State
   const [loading, setLoading] = useState<boolean>(false);
@@ -98,10 +207,18 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
   const [section, setSection] = useState<AdministrativeSection>('noi_dung');
   const [draftPrompt, setDraftPrompt] = useState<string>('');
   const [draftContext, setDraftContext] = useState<string>('');
+  const [draftDetails, setDraftDetails] = useState<Record<DraftDetailKey, string>>({
+    purpose: '',
+    audience: '',
+    requirements: '',
+    deadline: '',
+    evidence: '',
+  });
 
   // --- 2. PROOFREADING STATE ---
   const [proofreadText, setProofreadText] = useState<string>('');
   const [proofreadResult, setProofreadResult] = useState<ProofreadingResult | null>(null);
+  const [proofreadResultProvider, setProofreadResultProvider] = useState<AiProviderName | null>(null);
   const [proofreadRange, setProofreadRange] = useState<{ from: number; to: number } | null>(null);
 
   // --- 3. TEMPLATE FILL STATE ---
@@ -111,14 +228,18 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
   );
   const [userNotes, setUserNotes] = useState<string>('');
   const [templateFillResult, setTemplateFillResult] = useState<TemplateFillResult | null>(null);
+  const [templateFillResultProvider, setTemplateFillResultProvider] = useState<AiProviderName | null>(null);
 
-  // Load saved settings from localStorage
+  // Load the saved provider and remove any legacy API key without restoring it.
   useEffect(() => {
     try {
+      localStorage.removeItem('tvci_ai_key');
+    } catch {
+      // LocalStorage not available
+    }
+    try {
       const savedProvider = localStorage.getItem('tvci_ai_provider') as AiProviderName;
-      const savedKey = localStorage.getItem('tvci_ai_key');
       if (savedProvider) setProvider(savedProvider);
-      if (savedKey) setApiKey(savedKey);
     } catch {
       // LocalStorage not available
     }
@@ -127,7 +248,6 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
   const handleSaveSettings = () => {
     try {
       localStorage.setItem('tvci_ai_provider', provider);
-      localStorage.setItem('tvci_ai_key', apiKey);
     } catch {
       // Ignore
     }
@@ -149,6 +269,15 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
     setLoading(true);
     try {
+      const labeledDraftDetails = DRAFT_DETAIL_FIELDS
+        .map(({ key, label }) => `${label}: ${draftDetails[key].trim() || 'Chưa cung cấp'}`)
+        .join('\n');
+      const userDraftContext = [
+        `Thông tin bổ sung cho ${DRAFT_DOC_TYPE_LABELS[docType]}:`,
+        labeledDraftDetails,
+        'Chỉ dùng căn cứ, số liệu và tên riêng do người dùng cung cấp hoặc có trong tài liệu đã chọn. Không tự tạo căn cứ, số liệu hoặc tên riêng; nếu thiếu, ghi rõ cần bổ sung.',
+        draftContext.trim() ? `Bối cảnh bổ sung do người dùng cung cấp:\n${draftContext.trim()}` : '',
+      ].filter(Boolean).join('\n\n');
       const res = await fetch('/api/ai/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -156,7 +285,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
           docType,
           section,
           userPrompt: draftPrompt,
-          context: combineSelectedContext(draftContext, selectedContext),
+          context: combineSelectedContext(userDraftContext, selectedContext),
           config: getClientConfig(),
         }),
       });
@@ -179,7 +308,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
         isFullDocument: false,
         range: hasSelection ? { from, to } : null,
       });
-      setDiffTitle(`Xem trước soạn thảo: ${docType} (${section})`);
+      setDiffTitle(`${provider === 'mock' ? 'Chế độ minh họa · ' : ''}Xem trước soạn thảo: ${docType} (${section})`);
       setIsDiffModalOpen(true);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Lỗi kết nối dịch vụ AI');
@@ -229,6 +358,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
       if (selectedContext) onSelectedContextConsumed?.();
       setProofreadResult(data);
+      setProofreadResultProvider(provider);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Lỗi kết nối dịch vụ soát lỗi AI');
     } finally {
@@ -245,7 +375,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
       isFullDocument: !proofreadRange,
       range: proofreadRange,
     });
-    setDiffTitle('Xem trước chuẩn hóa & Soát lỗi câu từ');
+    setDiffTitle(`${proofreadResultProvider === 'mock' ? 'Chế độ minh họa · ' : ''}Xem trước chuẩn hóa & Soát lỗi câu từ`);
     setIsDiffModalOpen(true);
   };
 
@@ -277,6 +407,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
       if (selectedContext) onSelectedContextConsumed?.();
       setTemplateFillResult(data);
+      setTemplateFillResultProvider(provider);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Lỗi kết nối dịch vụ trích xuất mẫu AI');
     } finally {
@@ -347,6 +478,10 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
     }
   };
 
+  const missingDraftDetailLabels = DRAFT_DETAIL_FIELDS
+    .filter(({ key }) => !draftDetails[key].trim())
+    .map(({ label }) => label);
+
   return (
     <div className="min-w-0 space-y-4 break-words text-xs" data-testid="ai-workspace-panel">
       {/* Header with Title and Settings Trigger */}
@@ -364,9 +499,30 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
           title="Cấu hình nhà cung cấp AI"
         >
           <Key className="w-3 h-3 text-slate-400" />
-          <span>{provider}</span>
+          <span>{AI_PROVIDER_LABELS[provider]}</span>
           {showSettings ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
         </button>
+      </div>
+
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="ai-provider-status"
+        className={`rounded-md border px-2.5 py-2 text-[10px] leading-relaxed ${
+          provider === 'mock'
+            ? 'border-amber-200 bg-amber-50 text-amber-900'
+            : hasConfiguredRealProvider
+              ? 'border-slate-200 bg-slate-50 text-slate-700'
+              : 'border-rose-200 bg-rose-50 text-rose-900'
+        }`}
+      >
+        {provider === 'mock' ? (
+          <><strong>Chế độ minh họa (không gọi AI thực).</strong> Kết quả được mô phỏng, không xác nhận độ chính xác.</>
+        ) : hasConfiguredRealProvider ? (
+          <><strong>{AI_PROVIDER_LABELS[provider]} đã cấu hình.</strong> Yêu cầu AI được gửi qua máy chủ ứng dụng.</>
+        ) : (
+          <><strong>{AI_PROVIDER_LABELS[provider]} · Chưa cấu hình.</strong> Nhập khóa API để bật các chức năng AI.</>
+        )}
       </div>
 
       {selectedContextItems.length > 0 && <section aria-label="Ngữ cảnh AI đã chọn" data-testid="selected-ai-context" className="space-y-2 rounded-lg border border-indigo-200 bg-indigo-50/70 p-2.5">
@@ -387,28 +543,33 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
         <div id="ai-settings-panel" className="min-w-0 break-words p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-2.5 animate-in fade-in-50">
           <div className="font-medium text-slate-700">Cấu hình kết nối AI</div>
           <div className="space-y-1">
-            <label className="text-[11px] text-slate-500">Nhà cung cấp:</label>
+            <label htmlFor="ai-provider-select" className="text-[11px] text-slate-500">Nhà cung cấp AI:</label>
             <select
+              id="ai-provider-select"
               value={provider}
               onChange={(e) => setProvider(e.target.value as AiProviderName)}
               className="w-full px-2 py-1 text-xs rounded border border-slate-300 bg-white"
             >
-              <option value="mock">Môi trường giả lập (Hermetic Mock / Test)</option>
-              <option value="openai">OpenAI (gpt-4o-mini)</option>
-              <option value="gemini">Google Gemini (gemini-2.0-flash)</option>
+              <option value="mock">Chế độ minh họa (không gọi AI thực)</option>
+              <option value="openai">OpenAI (AI thực)</option>
+              <option value="gemini">Google Gemini (AI thực)</option>
             </select>
           </div>
 
           {provider !== 'mock' && (
             <div className="space-y-1">
-              <label className="text-[11px] text-slate-500">API Key:</label>
+              <label htmlFor="ai-api-key" className="text-[11px] text-slate-500">API key:</label>
               <input
+                id="ai-api-key"
                 type="password"
                 placeholder={provider === 'openai' ? 'sk-...' : 'AIzaSy...'}
                 value={apiKey}
                 onChange={(e) => setApiKey(e.target.value)}
                 className="w-full px-2 py-1 text-xs rounded border border-slate-300 bg-white"
               />
+              <p className="text-[10px] leading-relaxed text-slate-500">
+                Khóa chỉ được giữ trong bộ nhớ React khi panel/trang đang mở và không lưu lâu dài trên trình duyệt hay trong cơ sở dữ liệu máy chủ. Mỗi yêu cầu AI được gửi qua máy chủ ứng dụng từ endpoint web hiện có; khóa được chuyển tạm tới nhà cung cấp AI để xử lý. Ô nhập che khóa.
+              </p>
             </div>
           )}
 
@@ -508,6 +669,17 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
       {/* =================================================================== */}
       {subTab === 'drafting' && (
         <div className="space-y-3">
+          <ol
+            aria-label="Quy trình soạn thảo: Nhập yêu cầu, Bổ sung dữ liệu, Xem dự thảo"
+            className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 text-[10px] text-slate-600"
+          >
+            <li>Nhập yêu cầu</li>
+            <li aria-hidden="true"><ArrowRight className="h-3 w-3" /></li>
+            <li>Bổ sung dữ liệu</li>
+            <li aria-hidden="true"><ArrowRight className="h-3 w-3" /></li>
+            <li>Xem dự thảo</li>
+          </ol>
+
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-slate-600">Loại văn bản:</label>
             <select
@@ -532,17 +704,17 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
               onChange={(e) => setSection(e.target.value as AdministrativeSection)}
               className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs"
             >
-              <option value="noi_dung">Nội dung chính (Thân bài)</option>
+              <option value="noi_dung">Nội dung chính</option>
               <option value="mo_dau">Mở đầu / Kính gửi</option>
-              <option value="can_cu">Căn cứ ban hành (Legal Basis)</option>
-              <option value="dieu_khoan">Điều khoản quyết định (Quyết định)</option>
+              <option value="can_cu">Căn cứ ban hành</option>
+              <option value="dieu_khoan">Điều khoản quyết định</option>
               <option value="ket_luan">Kết luận / Đề xuất kiến nghị</option>
             </select>
           </div>
 
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-slate-600">
-              Yêu cầu nội dung (Prompt):
+              Yêu cầu soạn thảo:
             </label>
             <textarea
               rows={3}
@@ -554,13 +726,63 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
             />
           </div>
 
+          <section aria-labelledby="draft-details-heading" className="min-w-0 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+            <div className="space-y-0.5">
+              <h3 id="draft-details-heading" className="text-[11px] font-semibold text-slate-700">
+                Gợi ý bổ sung theo loại văn bản (tùy chọn)
+              </h3>
+              <p className="text-[10px] text-slate-500">{DRAFT_DOC_TYPE_LABELS[docType]}</p>
+            </div>
+
+            <div className="min-w-0 space-y-2">
+              {DRAFT_DETAIL_FIELDS.map(({ key, label, testId }) => {
+                const inputId = `draft-detail-${key}`;
+                const statusId = `${inputId}-status`;
+                const questionId = `${inputId}-question`;
+                const hasValue = Boolean(draftDetails[key].trim());
+
+                return (
+                  <div key={key} className="min-w-0 space-y-1">
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <label htmlFor={inputId} className="min-w-0 break-words text-[10px] font-medium text-slate-700">
+                        {label}
+                      </label>
+                      <span id={statusId} className={`shrink-0 text-[10px] ${hasValue ? 'text-emerald-700' : 'text-slate-500'}`}>
+                        {hasValue ? 'Đã bổ sung' : 'Chưa cung cấp'}
+                      </span>
+                    </div>
+                    <p id={questionId} className="break-words text-[10px] leading-snug text-slate-500">
+                      {DRAFTING_GUIDANCE[docType][key]}
+                    </p>
+                    <textarea
+                      id={inputId}
+                      rows={key === 'evidence' ? 2 : 1}
+                      value={draftDetails[key]}
+                      onChange={(event) => setDraftDetails((current) => ({ ...current, [key]: event.target.value }))}
+                      aria-describedby={`${questionId} ${statusId}`}
+                      placeholder="Nhập nếu đã có thông tin"
+                      className="w-full min-w-0 rounded border border-slate-300 bg-white px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary-500"
+                      data-testid={testId}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <p aria-live="polite" className="break-words text-[10px] text-slate-500">
+              {missingDraftDetailLabels.length > 0
+                ? `Chưa có dữ liệu (tùy chọn): ${missingDraftDetailLabels.join(', ')}`
+                : 'Đã nhập các đầu mục gợi ý; các trường này vẫn không bắt buộc.'}
+            </p>
+          </section>
+
           <div className="space-y-1">
             <label className="text-[11px] font-medium text-slate-600">
-              Bối cảnh / Số liệu bổ sung (tùy chọn):
+              Thông tin khác (tùy chọn):
             </label>
             <textarea
               rows={2}
-              placeholder="Ví dụ: Đã kiểm toán tại 3 đơn vị thành viên..."
+              placeholder="Thông tin liên quan khác do bạn cung cấp..."
               value={draftContext}
               onChange={(e) => setDraftContext(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-primary-500 focus:outline-none"
@@ -570,7 +792,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
           <Button
             size="sm"
             onClick={handleRunDrafting}
-            disabled={loading}
+            disabled={loading || !canRunAi}
             className="w-full py-2 bg-primary-600 hover:bg-primary-700 text-white gap-1.5 font-medium"
             data-testid="btn-run-drafting"
           >
@@ -618,7 +840,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
           <Button
             size="sm"
             onClick={handleRunProofreading}
-            disabled={loading}
+            disabled={loading || !canRunAi}
             className="w-full py-2 bg-primary-600 hover:bg-primary-700 text-white gap-1.5 font-medium"
             data-testid="btn-run-proofread"
           >
@@ -657,7 +879,9 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
               {proofreadResult.issues.length === 0 ? (
                 <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
                   <Check className="w-4 h-4 text-emerald-600" />
-                  <span>Văn bản chuẩn xác! Không phát hiện lỗi chính tả hay văn phong.</span>
+                  <span>{proofreadResultProvider === 'mock'
+                    ? 'Kết quả mô phỏng: không có đề xuất lỗi; chưa thể kết luận văn bản chuẩn xác.'
+                    : 'Không có đề xuất lỗi trong lượt soát này. Bạn vẫn nên tự kiểm tra nội dung.'}</span>
                 </div>
               ) : (
                 <div className="space-y-1.5 max-h-48 overflow-y-auto">
@@ -730,7 +954,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
           <Button
             size="sm"
             onClick={handleRunTemplateFill}
-            disabled={loading}
+            disabled={loading || !canRunAi}
             className="w-full py-2 bg-primary-600 hover:bg-primary-700 text-white gap-1.5 font-medium"
             data-testid="btn-run-template-fill"
           >
@@ -755,7 +979,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
                   Kết quả trích xuất ({Object.keys(templateFillResult.fields).length} trường)
                 </span>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">
-                  Độ tin cậy: {Math.round(templateFillResult.confidence * 100)}%
+                  {templateFillResultProvider === 'mock' ? 'Chỉ số minh họa' : 'Độ tin cậy'}: {Math.round(templateFillResult.confidence * 100)}%
                 </span>
               </div>
 

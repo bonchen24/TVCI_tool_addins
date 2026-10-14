@@ -66,6 +66,20 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
 
   it('triggers onApplySafeFix when clicking Sửa an toàn button', () => {
     const handleApplySafeFix = vi.fn();
+    const fixableIssue: ValidationIssue = {
+      id: 'iss-safe-fix',
+      ruleId: 'body.alignment',
+      targetId: 'node-1',
+      paragraphIndex: 1,
+      category: 'body',
+      componentType: 'BODY',
+      message: 'Sai căn lề đoạn văn',
+      severity: 'error',
+      status: 'FAIL',
+      autoFixable: true,
+      actual: 'Left',
+      expected: 'Justified',
+    };
     render(
       <Sidebar
         isOpen={true}
@@ -74,6 +88,7 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
         onClose={vi.fn()}
         healthScore={70}
         issueCount={1}
+        issues={[fixableIssue]}
         onApplySafeFix={handleApplySafeFix}
       />
     );
@@ -119,7 +134,7 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
     expect(handleFixIssue).toHaveBeenCalledWith(mockIssue);
   });
 
-  it('renders Green Shield 100% compliance empty state when no issues exist', () => {
+  it('shows a neutral scoped result and manual review note when no issues are reported', () => {
     render(
       <Sidebar
         isOpen={true}
@@ -132,10 +147,95 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
       />
     );
 
-    expect(screen.getByText('Tài liệu đạt chuẩn 100% Nghị định 30/2020!')).toBeInTheDocument();
-    expect(screen.getByText('Sẵn sàng ban hành & in ấn')).toBeInTheDocument();
+    expect(screen.getByText('Chưa phát hiện lỗi trong phạm vi kiểm tra')).toBeInTheDocument();
+    expect(screen.getByText(/chỉ hỗ trợ rà soát, không thay thế thẩm định thủ công/i)).toBeInTheDocument();
+    expect(screen.queryByText('100%')).not.toBeInTheDocument();
     const safeFixBtn = screen.getByRole('button', { name: /Sửa an toàn/i });
     expect(safeFixBtn).toBeDisabled();
+  });
+
+  it('reports missing issue details instead of showing a fabricated example', () => {
+    render(
+      <Sidebar
+        isOpen={true}
+        activeTab="audit"
+        onTabChange={vi.fn()}
+        onClose={vi.fn()}
+        healthScore={100}
+        issueCount={2}
+        issues={[]}
+      />
+    );
+
+    expect(screen.getByText(/2 phát hiện được báo cáo nhưng chưa có dữ liệu chi tiết để hiển thị/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Tiêu ngữ hiện tại là 14pt/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/chỉ hỗ trợ rà soát, không thay thế thẩm định thủ công/i)).toBeInTheDocument();
+    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+  });
+
+  it('keeps safe and per-issue fix actions unavailable when no issue is auto-fixable', () => {
+    const issue: ValidationIssue = {
+      id: 'iss-manual-only',
+      ruleId: 'body.spacing',
+      targetId: 'node-1',
+      paragraphIndex: 1,
+      category: 'body',
+      componentType: 'BODY',
+      message: 'Cần rà soát khoảng cách đoạn',
+      severity: 'warning',
+      status: 'FAIL',
+      autoFixable: false,
+      actual: 0,
+      expected: 6,
+    };
+
+    render(
+      <Sidebar
+        isOpen={true}
+        activeTab="audit"
+        onTabChange={vi.fn()}
+        onClose={vi.fn()}
+        issueCount={1}
+        issues={[issue]}
+        onApplySafeFix={vi.fn()}
+        onFixIssue={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Sửa an toàn/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Sửa mục này/i })).not.toBeInTheDocument();
+    expect(screen.getByText('Cần chỉnh sửa thủ công')).toBeInTheDocument();
+  });
+
+  it('does not expose fix actions for an auto-fixable issue when callbacks are missing', () => {
+    const issue: ValidationIssue = {
+      id: 'iss-no-handlers',
+      ruleId: 'body.alignment',
+      targetId: 'node-1',
+      paragraphIndex: 1,
+      category: 'body',
+      componentType: 'BODY',
+      message: 'Sai căn lề đoạn văn',
+      severity: 'error',
+      status: 'FAIL',
+      autoFixable: true,
+      actual: 'Left',
+      expected: 'Justified',
+    };
+
+    render(
+      <Sidebar
+        isOpen={true}
+        activeTab="audit"
+        onTabChange={vi.fn()}
+        onClose={vi.fn()}
+        issueCount={1}
+        issues={[issue]}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Sửa an toàn/i })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Sửa mục này/i })).not.toBeInTheDocument();
   });
 
   it('wraps long audit values inside the fixed-width sidebar panel', () => {

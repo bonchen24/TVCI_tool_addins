@@ -438,6 +438,7 @@ Tuân thủ nghiêm ngặt **Superpowers Engineering Discipline**:
 - **Template correctness/provenance is a release-blocking invariant.** Canonical production template may be deterministically generated from versioned, source-backed formatting rules and document-type specifications. External canonical DOCX is optional, not mandatory.
 - A regulation or formatting rule is not a canonical form by itself; canonical forms are generated deterministically from source-backed specs.
 - External source metadata alone is not verified provenance without passing the full QA pipeline.
+- IEMM generated canonicals render the versioned organization footer on both first and later pages. Appendix numbers are included only when the source spec provides them; they are never inferred for newer types.
 - **Nguyên tắc bản quyền & tính chuẩn mực (Vietnamese Explanation):**
   - Mẫu văn bản chính thức (official canonical template) phục vụ môi trường sản xuất không bắt buộc phải chờ có sẵn file DOCX bên ngoài chuyển giao.
   - Template canonical chuẩn mực được tạo ra một cách tất định (deterministic) từ hệ thống đặc tả quy cách có phiên bản (`ruleSpecVersion`), bám sát các nguồn quy định pháp lý và quy chế nội bộ (Nghị định 30/2020/NĐ-CP, Quy chế văn thư Viện QĐ 731-2023, Quy chế TKV QĐ 1456/2026).

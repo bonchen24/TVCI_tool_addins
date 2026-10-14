@@ -8,6 +8,8 @@
     "strict": true,
     "esModuleInterop": true,
     "moduleResolution": "node",
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "resolveJsonModule": true,
     "types": ["office-js", "jest", "node"],
     "skipLibCheck": true

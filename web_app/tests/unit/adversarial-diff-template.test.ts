@@ -3,7 +3,7 @@
  * Milestone 5 - Challenger 2
  * Covers:
  * 1. Visual diff boundaries: identical, disjoint, empty vs non-empty, massive texts (10,000+ words), Vietnamese diacritics/whitespace.
- * 2. Granular Accept / Reject permutations (all 2^N combinations, unchosen defaults, invalid group IDs).
+ * 2. Granular Accept / Reject permutations (all 2^N combinations, missing decisions preserve originals, invalid group IDs).
  * 3. Template fill edge cases: unknown tags, prompt injection, missing fields, dirty dates, leap years, NĐ 30 formatting.
  */
 
@@ -229,23 +229,72 @@ describe('M5 Adversarial Suite: Granular Accept / Reject Permutations', () => {
     expect(p8).toContain('Hải Phòng');
   });
 
-  it('handles default unchosen decisions (defaults to accept) and ignores unknown group IDs', () => {
+  it('keeps missing decisions on the original text and ignores unknown group IDs', () => {
     const orig = 'Chào buổi sáng, chúc bạn làm việc vui vẻ.';
     const updated = 'Kính chào Quý cơ quan, chúc bạn làm việc hiệu quả.';
 
     const diff = generateAiDiff(orig, updated);
     expect(diff.groups.length).toBe(2);
 
-    // Empty decisions defaults to 'accept'
-    expect(resolveAcceptedDiff(diff, {})).toBe(updated);
+    // Missing decisions preserve the original text.
+    expect(resolveAcceptedDiff(diff, {})).toBe(orig);
 
     // Extraneous unknown group ID in decisions object does not corrupt resolution
     const mixed = resolveAcceptedDiff(diff, {
       'non-existent-group-999': 'reject',
       'group-1': 'reject',
     } as any);
-    expect(mixed).toContain('Chào buổi sáng');
-    expect(mixed).toContain('hiệu quả'); // group-2 defaulted to accept
+    expect(mixed).toBe(orig);
+  });
+
+  it('preserves original text when every change decision is missing', () => {
+    const original = 'Hôm nay, tôi đi công tác tại Hà Nội.';
+    const updated = 'Ngày mai, tôi đi khảo sát tại Hải Phòng.';
+    const diff = generateAiDiff(original, updated);
+
+    expect(diff.groups).toHaveLength(3);
+    expect(resolveAcceptedDiff(diff)).toBe(original);
+  });
+
+  it('preserves unchosen groups while applying an explicitly accepted group', () => {
+    const original = 'Hôm nay, tôi đi công tác tại Hà Nội.';
+    const updated = 'Ngày mai, tôi đi khảo sát tại Hải Phòng.';
+    const diff = generateAiDiff(original, updated);
+
+    expect(diff.groups).toHaveLength(3);
+    expect(resolveAcceptedDiff(diff, { 'group-1': 'accept' })).toBe(
+      'Ngày mai, tôi đi công tác tại Hà Nội.'
+    );
+  });
+
+  it('applies every change when all groups are explicitly accepted', () => {
+    const original = 'Hôm nay, tôi đi công tác tại Hà Nội.';
+    const updated = 'Ngày mai, tôi đi khảo sát tại Hải Phòng.';
+    const diff = generateAiDiff(original, updated);
+    const allAccept = Object.fromEntries(
+      diff.groups.map((group) => [group.id, 'accept'] as const)
+    );
+
+    expect(resolveAcceptedDiff(diff, allAccept)).toBe(updated);
+  });
+
+  it('preserves the original text when all groups are explicitly rejected', () => {
+    const original = 'Hôm nay, tôi đi công tác tại Hà Nội.';
+    const updated = 'Ngày mai, tôi đi khảo sát tại Hải Phòng.';
+    const diff = generateAiDiff(original, updated);
+    const allReject = Object.fromEntries(
+      diff.groups.map((group) => [group.id, 'reject'] as const)
+    );
+
+    expect(resolveAcceptedDiff(diff, allReject)).toBe(original);
+  });
+
+  it('preserves Vietnamese Unicode and repeated sentences for an unchosen group', () => {
+    const original = 'Câu lặp lại. Câu lặp lại. Quyết định giữ nguyên nội dung tiếng Việt.';
+    const updated = 'Câu lặp lại. Câu được sửa. Quyết định giữ nguyên nội dung tiếng Việt.';
+    const diff = generateAiDiff(original, updated);
+
+    expect(resolveAcceptedDiff(diff, {})).toBe(original);
   });
 });
 
@@ -379,4 +428,3 @@ describe('M5 Adversarial Suite: Template Fill Edge Cases & NĐ 30 Date Complianc
     expect(slashCallResult).toBe('Hà Nội, ngày 05 tháng 02 năm 2026');
   });
 });
-

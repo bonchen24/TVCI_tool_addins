@@ -57,11 +57,12 @@ export function Header({
   return (
     <header className="relative z-20 flex h-14 shrink-0 items-center justify-between gap-1 overflow-visible border-b border-slate-200 bg-white px-2 shadow-sm sm:gap-2 sm:px-4">
       <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-4">
-        <div className="flex shrink-0 items-center gap-0 border-r-0 pr-0 sm:gap-2.5 sm:border-r sm:border-slate-200 sm:pr-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-500 text-sm font-bold text-white shadow-sm">TV</div>
-          <div className="hidden flex-col md:flex">
-            <span className="text-xs font-semibold uppercase leading-none tracking-tight text-slate-800">TVCI Document</span>
-            <span className="text-[10px] font-medium text-slate-400">Nghị định 30/2020</span>
+        <div className="flex shrink-0 items-center gap-1 border-r-0 pr-0 sm:gap-2.5 sm:border-r sm:border-slate-200 sm:pr-3">
+          <img src="/brand/iemm.jpg" alt="Logo IEMM" width={399} height={392} className="h-6 w-6 shrink-0 object-contain sm:h-8 sm:w-8" />
+          <img src="/brand/tvci.png" alt="Logo TVCI" width={250} height={147} className="h-4 w-7 shrink-0 object-contain sm:h-6 sm:w-10" />
+          <div className="hidden min-w-0 flex-col md:flex">
+            <span className="whitespace-nowrap text-xs font-semibold leading-none tracking-tight text-slate-800">Văn bản và thể chế</span>
+            <span className="hidden text-[10px] font-medium text-slate-400 lg:block">Nghị định 30/2020</span>
           </div>
         </div>
 

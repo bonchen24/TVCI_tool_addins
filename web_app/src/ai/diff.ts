@@ -125,7 +125,7 @@ export function generateAiDiff(original: string, updated: string): DiffAnalysisR
 
 /**
  * Resolves final text given user decisions ('accept' | 'reject') for each change group.
- * Default decision if unchosen is 'accept'.
+ * Only explicitly accepted groups apply replacement text; rejected or unchosen groups keep the original text.
  */
 export function resolveAcceptedDiff(
   diff: DiffAnalysisResult,
@@ -135,24 +135,22 @@ export function resolveAcceptedDiff(
 
   // Process span by span
   // If groupId is present:
-  // - If decision is 'reject', include only 'removed' spans for that group, discard 'added' spans.
-  // - If decision is 'accept' (or unspecified default), include only 'added' spans, discard 'removed' spans.
+  // - If decision is 'accept', include only 'added' spans for that group.
+  // - Otherwise, include only 'removed' spans to preserve the original text.
   for (const span of diff.spans) {
     if (!span.groupId) {
       result += span.value;
       continue;
     }
 
-    const decision = decisions[span.groupId] || 'accept';
+    const decision = decisions[span.groupId];
     if (decision === 'accept') {
       if (span.added) {
         result += span.value;
       }
-    } else {
-      // reject: keep original (removed text)
-      if (span.removed) {
-        result += span.value;
-      }
+    } else if (span.removed) {
+      // Reject or missing decision: keep original text.
+      result += span.value;
     }
   }
 

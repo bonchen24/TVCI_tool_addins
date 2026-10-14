@@ -6,6 +6,36 @@ describe('Button Handlers & Toolkit Services', () => {
   let activeContext: any;
   let previousWord: any;
 
+  const makeParagraph = (
+    text: string,
+    ooxml: string | undefined,
+    options: { inTable?: boolean; inContentControl?: boolean } = {},
+  ) => ({
+    text,
+    load: jest.fn(),
+    getOoxml: ooxml === undefined ? undefined : jest.fn().mockReturnValue({ value: ooxml }),
+    parentTableOrNullObject: {
+      isNullObject: !options.inTable,
+      load: jest.fn(),
+    },
+    parentContentControlOrNullObject: {
+      isNullObject: !options.inContentControl,
+      load: jest.fn(),
+    },
+    delete: jest.fn(),
+  });
+
+  const makeSelection = (tables: any[] = [], parentTable?: any) => ({
+    tables: {
+      items: tables,
+      load: jest.fn(),
+      getFirstOrNullObject: jest.fn().mockReturnValue(
+        tables[0] ?? { isNullObject: true, load: jest.fn() },
+      ),
+    },
+    parentTableOrNullObject: parentTable ?? { isNullObject: true, load: jest.fn() },
+  });
+
   beforeEach(() => {
     activeContext = {
       document: {
@@ -51,11 +81,7 @@ describe('Button Handlers & Toolkit Services', () => {
         load: jest.fn(),
         isNullObject: false,
       };
-      activeContext.document.getSelection.mockReturnValue({
-        tables: {
-          getFirstOrNullObject: jest.fn().mockReturnValue(tableMock),
-        },
-      });
+      activeContext.document.getSelection.mockReturnValue(makeSelection([tableMock]));
 
       const result = await autoFitTableToWindow();
       expect(result).toBe(true);
@@ -63,21 +89,12 @@ describe('Button Handlers & Toolkit Services', () => {
     });
 
     it('falls back to parentTableOrNullObject when cursor is inside a cell', async () => {
-      const emptyTable = {
-        load: jest.fn(),
-        isNullObject: true,
-      };
       const parentTable = {
         autoFitWindow: jest.fn(),
         load: jest.fn(),
         isNullObject: false,
       };
-      activeContext.document.getSelection.mockReturnValue({
-        tables: {
-          getFirstOrNullObject: jest.fn().mockReturnValue(emptyTable),
-        },
-        parentTableOrNullObject: parentTable,
-      });
+      activeContext.document.getSelection.mockReturnValue(makeSelection([], parentTable));
 
       const result = await autoFitTableToWindow();
       expect(result).toBe(true);
@@ -85,30 +102,43 @@ describe('Button Handlers & Toolkit Services', () => {
     });
 
     it('returns false when no table is selected or found', async () => {
-      const emptyTable = {
-        load: jest.fn(),
-        isNullObject: true,
-      };
-      activeContext.document.getSelection.mockReturnValue({
-        tables: {
-          getFirstOrNullObject: jest.fn().mockReturnValue(emptyTable),
-        },
-        parentTableOrNullObject: emptyTable,
-      });
+      activeContext.document.getSelection.mockReturnValue(makeSelection());
       activeContext.document.body.tables.items = [];
 
       const result = await autoFitTableToWindow();
       expect(result).toBe(false);
     });
+
+    it('does not autofit a document table when the selection is outside every table', async () => {
+      const unrelatedTable = {
+        autoFitWindow: jest.fn(),
+        load: jest.fn(),
+      };
+      activeContext.document.getSelection.mockReturnValue(makeSelection());
+      activeContext.document.body.tables.items = [unrelatedTable];
+
+      const result = await autoFitTableToWindow();
+
+      expect(result).toBe(false);
+      expect(unrelatedTable.autoFitWindow).not.toHaveBeenCalled();
+    });
+
+    it('does not choose a table when the selection contains multiple tables', async () => {
+      const firstTable = { autoFitWindow: jest.fn(), load: jest.fn() };
+      const secondTable = { autoFitWindow: jest.fn(), load: jest.fn() };
+      activeContext.document.getSelection.mockReturnValue(makeSelection([firstTable, secondTable]));
+
+      const result = await autoFitTableToWindow();
+
+      expect(result).toBe(false);
+      expect(firstTable.autoFitWindow).not.toHaveBeenCalled();
+      expect(secondTable.autoFitWindow).not.toHaveBeenCalled();
+    });
   });
 
   describe('cleanBlankPagesSafe', () => {
     it('never deletes the only remaining paragraph in a blank document', async () => {
-      const singleParagraph = {
-        text: '   ',
-        load: jest.fn(),
-        delete: jest.fn(),
-      };
+      const singleParagraph = makeParagraph('', '<w:p/>');
       activeContext.document.body.paragraphs.items = [singleParagraph];
 
       const deleted = await cleanBlankPagesSafe();
@@ -117,21 +147,9 @@ describe('Button Handlers & Toolkit Services', () => {
     });
 
     it('safely deletes trailing empty paragraphs when multiple paragraphs exist', async () => {
-      const contentParagraph = {
-        text: 'Nội dung văn bản chính',
-        load: jest.fn(),
-        delete: jest.fn(),
-      };
-      const trailingBlank1 = {
-        text: '',
-        load: jest.fn(),
-        delete: jest.fn(),
-      };
-      const trailingBlank2 = {
-        text: '   ',
-        load: jest.fn(),
-        delete: jest.fn(),
-      };
+      const contentParagraph = makeParagraph('Nội dung văn bản chính', '<w:p><w:r><w:t>Nội dung</w:t></w:r></w:p>');
+      const trailingBlank1 = makeParagraph('', '<w:p/>');
+      const trailingBlank2 = makeParagraph('', '<w:p><w:r><w:t></w:t></w:r></w:p>');
       activeContext.document.body.paragraphs.items = [contentParagraph, trailingBlank1, trailingBlank2];
 
       const deleted = await cleanBlankPagesSafe();
@@ -139,6 +157,51 @@ describe('Button Handlers & Toolkit Services', () => {
       expect(trailingBlank1.delete).toHaveBeenCalled();
       expect(trailingBlank2.delete).toHaveBeenCalled();
       expect(contentParagraph.delete).not.toHaveBeenCalled();
+    });
+
+    it('deletes a plain empty paragraph with Word identity metadata in Flat OPC OOXML', async () => {
+      const bodyParagraph = makeParagraph('Keep me', '<w:p><w:r><w:t>Keep me</w:t></w:r></w:p>');
+      const plainParagraph = makeParagraph(
+        '',
+        '<pkg:package><pkg:part><w:document><w:body><w:p xmlns:w="word" xmlns:w14="word14" w:rsidR="12345678" w:rsidRDefault="87654321" w14:paraId="00000001" w14:textId="00000002"><w:r w:rsidR="12345678"><w:t xml:space="preserve"></w:t></w:r></w:p></w:body></w:document></pkg:part></pkg:package>',
+      );
+      activeContext.document.body.paragraphs.items = [bodyParagraph, plainParagraph];
+
+      const deleted = await cleanBlankPagesSafe();
+
+      expect(deleted).toBe(1);
+      expect(plainParagraph.delete).toHaveBeenCalled();
+    });
+
+    it.each([
+      ['manual page break', '<w:p><w:r><w:br w:type="page"/></w:r></w:p>', {}, ''],
+      ['section break', '<w:p><w:pPr><w:sectPr/></w:pPr></w:p>', {}, ''],
+      ['paragraph formatting', '<w:p><w:pPr><w:spacing w:before="120"/></w:pPr></w:p>', {}, ''],
+      ['run formatting', '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t/></w:r></w:p>', {}, ''],
+      ['picture', '<w:p><w:r><w:drawing><wp:inline/></w:drawing></w:r></w:p>', {}, ''],
+      ['table cell paragraph', '<w:p/>', { inTable: true }, ''],
+      ['content control paragraph', '<w:p/>', { inContentControl: true }, ''],
+      ['whitespace text', '<w:p><w:r><w:t xml:space="preserve">   </w:t></w:r></w:p>', {}, '   '],
+    ])('preserves a trailing paragraph with %s', async (_caseName, ooxml, options, text) => {
+      const bodyParagraph = makeParagraph('Keep me', '<w:p><w:r><w:t>Keep me</w:t></w:r></w:p>');
+      const protectedParagraph = makeParagraph(text, ooxml, options);
+      activeContext.document.body.paragraphs.items = [bodyParagraph, protectedParagraph];
+
+      const deleted = await cleanBlankPagesSafe();
+
+      expect(deleted).toBe(0);
+      expect(protectedParagraph.delete).not.toHaveBeenCalled();
+    });
+
+    it('preserves a blank paragraph when OOXML evidence is unavailable', async () => {
+      const bodyParagraph = makeParagraph('Keep me', '<w:p><w:r><w:t>Keep me</w:t></w:r></w:p>');
+      const unsupportedParagraph = makeParagraph('', undefined);
+      activeContext.document.body.paragraphs.items = [bodyParagraph, unsupportedParagraph];
+
+      const deleted = await cleanBlankPagesSafe();
+
+      expect(deleted).toBe(0);
+      expect(unsupportedParagraph.delete).not.toHaveBeenCalled();
     });
   });
 

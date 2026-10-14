@@ -32,8 +32,8 @@ class CanonicalDocxGeneratorTests(unittest.TestCase):
             first_hashes = {path.relative_to(output).as_posix(): sha256(path) for path in first_files}
             manifest_path = output / "provenance.json"
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-            self.assertEqual(manifest["ruleSpecVersion"], "1.0.0")
-            self.assertEqual(manifest["generatorVersion"], "1.0.0")
+            self.assertEqual(manifest["ruleSpecVersion"], "1.0.2")
+            self.assertEqual(manifest["generatorVersion"], "1.0.1")
             self.assertEqual(len(manifest["templates"]), 23)
             self.assertRegex(manifest["generatorSha256"], r"^[a-f0-9]{64}$")
             self.assertFalse((Path(temporary) / "templates").exists())

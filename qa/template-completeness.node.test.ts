@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { TEMPLATE_CATALOG } from "../src/templates/catalog.ts";
 const require = createRequire(import.meta.url);
 const AdmZip = require("adm-zip");
-const active = TEMPLATE_CATALOG.filter((r) => ["IEMM", "TVCI", "DANG"].includes(r.organization));
+const active = TEMPLATE_CATALOG.filter((r) => ["IEMM", "TVCI", "DANG"].includes(r.organization) && r.verification?.status === "verified");
 const headers: Record<string, string[]> = {
   IEMM: ["TẬP ĐOÀN CÔNG NGHIỆP THAN - KHOÁNG SẢN VIỆT NAM", "VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ - VINACOMIN"],
   TVCI: ["VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ - VINACOMIN", "TRUNG TÂM THỬ NGHIỆM - KIỂM ĐỊNH CÔNG NGHIỆP"],
@@ -36,26 +36,31 @@ test("active DOCX headers and A4 page setup", () => {
   }
 });
 
-test("representative templates keep 13 pt justified body paragraphs and tagged title rule", () => {
-  for (const id of ["iemm-qd-001", "tvci-cv-001", "dang-sample-001"]) {
+test("representative templates follow the 13 pt justified canonical body rule", () => {
+  for (const id of ["iemm-qd-001", "tvci-cv-001"]) {
     const record = active.find((item) => item.id === id);
     assert.ok(record && record.source.kind === "bundled");
     const xml = new AdmZip(path.resolve(record.source.path.slice(1))).getEntry("word/document.xml")?.getData().toString("utf8") ?? "";
     assert.match(xml, /<w:jc w:val="both"/, id);
     assert.match(xml, /<w:ind[^>]*w:firstLine="567"/, id);
-    assert.match(xml, /<w:spacing[^>]*w:after="120"[^>]*w:line="360"[^>]*w:lineRule="(?:auto|atLeast|exact)"/, id);
+    assert.match(xml, /<w:spacing[^>]*w:after="40"[^>]*w:line="288"[^>]*w:lineRule="auto"/, id);
     assert.match(xml, /<w:rFonts[^>]*w:ascii="Times New Roman"/, id);
     assert.match(xml, /<w:sz w:val="26"/, id);
   }
 });
 
-test("civil headers have no drawn or bordered rule and no repeated document number", () => {
+test("civil headers use thin paragraph rules and contain no repeated document number", () => {
   for (const record of active.filter((item) => item.organization !== "DANG")) {
     if (record.source.kind !== "bundled") continue;
     const xml = new AdmZip(path.resolve(record.source.path.slice(1))).getEntry("word/document.xml")?.getData().toString("utf8") ?? "";
     const header = xml.match(/<w:tbl\b[\s\S]*?<\/w:tbl>/)?.[0];
     if (!header) continue;
-    assert.doesNotMatch(header, /<w:pBdr\b/, record.id);
+    const rules = [...header.matchAll(/<w:pBdr>([\s\S]*?)<\/w:pBdr>/g)].map(([, rule]) => rule);
+    const expectedRuleCount = record.id === "iemm-nghi-phep-001" ? 1 : 2;
+    assert.equal(rules.length, expectedRuleCount, record.id + " must have its specified header rules");
+    for (const rule of rules) {
+      assert.match(rule, /<w:bottom\b[^>]*w:val="single"[^>]*w:sz="4"[^>]*w:space="2"[^>]*w:color="000000"/);
+    }
     assert.ok((header.match(/Số:/g) ?? []).length <= 1, record.id);
   }
 });

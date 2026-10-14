@@ -20,7 +20,7 @@ const IEMM_SOURCE_TEMPLATES = [
   ["iemm-tt-001", "Tờ trình của Viện gửi cấp trên", "/templates/iemm/07-to-trinh-cua-vien.docx"],
   ["iemm-to-trinh-noi-bo-001", "Tờ trình của đơn vị gửi Viện", "/templates/iemm/08-to-trinh-cua-don-vi-gui-vien.docx"],
   ["iemm-bb-001", "Biên bản của Viện", "/templates/iemm/09-bien-ban.docx"],
-  ["iemm-van-ban-co-ten-loai-001", "Văn bản hành chính chung của Viện", "/templates/iemm/10-van-ban-chung.docx"],
+  ["iemm-van-ban-co-ten-loai-001", "Văn bản hành chính chung của Viện", "/templates/iemm/10-van-ban-co-ten-loai.docx"],
   ["iemm-ban-sao-001", "Bản sao văn bản của Viện", "/templates/iemm/11-ban-sao-van-ban.docx"],
   ["iemm-thu-moi-001", "Thư mời họp của Viện", "/templates/iemm/12-thu-moi-hop.docx"],
   ["iemm-thu-hoan-hop-001", "Thư báo hoãn họp của Viện", "/templates/iemm/13-thu-bao-hoan-hop.docx"],
@@ -70,7 +70,7 @@ test("source-backed IEMM DOCX template payloads are present and non-empty", () =
   }
 });
 
-test("source-backed IEMM DOCX templates use IEMM footer branding", () => {
+test("IEMM DOCX templates retain IEMM footer branding", () => {
   for (const [, , sourcePath] of IEMM_SOURCE_TEMPLATES) {
     const absolutePath = path.join(repoRoot, sourcePath.replace(/^\//, ""));
     const zip = new AdmZip(absolutePath);

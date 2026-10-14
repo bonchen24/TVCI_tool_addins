@@ -1,6 +1,6 @@
 {
-  "ruleSpecVersion": "1.0.0",
-  "generatorVersion": "1.0.0",
+  "ruleSpecVersion": "1.0.2",
+  "generatorVersion": "1.0.1",
   "sources": [
     {
       "key": "nd30",
@@ -362,6 +362,11 @@
       "start": 0,
       "bottom": 0,
       "end": 0
+    },
+    "organizationFooter": {
+      "fontPt": 9,
+      "alignment": "center",
+      "italic": true
     }
   },
   "organizations": {
@@ -372,7 +377,8 @@
       "sourceNotes": [
         "The issuing-agency string is copied exactly from src/templates/catalog.ts and web_app/src/templates/form-schema.ts.",
         "The parent-agency string comes from the existing web_app TwoColumnHeaderConfig example; confirm against the source rule document before treating the legal hierarchy as source-verified."
-      ]
+      ],
+      "footerText": "Mẫu văn bản Viện Cơ khí Năng lượng và Mỏ - Vinacomin"
     },
     "TVCI": {
       "parentAgency": "TẬP ĐOÀN CÔNG NGHIỆP THAN - KHOÁNG SẢN VIỆT NAM",
@@ -1623,7 +1629,7 @@
       "sourceNotes": [
         "Existing catalog specifies a centered bold document type and subject and an Articles structure."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/Q?-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/QĐ-VCNM"
     },
     {
       "key": "iemm-quyet-dinh-ban-hanh",
@@ -1647,7 +1653,7 @@
       "sourceNotes": [
         "Includes a separate Article for the attached/approved text and a final responsibility/effect clause."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/Q?-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/QĐ-VCNM"
     },
     {
       "key": "iemm-quy-che",
@@ -1669,7 +1675,7 @@
       "sourceNotes": [
         "Uses chapters, articles, scope and implementation sections as the application catalog describes."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
     },
     {
       "key": "iemm-van-ban-kem-quyet-dinh",
@@ -1691,7 +1697,7 @@
       "sourceNotes": [
         "Separate attached document frame, with objectives, content, timing and implementation blocks."
       ],
-      "symbolPattern": "V?n b?n k?m theo Quy?t ??nh s? {SO_VAN_BAN}/Q?-VCNM"
+      "symbolPattern": "Văn bản kèm theo Quyết định số {SO_VAN_BAN}/QĐ-VCNM"
     },
     {
       "key": "iemm-cong-van",
@@ -1717,7 +1723,7 @@
       "sourceNotes": [
         "No Công văn title. Subject uses V/v; the code does not add CV to the document symbol."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/VCNM-{DON_VI_CHU_TRI}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/VCNM-{DON_VI_CHU_TRI}"
     },
     {
       "key": "iemm-thong-bao",
@@ -1742,7 +1748,7 @@
       "sourceNotes": [
         "Notice title is distinct; subject is bold, centered and ruled. Symbol does not include a drafting unit."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/TB-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/TB-VCNM"
     },
     {
       "key": "iemm-to-trinh-vien",
@@ -1766,7 +1772,7 @@
       "sourceNotes": [
         "Includes necessity/basis, proposal content, recommendation and recipient blocks."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/TTr-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/TTr-VCNM"
     },
     {
       "key": "iemm-to-trinh-don-vi",
@@ -1789,7 +1795,7 @@
       "sourceNotes": [
         "Internal unit sender is represented in content fields; exact sender name remains user-supplied."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
     },
     {
       "key": "iemm-bien-ban",
@@ -1812,7 +1818,7 @@
       "sourceNotes": [
         "Meeting time/place, participants, proceedings, conclusion and separate chair/secretary signatures are explicit."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
     },
     {
       "key": "iemm-van-ban-co-ten-loai",
@@ -1835,7 +1841,7 @@
       "sourceNotes": [
         "A distinct titled frame. Báo cáo and Kế hoạch have separate canonical files and schemas."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{LOAI_VAN_BAN}-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{LOAI_VAN_BAN}-VCNM"
     },
     {
       "key": "iemm-ban-sao",
@@ -1857,7 +1863,7 @@
       "sourceNotes": [
         "Includes source-document identity, copy form, certification/signature and distribution areas."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
     },
     {
       "key": "iemm-thu-moi",
@@ -1881,7 +1887,7 @@
       "sourceNotes": [
         "Distinct meeting invitation with recipient, time, place, chair and preparation request."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/MH-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/MH-VCNM"
     },
     {
       "key": "iemm-thu-hoan-hop",
@@ -1903,7 +1909,7 @@
       "sourceNotes": [
         "References the original meeting and provides a new schedule field without inventing a date."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
     },
     {
       "key": "iemm-cong-van-dinh-chinh",
@@ -1927,7 +1933,7 @@
       "sourceNotes": [
         "Uses the official-letter layout with old/correct text; does not add a document-type title."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/VCNM-{DON_VI_CHU_TRI}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/VCNM-{DON_VI_CHU_TRI}"
     },
     {
       "key": "iemm-bao-cao",
@@ -1951,7 +1957,7 @@
       "sourceNotes": [
         "Report-specific result, assessment, cause and recommendation sections; no invented statistics."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/BC-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/BC-VCNM"
     },
     {
       "key": "iemm-ke-hoach",
@@ -1975,7 +1981,7 @@
       "sourceNotes": [
         "Plan-specific objective, timeline, assignment and implementation sections; not shared with report/general titled documents."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/KH-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/KH-VCNM"
     },
     {
       "key": "iemm-don-xin-nghi-phep",
@@ -2022,7 +2028,7 @@
       "sourceNotes": [
         "Web catalog type has a separate purpose and schema; not merged into the general titled document."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
     },
     {
       "key": "iemm-giay-gioi-thieu",
@@ -2044,7 +2050,7 @@
       "sourceNotes": [
         "Type is present in the web app catalog; authority-specific fields remain caller-provided."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
     },
     {
       "key": "iemm-ban-cam-ket",
@@ -2099,7 +2105,7 @@
       "sourceNotes": [
         "Catalog metadata says this letter is prepared by TVCI but issued under the Institute's name with /VCNM-TTTN. QĐ1456/2026 takes precedence over older TKV guidance when different."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/VCNM-TTTN"
+      "symbolPattern": "Số: {SO_VAN_BAN}/VCNM-TTTN"
     },
     {
       "key": "tvci-thong-bao",
@@ -2131,7 +2137,7 @@
       "sourceNotes": [
         "Catalog specifies /TB-VCNM and says the notice uses the Institute's form; no drafting-unit code is added."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/TB-VCNM"
+      "symbolPattern": "Số: {SO_VAN_BAN}/TB-VCNM"
     },
     {
       "key": "tkv-quyet-dinh",
@@ -2158,7 +2164,7 @@
       "sourceNotes": [
         "Uses NĐ30 common geometry and the existing catalog decision schema while QĐ1456/2026 content is unavailable; organization hierarchy and TKV-specific overrides remain source notes, not inferred rules."
       ],
-      "symbolPattern": "S?: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
     }
   ]
 }

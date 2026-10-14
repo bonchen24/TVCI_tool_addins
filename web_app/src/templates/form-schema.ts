@@ -140,20 +140,20 @@ export const FORM_SCHEMAS: DocumentFormSchema[] = [
       createTextField('signerRole', 'Chức vụ người ký', {
         tag: 'signerRole',
         aliases: ['signerRole', 'chucVuNguoiKy'],
-        defaultValue: 'GIÁM ĐỐC',
+        defaultValue: 'TUQ. VIỆN TRƯỞNG\nGIÁM ĐỐC TRUNG TÂM TN-KĐCN',
         required: true,
       }),
       createTextField('NGUOI_KY', 'Người ký', {
         tag: 'NGUOI_KY',
         aliases: ['signerName', 'nguoiKy'],
         required: true,
-        defaultValue: 'Nguyễn Văn An',
+        defaultValue: 'Phạm Hồng Thái',
       }),
       createRepeatableField('NOI_NHAN', 'Nơi nhận', {
         tag: 'NOI_NHAN',
         aliases: ['recipients', 'noiNhan'],
         required: true,
-        defaultValue: ['- Như trên;', '- Tổng Giám đốc Tập đoàn (để b/c);', '- Lưu: VT, TTTN.'],
+        defaultValue: ['- Như trên;', '- Lưu: TTTN, VP.'],
       }),
     ],
   },

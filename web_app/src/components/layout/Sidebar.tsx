@@ -183,6 +183,7 @@ export function Sidebar({
   }
 
   const effectiveIssueCount = issues.length > 0 ? issues.length : issueCount;
+  const canApplySafeFix = issues.some((issue) => issue.autoFixable) && Boolean(onApplySafeFix);
 
   // Filter templates list
   const filteredTemplates = searchTemplates(templateSearch, {
@@ -252,6 +253,16 @@ export function Sidebar({
     if (!selectedTemplate || !isOfficialTemplateVerified(selectedTemplate)) return;
 
     try {
+      if (
+        editor?.commands?.setContent &&
+        !editor.isEmpty &&
+        !window.confirm(
+          'Thay thế toàn bộ nội dung? Tài liệu hiện tại có nội dung và thao tác này có thể làm mất phần chưa lưu. Bạn có muốn tiếp tục không?',
+        )
+      ) {
+        return;
+      }
+
       const doc = renderTemplateToTiptapDoc(selectedTemplate, formValues);
 
       if (editor?.commands?.setContent) {
@@ -466,14 +477,14 @@ export function Sidebar({
             <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-200">
               <div>
                 <div className="text-xs text-slate-500 font-medium">Điểm chuẩn thể thức</div>
-                <div className="text-2xl font-bold text-slate-900">{healthScore}%</div>
+                <div className="text-2xl font-bold text-slate-900">{issues.length > 0 ? `${healthScore}%` : '—'}</div>
               </div>
               <Button
                 variant="action"
                 size="sm"
                 className="gap-1.5"
                 onClick={onApplySafeFix}
-                disabled={effectiveIssueCount === 0}
+                disabled={!canApplySafeFix}
               >
                 <Wrench className="w-3.5 h-3.5" />
                 Sửa an toàn
@@ -483,23 +494,22 @@ export function Sidebar({
             <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Danh sách phát hiện ({effectiveIssueCount})
             </div>
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              Kết quả kiểm tra chỉ hỗ trợ rà soát, không thay thế thẩm định thủ công.
+            </p>
 
             {effectiveIssueCount === 0 ? (
-              <div className="text-center py-10 px-4 text-slate-400 space-y-3 bg-emerald-50/40 rounded-xl border border-emerald-200/80">
-                <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shadow-xs">
-                  <ShieldCheck className="w-7 h-7" />
+              <div className="text-center py-10 px-4 text-slate-500 space-y-3 bg-slate-50 rounded-xl border border-slate-200">
+                <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                  <Info className="w-7 h-7" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="text-sm font-bold text-slate-800">
-                    Tài liệu đạt chuẩn 100% Nghị định 30/2020!
+                  <h4 className="text-sm font-semibold text-slate-800">
+                    Chưa phát hiện lỗi trong phạm vi kiểm tra
                   </h4>
                   <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                    Không phát hiện lỗi định dạng font chữ, cỡ chữ, căn lề hoặc tiêu chuẩn trình bày.
+                    Kết quả này chỉ phản ánh các nội dung đã kiểm tra và không xác nhận văn bản đạt chuẩn hoặc đủ điều kiện ban hành.
                   </p>
-                </div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100/80 text-emerald-800 text-xs font-semibold">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  Sẵn sàng ban hành & in ấn
                 </div>
               </div>
             ) : (
@@ -575,19 +585,23 @@ export function Sidebar({
 
                         {/* Action row */}
                         <div className="flex items-center justify-between pt-1 border-t border-slate-100">
-                          {iss.autoFixable ? (
+                          {iss.autoFixable && onFixIssue ? (
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => onFixIssue?.(iss)}
+                              onClick={() => onFixIssue(iss)}
                               className="h-6 px-2 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-300 gap-1"
                             >
                               <Wrench className="w-3 h-3 text-emerald-600" />
                               Sửa mục này
                             </Button>
-                          ) : (
+                          ) : !iss.autoFixable ? (
                             <span className="text-[11px] text-slate-400 italic">
                               Cần chỉnh sửa thủ công
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-slate-400 italic">
+                              Chưa có thao tác sửa cho mục này
                             </span>
                           )}
                         </div>
@@ -596,17 +610,12 @@ export function Sidebar({
                   })
                 ) : (
                   <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-md space-y-1">
-                    <div className="flex items-center justify-between font-semibold text-amber-900">
-                      <span className="flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                        Cỡ chữ chưa đúng quy định
-                      </span>
-                      <span className="text-[10px] bg-amber-200/80 px-1.5 py-0.5 rounded text-amber-900">
-                        Tiêu ngữ
-                      </span>
+                    <div className="flex items-center gap-1.5 font-semibold text-amber-900">
+                      <Info className="w-3.5 h-3.5 text-amber-600" />
+                      Thiếu dữ liệu chi tiết
                     </div>
                     <p className="text-amber-800 text-[11px]">
-                      Tiêu ngữ hiện tại là 14pt, quy định Nghị định 30 yêu cầu 13pt đứng đậm.
+                      Có {effectiveIssueCount} phát hiện được báo cáo nhưng chưa có dữ liệu chi tiết để hiển thị. Hãy chạy lại kiểm tra để xem nội dung từng mục.
                     </p>
                   </div>
                 )}
@@ -723,13 +732,15 @@ export function Sidebar({
                     </div>
                   ) : (
                     filteredTemplates.map((template) => (
-                      <div
+                      <button
                         key={template.id}
+                        type="button"
+                        disabled={!isOfficialTemplateVerified(template)}
                         data-testid={`template-card-${template.id}`}
                         onClick={() => handleSelectTemplate(template)}
-                        className="min-w-0 p-3 border border-slate-200 rounded-lg hover:border-primary-400 hover:shadow-xs cursor-pointer transition-all bg-white group"
+                        className="block w-full text-left min-w-0 p-3 border border-slate-200 rounded-lg hover:border-primary-400 hover:shadow-xs cursor-pointer transition-all bg-white group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
                       >
-                        <div className="flex min-w-0 items-start justify-between gap-2 mb-1">
+                        <span className="flex min-w-0 items-start justify-between gap-2 mb-1">
                           <span className="min-w-0 flex-1 break-words font-semibold text-xs text-slate-800 group-hover:text-primary-600 transition-colors flex items-start gap-1.5">
                             <BookOpen className="w-3.5 h-3.5 text-primary-500 shrink-0" />
                             {template.name}
@@ -742,19 +753,19 @@ export function Sidebar({
                           >
                             {template.organization}
                           </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                        </span>
+                        <span className="block text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
                           {template.description}
-                        </p>
-                        <p className="mt-1 text-[10px] font-medium text-emerald-700">
+                        </span>
+                        <span className="mt-1 block text-[10px] font-medium text-emerald-700">
                           Đã xác minh • {template.verification.canonicalSource?.name}
                           {template.verification.canonicalSource?.version ? ` • ${template.verification.canonicalSource.version}` : ''}
-                        </p>
-                        <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400 pt-1 border-t border-slate-100">
+                        </span>
+                        <span className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400 pt-1 border-t border-slate-100">
                           <span className="min-w-0 break-words bg-slate-50 px-1 rounded">{template.vietnameseCategory}</span>
                           <span className="text-primary-600 font-medium group-hover:underline">Chọn mẫu →</span>
-                        </div>
-                      </div>
+                        </span>
+                      </button>
                     ))
                   )}
                 </div>

@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { searchTemplates, type TemplateRecord, type TemplateOrganization } from "../../templates/library";
-import { getTemplateFormSchema, isMainContentField, type TemplateFormSchema, type TemplateFormValues } from "../../templates/form-schema";
+import { getTemplateFormSchema, type TemplateFormSchema, type TemplateFormValues } from "../../templates/form-schema";
 import { segmentDraftIntoFormValues } from "../../ai/template-form";
 import { requestAiPromptDirect, type AiSettings } from "../../ai/direct-client";
 import { formatDateForUi, normalizeDateInputValue } from "../../templates/form-validation";
-import { PRESET_OPTIONS } from "./AiTaskpaneView";
 
 const SparkleIcon = () => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style={{ display: "inline-block", verticalAlign: "middle" }}>
@@ -40,11 +39,11 @@ const GearIcon = () => (
 );
 
 export const DRAFT_PROMPT_PILLS = [
-  { label: "Chuẩn NĐ30", prompt: "Chuẩn hóa theo đúng quy cách thể thức hành chính của Chính phủ và thuật ngữ chuẩn mực theo Nghị định 30/2020/NĐ-CP:" },
+  { label: "Chuẩn NĐ30", prompt: "Chuẩn hóa cách trình bày và thuật ngữ hành chính; không tự thêm căn cứ pháp luật hoặc dữ kiện:" },
   { label: "Trang trọng hơn", prompt: "Hãy viết lại câu từ thật trang trọng, uy nghiêm, đúng chuẩn văn phong công vụ nhà nước:" },
   { label: "Soát lỗi chính tả", prompt: "Hãy kiểm tra và soát toàn bộ lỗi chính tả, ngữ pháp, dấu câu và thể thức văn bản:" },
   { label: "Rút gọn súc tích", prompt: "Hãy rút gọn, cô đọng nội dung nhưng giữ nguyên đầy đủ ý chính, số liệu và lập luận:" },
-  { label: "Mở rộng diễn giải", prompt: "Hãy mở rộng, diễn giải chi tiết, bổ sung lập luận và căn cứ thuyết phục cho nội dung:" },
+  { label: "Làm rõ ý", prompt: "Hãy diễn đạt rõ hơn dựa hoàn toàn trên dữ kiện đã có; không thêm căn cứ, số liệu, ngày tháng hoặc đơn vị:" },
 ];
 
 export interface SmartDraftingModalProps {
@@ -57,7 +56,15 @@ export interface SmartDraftingModalProps {
   onCompleteAndFill: (template: TemplateRecord, values: TemplateFormValues) => Promise<void>;
 }
 
-type StepNumber = 1 | 2 | 3; // 1: Chọn mẫu, 2: Dán nội dung & AI viết lại, 3: Phân mảnh & Xem sửa trường -> Điền Word
+type StepNumber = 1 | 2 | 3;
+
+function formValueText(value: TemplateFormValues[string]): string {
+  return Array.isArray(value) ? value.join("\n") : value || "";
+}
+
+function hasFormValue(value: TemplateFormValues[string]): boolean {
+  return formValueText(value).trim().length > 0;
+}
 
 export function SmartDraftingModal({
   isOpen,
@@ -68,7 +75,7 @@ export function SmartDraftingModal({
   onOpenAiSettings,
   onCompleteAndFill,
 }: SmartDraftingModalProps): React.ReactElement | null {
-  const [step, setStep] = useState<StepNumber>(1);
+  const [step, setStep] = useState<StepNumber>(initialTemplate ? 2 : 1);
   const [selectedTemplate, setSelectedTemplate] = useState<TemplateRecord | null>(initialTemplate || null);
 
   // Filter state for Step 1
@@ -86,11 +93,17 @@ export function SmartDraftingModal({
   // Step 3: Fields
   const [fieldValues, setFieldValues] = useState<TemplateFormValues>({});
   const [isInserting, setIsInserting] = useState(false);
+  const [showOptionalFields, setShowOptionalFields] = useState(false);
 
   useEffect(() => {
     if (initialTemplate) {
       setSelectedTemplate(initialTemplate);
       setStep(2);
+      setFieldValues({});
+      setPolishedContent("");
+      setSegmentationSource(null);
+      setAiError(null);
+      setShowOptionalFields(false);
     }
   }, [initialTemplate]);
 
@@ -102,6 +115,7 @@ export function SmartDraftingModal({
       setFieldValues({});
       setSegmentationSource(null);
       setAiError(null);
+      setShowOptionalFields(false);
     }
   }, [isOpen]);
 
@@ -109,6 +123,38 @@ export function SmartDraftingModal({
     if (!selectedTemplate) return null;
     return getTemplateFormSchema(selectedTemplate);
   }, [selectedTemplate]);
+
+  const requiredFields = activeSchema?.fields.filter((field) => field.required) ?? [];
+  const optionalFields = activeSchema?.fields.filter((field) => !field.required) ?? [];
+  const missingRequiredFields = requiredFields.filter((field) => !hasFormValue(fieldValues[field.tag]));
+  const hasFieldData = Object.values(fieldValues).some(hasFormValue);
+  const hasDraftSource = Boolean(rawContent.trim() || polishedContent.trim() || hasFieldData);
+  const draftField = activeSchema?.fields.find((field) => [
+    "NOI_DUNG",
+    "NOI_DUNG_CHUNG",
+    "NOI_DUNG_DIEN_BIEN",
+    "NOI_DUNG_CUOC_HOP",
+    "DIEU_KHOAN",
+    "DE_XUAT_KIEN_NGHI",
+    "LY_DO",
+  ].includes(field.tag));
+  const reviewDraftContent = draftField
+    ? formValueText(fieldValues[draftField.tag]) || polishedContent || rawContent
+    : polishedContent || rawContent;
+
+  const makeSourceText = () => {
+    const facts = activeSchema?.fields
+      .filter((field) => hasFormValue(fieldValues[field.tag]))
+      .map((field) => `${field.label}: ${formValueText(fieldValues[field.tag])}`) ?? [];
+    const draft = polishedContent.trim();
+    const request = rawContent.trim();
+    return [request, draft && draft !== request ? draft : "", ...facts].filter(Boolean).join("\n\n");
+  };
+
+  const makeDraftFacts = () => activeSchema?.fields
+    .filter((field) => hasFormValue(fieldValues[field.tag]))
+    .map((field) => `- ${field.label}: ${formValueText(fieldValues[field.tag])}`)
+    .join("\n") ?? "";
 
   if (!isOpen) return null;
 
@@ -119,14 +165,14 @@ export function SmartDraftingModal({
     includeHidden: true,
   });
 
-  // Step 2: Handle AI Polish
+  // Step 2: Draft with AI while keeping user-provided facts as the only source.
   const handleAiPolish = async (customInstruction?: string) => {
-    if (!rawContent.trim()) {
-      setAiError("Vui lòng nhập hoặc dán nội dung nháp cần soạn thảo.");
+    if (!rawContent.trim() && !hasFieldData) {
+      setAiError("Hãy nhập yêu cầu hoặc ít nhất một dữ kiện trước khi tạo dự thảo.");
       return;
     }
     if (!aiSettings.apiKey || !aiSettings.apiKey.trim()) {
-      setAiError("Chưa có API Key. Vui lòng nhấn vào 'Cài đặt AI' để nhập khóa kết nối.");
+      setAiError("Chưa có API Key AI. Bạn vẫn có thể tiếp tục theo quy trình không dùng AI; hoặc mở Cài đặt AI để thêm khóa.");
       return;
     }
 
@@ -140,22 +186,27 @@ export function SmartDraftingModal({
           ? "Đảng bộ / Chi bộ"
           : "Trung tâm Thử nghiệm - Kiểm định Công nghiệp (TVCI)";
 
-      const instruction = customInstruction || "Hãy viết lại toàn bộ nội dung sau đây thành văn bản hành chính hoàn chỉnh, câu từ trang trọng, gãy gọn, mạch lạc, đúng chuẩn thể thức, giữ nguyên toàn bộ dữ kiện thực tế:";
+      const instruction = customInstruction || `Soạn nội dung cho trường “${draftField?.label || "nội dung văn bản"}” của mẫu đã chọn. Chỉ trả về nội dung của trường này; số hiệu, ngày, nơi nhận, người ký và các dữ kiện khác được nhập riêng theo biểu mẫu:`;
 
       const prompt = [
         `Bạn là chuyên gia soạn thảo văn bản hành chính theo Nghị định 30/2020/NĐ-CP cho ${orgName}.`,
         `Biểu mẫu đang áp dụng: "${selectedTemplate?.name || "Văn bản hành chính"}" (Thể loại: ${selectedTemplate?.documentType || "Công văn"}).`,
         instruction,
+        "Chỉ sử dụng thông tin người dùng đã cung cấp. Tuyệt đối không tự tạo hoặc suy đoán căn cứ pháp luật, số hiệu, số liệu, ngày tháng, địa danh, tên cơ quan/đơn vị, người nhận hoặc người ký. Nếu thiếu, để trống trường tương ứng và nêu rõ trường cần bổ sung.",
         "",
-        "--- NỘI DUNG NHÁP / YÊU CẦU ---",
-        rawContent.trim(),
+        "--- YÊU CẦU / NỘI DUNG NGƯỜI DÙNG CUNG CẤP ---",
+        rawContent.trim() || "(Không có yêu cầu bổ sung)",
+        "",
+        "--- DỮ KIỆN THEO BIỂU MẪU DO NGƯỜI DÙNG CUNG CẤP ---",
+        makeDraftFacts() || "(Chưa có dữ kiện theo trường)",
         "-------------------------------",
         "Chỉ trả về nội dung văn bản hoàn chỉnh đã soạn thảo, không thêm lời chào, không thêm giải thích rườm rà.",
-        "Không dùng Markdown hoặc ký hiệu trang trí như **, *, ###, _, backtick hay code fence. Không lặp lại một dữ kiện; không thêm dữ kiện không có trong nội dung nháp.",
+        "Không dùng Markdown hoặc ký hiệu trang trí như **, *, ###, _, backtick hay code fence. Không lặp lại một dữ kiện; không thêm dữ kiện không có trong nội dung người dùng cung cấp.",
       ].join("\n");
 
       const result = await requestAiPromptDirect(aiSettings, prompt, fetch, []);
       setPolishedContent(result.trim());
+      if (draftField) setFieldValues((previous) => ({ ...previous, [draftField.tag]: result.trim() }));
     } catch (err) {
       setAiError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -163,12 +214,12 @@ export function SmartDraftingModal({
     }
   };
 
-  // Move to Step 3: Decompose into fields
+  // Step 3: Prepare a review draft and schema values. Rule-based extraction remains available without AI.
   const handleProceedToStep3 = async () => {
     if (isSegmenting) return;
-    const textToDecompose = polishedContent.trim() || rawContent.trim();
-    if (!textToDecompose) {
-      setAiError("Vui lòng soạn thảo hoặc dán nội dung trước khi chuyển sang phân mảnh.");
+    const textToDecompose = makeSourceText();
+    if (!textToDecompose.trim()) {
+      setAiError("Hãy nhập yêu cầu hoặc dữ kiện trước khi chuyển sang bước rà soát.");
       return;
     }
 
@@ -188,20 +239,31 @@ export function SmartDraftingModal({
         setFieldValues(result.values);
         setSegmentationSource(result.source);
         if (result.source === "rules") {
-          setAiError(`AI chưa phân mảng được; hệ thống đã dùng cách dự phòng. Hãy kiểm tra các trường trước khi điền. ${result.error || ""}`.trim());
+          const reason = !aiSettings.apiKey.trim()
+            ? "Chưa cấu hình API Key AI; hệ thống đã dùng cách phân tích không AI."
+            : "Không thể phân tích bằng AI; hệ thống đã dùng cách phân tích không AI.";
+          setAiError(`${reason} Hãy tự kiểm tra các trường; trường còn thiếu sẽ không được tự điền. ${result.error || ""}`.trim());
         }
+        if (!polishedContent.trim()) setPolishedContent(rawContent.trim());
         setStep(3);
+      } catch (err) {
+        setAiError(`Không thể chuẩn bị bản rà soát: ${err instanceof Error ? err.message : String(err)}. Dữ liệu bạn nhập vẫn được giữ.`);
       } finally {
         setIsSegmenting(false);
       }
       return;
     }
+    if (!polishedContent.trim()) setPolishedContent(rawContent.trim());
     setStep(3);
   };
 
-  // Step 4 & 5: Complete & Insert into Word
+  // Called only by the explicit confirmation button in the review step.
   const handleFinalInsert = async () => {
     if (!selectedTemplate) return;
+    if (missingRequiredFields.length > 0) {
+      setAiError(`Hãy hoàn tất các trường bắt buộc: ${missingRequiredFields.map((field) => field.label).join(", ")}. Không tự suy đoán dữ kiện còn thiếu.`);
+      return;
+    }
     setIsInserting(true);
     try {
       await onCompleteAndFill(selectedTemplate, fieldValues);
@@ -210,6 +272,78 @@ export function SmartDraftingModal({
     } finally {
       setIsInserting(false);
     }
+  };
+
+  const updateFieldValue = (tag: string, value: string) => {
+    setFieldValues((previous) => ({ ...previous, [tag]: value }));
+    if (tag === draftField?.tag) setPolishedContent(value);
+    setAiError(null);
+  };
+
+  const renderField = (field: TemplateFormSchema["fields"][number]) => {
+    const value = formValueText(fieldValues[field.tag]);
+    const inputId = `smart-draft-${field.tag}`;
+    const controlStyle: React.CSSProperties = {
+      width: "100%",
+      boxSizing: "border-box",
+      padding: "7px 8px",
+      fontSize: 12,
+      lineHeight: 1.4,
+      borderRadius: 4,
+      border: "1px solid #cbd5e1",
+      fontFamily: "inherit",
+      backgroundColor: "#ffffff",
+    };
+
+    return (
+      <div key={field.tag} style={{ display: "flex", flexDirection: "column", gap: 5, minWidth: 0 }}>
+        <label htmlFor={inputId} style={{ fontSize: 11.5, fontWeight: 700, color: "#334155" }}>
+          {field.label}
+          {field.required && <span style={{ color: "#b91c1c" }}> · Bắt buộc</span>}
+        </label>
+        {field.type === "textarea" || field.type === "multi-line" || field.type === "repeatable" ? (
+          <textarea
+            id={inputId}
+            rows={field.tag === "NOI_DUNG" || field.tag === "NOI_DUNG_CHUNG" ? 4 : 2}
+            value={value}
+            placeholder={field.placeholder || `Nhập ${field.label}...`}
+            disabled={isPolishing || isSegmenting || isInserting}
+            aria-required={field.required || undefined}
+            onChange={(event) => updateFieldValue(field.tag, event.target.value)}
+            style={{ ...controlStyle, resize: "vertical" }}
+          />
+        ) : field.type === "select" && field.options ? (
+          <select
+            id={inputId}
+            value={value}
+            disabled={isPolishing || isSegmenting || isInserting}
+            aria-required={field.required || undefined}
+            onChange={(event) => updateFieldValue(field.tag, event.target.value)}
+            style={{ ...controlStyle, minHeight: 34 }}
+          >
+            <option value="">-- Chọn một giá trị --</option>
+            {field.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </select>
+        ) : (
+          <input
+            id={inputId}
+            type="text"
+            inputMode={field.type === "date" ? "numeric" : undefined}
+            maxLength={field.type === "date" ? 10 : undefined}
+            value={field.type === "date" ? formatDateForUi(value) : value}
+            placeholder={field.type === "date" ? "dd/mm/yyyy" : (field.placeholder || `Nhập ${field.label}...`)}
+            disabled={isPolishing || isSegmenting || isInserting}
+            aria-required={field.required || undefined}
+            onChange={(event) => updateFieldValue(field.tag, field.type === "date" ? normalizeDateInputValue(event.target.value) : event.target.value)}
+            onBlur={(event) => {
+              if (field.type === "date") updateFieldValue(field.tag, normalizeDateInputValue(event.target.value));
+            }}
+            style={{ ...controlStyle, minHeight: 34 }}
+          />
+        )}
+        {field.helpText && <span style={{ fontSize: 10.5, color: "#64748b", lineHeight: 1.4 }}>{field.helpText}</span>}
+      </div>
+    );
   };
 
   const isDialog = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dialog") === "1";
@@ -246,12 +380,14 @@ export function SmartDraftingModal({
       {/* Modal Header */}
       <div
         style={{
-          padding: "10px 16px",
+          padding: "10px clamp(10px, 3vw, 16px)",
           borderBottom: "1px solid #e2e8f0",
           backgroundColor: "#f8fafc",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          gap: 8,
+          flexWrap: "wrap",
         }}
       >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -275,7 +411,7 @@ export function SmartDraftingModal({
                 SOẠN THẢO VĂN BẢN THÔNG MINH (AI DRAFTING)
               </div>
               <div style={{ fontSize: 10.5, color: "#64748b" }}>
-                Quy trình 5 bước chuẩn hóa thể thức từ biểu mẫu và nội dung người dùng
+                3 bước: chọn biểu mẫu, nhập dữ kiện, rà soát trước khi điền
               </div>
             </div>
           </div>
@@ -322,34 +458,43 @@ export function SmartDraftingModal({
           </div>
         </div>
 
-        {/* 5-Step Process Breadcrumb Bar */}
+        {/* Three-step workflow */}
         <div
           style={{
-            padding: "8px 16px",
+            padding: "8px 12px",
             backgroundColor: "#f8fafc",
             borderBottom: "1px solid #e2e8f0",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gap: 6,
             fontSize: 11,
           }}
         >
           {[
-            { num: 1, label: "1. Chọn mẫu", active: step === 1, done: step > 1, canGo: true, onClick: () => setStep(1) },
-            { num: 2, label: "2. Dán & Soạn AI", active: step === 2, done: step > 2, canGo: Boolean(selectedTemplate), onClick: () => selectedTemplate && setStep(2) },
-            { num: 3, label: "3. Phân mảnh trường", active: step === 3, done: false, canGo: !isSegmenting && Boolean(polishedContent || rawContent), onClick: () => (polishedContent || rawContent) && void handleProceedToStep3() },
-            { num: 4, label: "4. Xem lại & Chỉnh sửa", active: step === 3, done: false, canGo: false },
-            { num: 5, label: "5. Điền vào Word", active: false, done: false, canGo: false },
-          ].map((st, idx, arr) => (
-            <React.Fragment key={st.num}>
-              <div
+            { num: 1, label: "Chọn mẫu", accessibleLabel: "Bước 1: Chọn mẫu", active: step === 1, done: step > 1, canGo: true, onClick: () => setStep(1) },
+            { num: 2, label: "Nhập yêu cầu và dữ kiện", accessibleLabel: "Bước 2: Nhập yêu cầu và dữ kiện", active: step === 2, done: step > 2, canGo: Boolean(selectedTemplate), onClick: () => selectedTemplate && setStep(2) },
+            { num: 3, label: "Xem và sửa dự thảo", accessibleLabel: "Bước 3: Xem và sửa dự thảo", active: step === 3, done: false, canGo: false, onClick: () => undefined },
+          ].map((st) => (
+              <button
+                key={st.num}
+                type="button"
+                aria-label={st.accessibleLabel}
+                aria-current={st.active ? "step" : undefined}
+                disabled={!st.canGo || st.active || isPolishing || isSegmenting || isInserting}
                 onClick={st.onClick}
                 style={{
+                  minWidth: 0,
+                  padding: "5px 6px",
+                  border: st.active ? "1px solid #93c5fd" : "1px solid transparent",
+                  borderRadius: 5,
+                  background: st.active ? "#eff6ff" : "transparent",
                   display: "flex",
                   alignItems: "center",
-                  gap: 6,
-                  cursor: st.canGo ? "pointer" : "default",
-                  opacity: st.active || st.done ? 1 : 0.65,
+                  gap: 7,
+                  textAlign: "left",
+                  cursor: st.canGo && !st.active ? "pointer" : "default",
+                  opacity: st.active || st.done ? 1 : 0.7,
+                  color: st.active ? "#0d4f8b" : st.done ? "#15803d" : "#475569",
                 }}
               >
                 <div
@@ -360,6 +505,7 @@ export function SmartDraftingModal({
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    flex: "0 0 20px",
                     fontSize: 10,
                     fontWeight: 700,
                     backgroundColor: st.active ? "#0d4f8b" : st.done ? "#16a34a" : "#e2e8f0",
@@ -371,17 +517,15 @@ export function SmartDraftingModal({
                 </div>
                 <span
                   style={{
+                    minWidth: 0,
+                    fontSize: 10.5,
+                    lineHeight: 1.25,
                     fontWeight: st.active ? 700 : 500,
-                    color: st.active ? "#0d4f8b" : st.done ? "#16a34a" : "#64748b",
                   }}
                 >
-                  {st.label}
+                  {st.num}. {st.label}
                 </span>
-              </div>
-              {idx < arr.length - 1 && (
-                <div style={{ flex: 1, height: 1, backgroundColor: "#e2e8f0", margin: "0 8px", maxWidth: 36 }} />
-              )}
-            </React.Fragment>
+              </button>
           ))}
         </div>
 
@@ -399,7 +543,7 @@ export function SmartDraftingModal({
               alignItems: "center",
             }}
           >
-            <span>⚠️ {aiError}</span>
+            <span role="alert" aria-live="assertive">⚠️ {aiError}</span>
             <button
               type="button"
               onClick={() => setAiError(null)}
@@ -411,11 +555,11 @@ export function SmartDraftingModal({
         )}
 
         {/* Modal Body */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "14px 18px", backgroundColor: "#ffffff" }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "14px clamp(10px, 3vw, 18px)", backgroundColor: "#ffffff" }}>
           {/* STEP 1: CHỌN BIỂU MẪU */}
           {step === 1 && (
             <div>
-              <div style={{ marginBottom: 12, display: "flex", gap: 10, alignItems: "center" }}>
+              <div style={{ marginBottom: 12, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <div style={{ display: "flex", gap: 4, backgroundColor: "#e2e8f0", padding: 2, borderRadius: 4 }}>
                   {(["ALL", "TVCI", "IEMM", "DANG"] as const).map((org) => (
                     <button
@@ -445,6 +589,7 @@ export function SmartDraftingModal({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   style={{
                     flex: 1,
+                    minWidth: "min(100%, 220px)",
                     height: 28,
                     fontSize: 11.5,
                     padding: "0 10px",
@@ -457,17 +602,32 @@ export function SmartDraftingModal({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 250px), 1fr))",
                   gap: 10,
                 }}
               >
                 {filteredTemplates.map((t) => {
                   const isSelected = selectedTemplate?.id === t.id;
                   return (
-                    <div
+                    <button
                       key={t.id}
-                      onClick={() => setSelectedTemplate(t)}
+                      type="button"
+                      aria-pressed={isSelected}
+                      disabled={isPolishing || isSegmenting || isInserting}
+                      onClick={() => {
+                        if (selectedTemplate?.id !== t.id) {
+                          setSelectedTemplate(t);
+                          setFieldValues({});
+                          setPolishedContent("");
+                          setSegmentationSource(null);
+                          setAiError(null);
+                        }
+                      }}
                       style={{
+                        display: "block",
+                        width: "100%",
+                        textAlign: "left",
+                        font: "inherit",
                         padding: "10px 12px",
                         borderRadius: 6,
                         border: `1px solid ${isSelected ? "#0d4f8b" : "#e2e8f0"}`,
@@ -498,17 +658,16 @@ export function SmartDraftingModal({
                       <div style={{ fontSize: 10.5, color: "#64748b", lineHeight: 1.3 }}>
                         {t.description || "Biểu mẫu hành chính chuẩn hóa theo quy định."}
                       </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             </div>
           )}
 
-          {/* STEP 2: DÁN NỘI DUNG & AI VIẾT LẠI */}
+          {/* STEP 2: NHẬP YÊU CẦU VÀ DỮ KIỆN */}
           {step === 2 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12, height: "100%" }}>
-              {/* Selected template summary */}
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
               <div
                 style={{
                   padding: "8px 12px",
@@ -518,6 +677,8 @@ export function SmartDraftingModal({
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
+                  gap: 8,
+                  flexWrap: "wrap",
                 }}
               >
                 <div>
@@ -528,310 +689,131 @@ export function SmartDraftingModal({
                 <button
                   type="button"
                   onClick={() => setStep(1)}
-                  style={{
-                    background: "#ffffff",
-                    border: "1px solid #93c5fd",
-                    borderRadius: 4,
-                    padding: "2px 8px",
-                    fontSize: 10.5,
-                    color: "#0369a1",
-                    cursor: "pointer",
-                  }}
+                  style={{ background: "#ffffff", border: "1px solid #93c5fd", borderRadius: 4, padding: "4px 8px", fontSize: 10.5, color: "#0369a1", cursor: "pointer" }}
                 >
                   Đổi biểu mẫu
                 </button>
               </div>
 
-              {/* 2-Column or Stack: Raw Input vs AI Polished */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, flex: 1, minHeight: 340 }}>
-                {/* Left: Raw Draft Input */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <label style={{ fontSize: 11.5, fontWeight: 700, color: "#1e293b" }}>
-                      1. Dán nội dung thô / Ghi chú / Ý tưởng của bạn:
-                    </label>
+              <section aria-labelledby="smart-draft-request-label" style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+                <label id="smart-draft-request-label" htmlFor="smart-draft-request" style={{ fontSize: 12, fontWeight: 700, color: "#1e293b" }}>
+                  Yêu cầu và nội dung cần soạn
+                </label>
+                <textarea
+                  id="smart-draft-request"
+                  rows={5}
+                  value={rawContent}
+                  disabled={isPolishing || isSegmenting}
+                  onChange={(event) => {
+                    setRawContent(event.target.value);
+                    setAiError(null);
+                  }}
+                  placeholder="Mô tả mục đích, nội dung công việc và dữ kiện đã biết. Không cần tự điền thể thức của mẫu."
+                  style={{ width: "100%", boxSizing: "border-box", padding: 10, fontSize: 12, lineHeight: 1.45, borderRadius: 6, border: "1px solid #cbd5e1", fontFamily: "inherit", resize: "vertical" }}
+                />
+                <div style={{ fontSize: 10.5, color: "#64748b", lineHeight: 1.45 }}>
+                  Chỉ cung cấp thông tin đã xác minh. Không tự thêm căn cứ pháp luật, số liệu, ngày tháng hoặc tên cơ quan/đơn vị còn thiếu.
+                </div>
+                {!aiSettings.apiKey.trim() && (
+                  <div role="status" style={{ padding: "7px 9px", borderRadius: 4, background: "#f8fafc", color: "#475569", fontSize: 11 }}>
+                    Chưa có khóa AI. Bạn vẫn có thể nhập dữ kiện và tiếp tục theo quy trình không AI.
+                  </div>
+                )}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                  {DRAFT_PROMPT_PILLS.map((pill) => (
                     <button
+                      key={pill.label}
                       type="button"
-                      onClick={() => setRawContent("")}
-                      style={{ background: "none", border: "none", color: "#64748b", fontSize: 10.5, cursor: "pointer" }}
+                      disabled={isPolishing || !hasDraftSource}
+                      onClick={() => void handleAiPolish(pill.prompt)}
+                      style={{ background: "#f8fafc", border: "1px solid #cbd5e1", borderRadius: 12, padding: "4px 9px", fontSize: 10.5, color: "#334155", cursor: isPolishing || !hasDraftSource ? "not-allowed" : "pointer" }}
                     >
-                      Xóa trắng
+                      {pill.label}
                     </button>
-                  </div>
-                  <textarea
-                    rows={12}
-                    placeholder="Ví dụ:&#10;- Báo cáo kết quả kiểm định an toàn tại mỏ than Cọc Sáu tháng 9/2026.&#10;- Đoàn gồm ông Nguyễn Văn A, kiểm tra 5 thiết bị nâng. Phát hiện 1 tời điện không đạt tiêu chuẩn phanh.&#10;- Đề xuất tạm dừng hoạt động tời số 2 để sửa chữa..."
-                    value={rawContent}
-                    onChange={(e) => setRawContent(e.target.value)}
-                    style={{
-                      flex: 1,
-                      padding: 10,
-                      fontSize: 11.5,
-                      lineHeight: 1.45,
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontFamily: "inherit",
-                      resize: "none",
-                    }}
-                  />
-                  {/* Prompt Pills */}
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 2, marginBottom: 2 }}>
-                    {DRAFT_PROMPT_PILLS.map((pill) => (
-                      <button
-                        key={pill.label}
-                        type="button"
-                        disabled={isPolishing || !rawContent.trim()}
-                        onClick={() => void handleAiPolish(pill.prompt)}
-                        style={{
-                          background: "#f8fafc",
-                          border: "1px solid #cbd5e1",
-                          borderRadius: 12,
-                          padding: "2px 8px",
-                          fontSize: 10,
-                          color: "#334155",
-                          cursor: isPolishing || !rawContent.trim() ? "not-allowed" : "pointer",
-                          transition: "all 0.12s",
-                        }}
-                      >
-                        {pill.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleAiPolish()}
-                    disabled={isPolishing || !rawContent.trim()}
-                    style={{
-                      height: 34,
-                      backgroundColor: isPolishing ? "#94a3b8" : "#0d4f8b",
-                      color: "#ffffff",
-                      fontWeight: 700,
-                      fontSize: 12,
-                      border: "none",
-                      borderRadius: 6,
-                      cursor: isPolishing || !rawContent.trim() ? "not-allowed" : "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: 6,
-                      transition: "all 0.15s",
-                    }}
-                  >
-                    {isPolishing ? (
-                      <span>⏳ AI đang soạn thảo theo chuẩn Nghị định 30...</span>
-                    ) : (
-                      <>
-                        <SparkleIcon />
-                        <span>Bấm để AI Soạn thảo văn bản hoàn chỉnh ➔</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                {/* Right: AI Polished Result */}
-                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <label style={{ fontSize: 11.5, fontWeight: 700, color: "#1e293b" }}>
-                      2. Văn bản AI đã soạn thảo lại (Có thể chỉnh sửa trực tiếp):
-                    </label>
-                    {polishedContent && (
-                      <span style={{ fontSize: 10.5, color: "#16a34a", fontWeight: 600 }}>✓ Đã chuẩn hóa</span>
-                    )}
-                  </div>
-                  <textarea
-                    rows={12}
-                    placeholder="Nội dung sau khi AI chuẩn hóa sẽ hiển thị tại đây..."
-                    value={polishedContent}
-                    onChange={(e) => setPolishedContent(e.target.value)}
-                    style={{
-                      flex: 1,
-                      padding: 10,
-                      fontSize: 11.5,
-                      lineHeight: 1.45,
-                      borderRadius: 6,
-                      border: `1px solid ${polishedContent ? "#93c5fd" : "#cbd5e1"}`,
-                      backgroundColor: polishedContent ? "#ffffff" : "#f8fafc",
-                      fontFamily: "inherit",
-                      resize: "none",
-                    }}
-                  />
-                  <div style={{ fontSize: 10.5, color: "#64748b", fontStyle: "italic" }}>
-                    Mẹo: Bạn có thể sửa trực tiếp câu từ ở ô này trước khi nhấn nút bóc tách thành các trường dữ liệu.
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 3 & 4: PHÂN MẢNH & XEM SỬA CÁC TRƯỜNG */}
-          {step === 3 && (
-            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <div
-                style={{
-                  padding: "8px 12px",
-                  backgroundColor: "#f0fdf4",
-                  borderRadius: 6,
-                  border: "1px solid #bbf7d0",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div>
-                  <span style={{ fontSize: 11, color: "#166534", fontWeight: 700 }}>
-                    {segmentationSource === "ai" ? "✓ AI đã phân mảnh" : "✓ Đã phân mảnh"} văn bản thành {activeSchema?.fields.length || 0} trường dữ liệu.
-                  </span>
-                  <div style={{ fontSize: 10.5, color: "#15803d" }}>
-                    Hãy kiểm tra các trường dưới đây, bổ sung hoặc sửa đổi nếu cần trước khi điền vào Word.
-                  </div>
+                  ))}
                 </div>
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
-                  style={{
-                    background: "#ffffff",
-                    border: "1px solid #86efac",
-                    borderRadius: 4,
-                    padding: "3px 8px",
-                    fontSize: 10.5,
-                    color: "#166534",
-                    cursor: "pointer",
-                  }}
+                  onClick={() => void handleAiPolish()}
+                  disabled={isPolishing || !hasDraftSource}
+                  aria-busy={isPolishing}
+                  style={{ minHeight: 36, padding: "7px 12px", backgroundColor: isPolishing ? "#94a3b8" : "#0d4f8b", color: "#ffffff", fontWeight: 700, fontSize: 12, border: "none", borderRadius: 6, cursor: isPolishing || !hasDraftSource ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
                 >
-                  ← Sửa lại nội dung văn bản
+                  {isPolishing ? <span role="status">Đang tạo dự thảo bằng AI…</span> : <><SparkleIcon /><span>Tạo dự thảo bằng AI</span></>}
                 </button>
-              </div>
+                {polishedContent.trim() && <div role="status" style={{ fontSize: 11, color: "#166534" }}>Đã có bản nháp. Bạn sẽ xem và hiệu chỉnh ở bước 3.</div>}
+              </section>
 
-              {/* Dynamic Field Form Grid */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 12,
-                  maxHeight: 460,
-                  overflowY: "auto",
-                  paddingRight: 4,
-                }}
-              >
-                {activeSchema?.fields.map((field) => {
-                  const val = fieldValues[field.tag];
-                  const strVal = Array.isArray(val) ? val.join("\n") : (val || "");
-
-                  return (
-                    <div
-                      key={field.tag}
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 4,
-                        gridColumn: isMainContentField(field) ? "span 2" : "span 1",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <label style={{ fontSize: 11, fontWeight: 700, color: "#334155" }}>
-                          {field.label}
-                          {field.required && <span style={{ color: "#dc2626" }}> *</span>}
-                          <span style={{ fontSize: 9.5, color: "#94a3b8", fontWeight: 400, marginLeft: 4 }}>({field.tag})</span>
-                        </label>
-                        {PRESET_OPTIONS[field.tag] && (
-                          <select
-                            value=""
-                            onChange={(e) => {
-                              const selected = e.target.value;
-                              if (!selected) return;
-                              setFieldValues((prev) => {
-                                const rawVal = prev[field.tag];
-                                const current = Array.isArray(rawVal) ? rawVal.join("\n") : (rawVal || "");
-                                if (field.tag === "CAN_CU" || field.tag === "NOI_NHAN") {
-                                  const next = current.trim() ? `${current.trim()}\n${selected}` : selected;
-                                  return { ...prev, [field.tag]: next };
-                                }
-                                return { ...prev, [field.tag]: selected };
-                              });
-                            }}
-                            style={{
-                              fontSize: 10,
-                              padding: "1px 5px",
-                              borderRadius: 4,
-                              border: "1px solid #93c5fd",
-                              backgroundColor: "#eff6ff",
-                              color: "#1d4ed8",
-                              cursor: "pointer",
-                              fontWeight: 500,
-                              maxWidth: 180,
-                            }}
-                          >
-                            <option value="">⚡ Chọn nhanh {field.label}...</option>
-                            {PRESET_OPTIONS[field.tag].map((opt) => (
-                              <option key={opt} value={opt}>
-                                {opt.length > 35 ? `${opt.slice(0, 35)}...` : opt}
-                              </option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-
-                      {field.type === "textarea" || field.type === "multi-line" || field.type === "repeatable" ? (
-                        <textarea
-                          rows={field.tag === "NOI_DUNG" ? 4 : 2}
-                          value={strVal}
-                          placeholder={field.placeholder || `Nhập ${field.label}...`}
-                          onChange={(e) => setFieldValues({ ...fieldValues, [field.tag]: e.target.value })}
-                          style={{
-                            padding: "6px 8px",
-                            fontSize: 11.5,
-                            borderRadius: 4,
-                            border: "1px solid #cbd5e1",
-                            fontFamily: "inherit",
-                            resize: "vertical",
-                          }}
-                        />
-                      ) : field.type === "select" && field.options ? (
-                        <select
-                          value={strVal}
-                          onChange={(e) => setFieldValues({ ...fieldValues, [field.tag]: e.target.value })}
-                          style={{
-                            height: 28,
-                            padding: "0 6px",
-                            fontSize: 11.5,
-                            borderRadius: 4,
-                            border: "1px solid #cbd5e1",
-                          }}
-                        >
-                          <option value="">-- Chọn một giá trị --</option>
-                          {field.options.map((opt) => (
-                            <option key={opt.value} value={opt.value}>{opt.label}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          type="text"
-                          inputMode={field.type === "date" ? "numeric" : undefined}
-                          maxLength={field.type === "date" ? 10 : undefined}
-                          value={field.type === "date" ? formatDateForUi(strVal) : strVal}
-                          placeholder={field.type === "date" ? "dd/mm/yyyy" : (field.placeholder || `Nhập ${field.label}...`)}
-                          onChange={(e) => setFieldValues({ ...fieldValues, [field.tag]: field.type === "date" ? normalizeDateInputValue(e.target.value) : e.target.value })}
-                          onBlur={(e) => {
-                            if (field.type === "date") setFieldValues({ ...fieldValues, [field.tag]: normalizeDateInputValue(e.target.value) });
-                          }}
-                          style={{
-                            height: 28,
-                            padding: "0 8px",
-                            fontSize: 11.5,
-                            borderRadius: 4,
-                            border: "1px solid #cbd5e1",
-                          }}
-                        />
-                      )}
+              {activeSchema && (
+                <section aria-labelledby="smart-draft-required-heading" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  <div>
+                    <h3 id="smart-draft-required-heading" style={{ margin: 0, fontSize: 12, color: "#1e293b" }}>Dữ kiện bắt buộc theo biểu mẫu</h3>
+                    <div style={{ marginTop: 3, fontSize: 10.5, color: "#64748b" }}>Trường có dấu “Bắt buộc” cần được xác nhận trước khi điền vào Word.</div>
+                  </div>
+                  {requiredFields.length ? (
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 10 }}>
+                      {requiredFields.map(renderField)}
                     </div>
-                  );
-                })}
+                  ) : <div style={{ fontSize: 11, color: "#64748b" }}>Biểu mẫu không khai báo trường bắt buộc.</div>}
+                  {optionalFields.length > 0 && (
+                    <details open={showOptionalFields} onToggle={(event) => setShowOptionalFields(event.currentTarget.open)} style={{ border: "1px solid #e2e8f0", borderRadius: 6, padding: "8px 10px" }}>
+                      <summary aria-expanded={showOptionalFields} style={{ cursor: "pointer", fontSize: 11.5, fontWeight: 700, color: "#334155" }}>Thông tin bổ sung (tùy chọn) · {optionalFields.length} trường</summary>
+                      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 10, marginTop: 10 }}>
+                        {optionalFields.map(renderField)}
+                      </div>
+                    </details>
+                  )}
+                </section>
+              )}
+            </div>
+          )}
+
+          {/* STEP 3: XEM VÀ SỬA DỰ THẢO */}
+          {step === 3 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div style={{ padding: "9px 11px", backgroundColor: "#f0fdf4", borderRadius: 6, border: "1px solid #bbf7d0", color: "#166534", fontSize: 11.5, lineHeight: 1.45 }}>
+                {!activeSchema
+                  ? "Biểu mẫu này chưa có schema trường để phân mảnh."
+                  : segmentationSource === "ai"
+                    ? "AI đã gợi ý các giá trị trường."
+                    : "Đang dùng dữ kiện đã nhập và kết quả phân tích dự phòng."}
+                {" "}Kiểm tra bản nháp và từng trường. Chỉ dữ kiện bạn xác nhận mới được gửi vào Word.
               </div>
+              {missingRequiredFields.length > 0 && (
+                <div role="alert" style={{ padding: "9px 11px", backgroundColor: "#fff7ed", border: "1px solid #fed7aa", borderRadius: 6, color: "#9a3412", fontSize: 11.5, lineHeight: 1.45 }}>
+                  Còn thiếu trường bắt buộc: {missingRequiredFields.map((field) => field.label).join(", ")}. Hãy bổ sung dữ kiện đã xác minh; không tự suy đoán.
+                </div>
+              )}
+              <section aria-labelledby="smart-draft-review-label" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <label id="smart-draft-review-label" htmlFor="smart-draft-review" style={{ fontSize: 12, fontWeight: 700, color: "#1e293b" }}>Dự thảo để rà soát và hiệu chỉnh</label>
+                <textarea
+                  id="smart-draft-review"
+                  rows={7}
+                  value={reviewDraftContent}
+                  disabled={isPolishing || isSegmenting || isInserting}
+                  onChange={(event) => {
+                    setPolishedContent(event.target.value);
+                    if (draftField) updateFieldValue(draftField.tag, event.target.value);
+                    else setAiError(null);
+                  }}
+                  placeholder="Chưa có nội dung nháp. Nhập nội dung ở bước trước hoặc điền các trường bên dưới."
+                  style={{ width: "100%", boxSizing: "border-box", padding: 10, fontSize: 12, lineHeight: 1.5, borderRadius: 6, border: "1px solid #cbd5e1", fontFamily: "inherit", resize: "vertical" }}
+                />
+                <div style={{ fontSize: 10.5, color: "#64748b", lineHeight: 1.45 }}>
+                  Chỉnh sửa dự thảo sẽ cập nhật trường {draftField?.label || "nội dung chính"}; hãy rà soát và sửa riêng các trường khác bên dưới.
+                </div>
+              </section>
+              {activeSchema && (
+                <section aria-labelledby="smart-draft-review-fields" style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+                  <h3 id="smart-draft-review-fields" style={{ margin: 0, fontSize: 12, color: "#1e293b" }}>Giá trị trường sẽ điền vào biểu mẫu</h3>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 10 }}>
+                    {activeSchema.fields.map(renderField)}
+                  </div>
+                </section>
+              )}
             </div>
           )}
         </div>
-
         {/* Modal Footer Controls */}
         <div
           style={{
@@ -841,6 +823,8 @@ export function SmartDraftingModal({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            gap: 8,
+            flexWrap: "wrap",
           }}
         >
           <div>
@@ -848,6 +832,7 @@ export function SmartDraftingModal({
               <button
                 type="button"
                 onClick={() => setStep((prev) => (prev - 1) as StepNumber)}
+                disabled={isPolishing || isSegmenting || isInserting}
                 style={{
                   height: 30,
                   padding: "0 12px",
@@ -864,7 +849,7 @@ export function SmartDraftingModal({
             )}
           </div>
 
-          <div style={{ display: "flex", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
             <button
               type="button"
               onClick={onClose}
@@ -899,7 +884,7 @@ export function SmartDraftingModal({
                   cursor: selectedTemplate ? "pointer" : "not-allowed",
                 }}
               >
-                Tiếp tục: Nhập nội dung ➔
+                Tiếp tục: Nhập yêu cầu ➔
               </button>
             )}
 
@@ -907,20 +892,20 @@ export function SmartDraftingModal({
               <button
                 type="button"
                 onClick={() => void handleProceedToStep3()}
-                disabled={isSegmenting || (!rawContent.trim() && !polishedContent.trim())}
+                disabled={isSegmenting || isPolishing || !hasDraftSource}
                 style={{
                   height: 30,
                   padding: "0 16px",
                   fontSize: 11.5,
                   fontWeight: 700,
-                  backgroundColor: isSegmenting ? "#94a3b8" : (rawContent.trim() || polishedContent.trim()) ? "#0d4f8b" : "#94a3b8",
+                  backgroundColor: isSegmenting || isPolishing || !hasDraftSource ? "#94a3b8" : "#0d4f8b",
                   color: "#ffffff",
                   border: "none",
                   borderRadius: 4,
-                  cursor: isSegmenting || (!rawContent.trim() && !polishedContent.trim()) ? "not-allowed" : "pointer",
+                  cursor: isSegmenting || isPolishing || !hasDraftSource ? "not-allowed" : "pointer",
                 }}
               >
-                {isSegmenting ? "AI đang phân mảng dữ liệu..." : "Tiếp tục: Phân mảnh trường dữ liệu ➔"}
+                {isSegmenting ? <span role="status">Đang chuẩn bị bước rà soát…</span> : "Tiếp tục: Xem và sửa dự thảo ➔"}
               </button>
             )}
 
@@ -928,7 +913,7 @@ export function SmartDraftingModal({
               <button
                 type="button"
                 onClick={handleFinalInsert}
-                disabled={isInserting}
+                disabled={isInserting || missingRequiredFields.length > 0}
                 style={{
                   height: 32,
                   padding: "0 18px",
@@ -938,7 +923,8 @@ export function SmartDraftingModal({
                   color: "#ffffff",
                   border: "none",
                   borderRadius: 4,
-                  cursor: isInserting ? "not-allowed" : "pointer",
+                  cursor: isInserting || missingRequiredFields.length > 0 ? "not-allowed" : "pointer",
+                  opacity: missingRequiredFields.length > 0 ? 0.65 : 1,
                   display: "flex",
                   alignItems: "center",
                   gap: 6,
@@ -946,11 +932,11 @@ export function SmartDraftingModal({
                 }}
               >
                 {isInserting ? (
-                  <span>Đang điền vào Word...</span>
+                  <span role="status">Đang điền vào Word...</span>
                 ) : (
                   <>
                     <CheckIcon />
-                    <span>5. Xác nhận &amp; Điền hoàn chỉnh vào Word</span>
+                    <span>Xác nhận và điền vào Word</span>
                   </>
                 )}
               </button>

@@ -20,6 +20,7 @@ function listDocxFiles(directory: string): string[] {
 
 const civilTemplatePaths = [...new Set(TEMPLATE_CATALOG
   .filter((item) => (item.organization === "IEMM" || item.organization === "TVCI") && item.id !== "iemm-nghi-phep-001")
+  .filter((item) => item.verification?.status === "verified")
   .filter((item) => item.source.kind === "bundled")
   .map((item) => path.resolve(item.source.path.slice(1))))].sort();
 
@@ -79,7 +80,7 @@ test("all non-Party bundled templates use the IEMM administrative header identit
     for (const expectedText of [
       "VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ",
       "VINACOMIN",
-      "CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM",
+      "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
       "Độc lập - Tự do - Hạnh phúc",
     ]) {
       assert.match(headerXml, new RegExp(expectedText), path.relative(process.cwd(), filePath));
@@ -89,7 +90,7 @@ test("all non-Party bundled templates use the IEMM administrative header identit
   }
 });
 
-test("national header keeps the prominent first line and a centered motto rule", () => {
+test("national header keeps the prominent first line and a centered thin motto rule", () => {
   for (const filePath of civilTemplatePaths) {
     if (path.basename(filePath).includes("sample")) continue;
     const headerXml = firstDocumentTableXml(filePath);
@@ -98,9 +99,9 @@ test("national header keeps the prominent first line and a centered motto rule",
     const rightCell = headerCells[1];
     const paragraphs = cellParagraphTexts(rightCell).filter((text) => text.trim());
 
-    assert.equal(paragraphs[0], "CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM", filePath);
+    assert.equal(paragraphs[0], "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", filePath);
     assert.equal(paragraphs[1], "Độc lập - Tự do - Hạnh phúc", filePath);
-    for (const expectedText of ["CỘNG HOÀ XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc"]) {
+    for (const expectedText of ["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc"]) {
       const paragraph = rightCell.match(
         new RegExp(`<w:p\\b[\\s\\S]*?<w:t[^>]*>${expectedText}[\\s\\S]*?<\\/w:p>`),
       )?.[0] ?? "";
@@ -108,17 +109,12 @@ test("national header keeps the prominent first line and a centered motto rule",
       assert.match(paragraph, /<w:sz\s+w:val="(?:24|26)"\s*\/>/, `${filePath} must use 12-13pt for ${expectedText}`);
       assert.match(paragraph, /<w:b\s*\/>/, `${filePath} must bold ${expectedText}`);
     }
-    assert.match(rightCell, /Motto rule/i);
-    assert.match(rightCell, /<wp:anchor[^>]*behindDoc="0"/);
-    assert.match(
-      rightCell,
-      /Độc lập - Tự do - Hạnh phúc[\s\S]*?Motto rule[\s\S]*?Hà Nội|Độc lập - Tự do - Hạnh phúc[\s\S]*?Motto rule/i,
-      `${path.relative(process.cwd(), filePath)} must place the motto rule below the motto`,
-    );
+    const mottoParagraph = rightCell.match(/<w:p\b[\s\S]*?<w:t[^>]*>Độc lập - Tự do - Hạnh phúc[\s\S]*?<\/w:p>/)?.[0] ?? "";
+    assert.match(mottoParagraph, /<w:pBdr><w:bottom\b[^>]*w:val="single"[^>]*w:sz="4"[^>]*w:space="2"[^>]*w:color="000000"/);
   }
 });
 
-test("sender header block uses single line spacing", () => {
+test("sender header block uses Word single-line default spacing", () => {
   for (const filePath of civilTemplatePaths) {
     const leftCell = tableCellXmls(firstDocumentTableXml(filePath))[0] ?? "";
     const paragraphs = [...leftCell.matchAll(/<w:p\b[\s\S]*?<\/w:p>/g)].map((match) => match[0]);
@@ -129,14 +125,14 @@ test("sender header block uses single line spacing", () => {
         .join("")
         .trim();
       if (!text) continue;
-      assert.match(paragraph, /<w:spacing\b[^>]*w:line="240"/, `${path.basename(filePath)}: ${text}`);
-      assert.match(paragraph, /<w:spacing\b[^>]*w:lineRule="auto"/, `${path.basename(filePath)}: ${text}`);
+      const lineSpacing = /\bw:line="(\d+)"/.exec(paragraph)?.[1];
+      assert.ok(lineSpacing === undefined || lineSpacing === "240", `${path.basename(filePath)}: ${text}`);
     }
   }
 });
 
-test("archive line in the recipient block uses single line spacing", () => {
-  let archiveCount = 0;
+test("recipient distribution block uses the versioned placeholder and single-line default", () => {
+  let recipientCount = 0;
 
   for (const filePath of civilTemplatePaths) {
     for (const paragraph of documentParagraphXmls(filePath)) {
@@ -144,41 +140,42 @@ test("archive line in the recipient block uses single line spacing", () => {
         .map((match) => match[1])
         .join("")
         .trim();
-      if (!/^Lưu\s*:/i.test(text)) continue;
+      if (!text.startsWith("- {NOI_NHAN}")) continue;
 
-      archiveCount += 1;
-      assert.match(paragraph, /<w:spacing\b[^>]*w:line="240"/, `${path.basename(filePath)}: ${text}`);
-      assert.match(paragraph, /<w:spacing\b[^>]*w:lineRule="auto"/, `${path.basename(filePath)}: ${text}`);
+      recipientCount += 1;
+      const lineSpacing = /\bw:line="(\d+)"/.exec(paragraph)?.[1];
+      assert.ok(lineSpacing === undefined || lineSpacing === "240", `${path.basename(filePath)}: ${text}`);
     }
   }
 
-  assert.ok(archiveCount >= 10);
+  assert.ok(recipientCount >= 10);
 });
 
 test("IEMM header rules use a thin line weight", () => {
   for (const filePath of civilTemplatePaths) {
     if (path.basename(filePath).includes("sample")) continue;
     const headerXml = firstDocumentTableXml(filePath);
-    const ruleExtents = [...headerXml.matchAll(/<[^>]*:extent\b[^>]*\bcy="([^"]+)"/g)].map(
-      (match) => match[1],
-    );
-    assert.ok(ruleExtents.length >= 2, `${path.relative(process.cwd(), filePath)} should keep the left-column rule and the motto rule`);
+    const rules = [...headerXml.matchAll(/<w:pBdr>([\s\S]*?)<\/w:pBdr>/g)].map(([, rule]) => rule);
+    assert.equal(rules.length, 2, `${path.relative(process.cwd(), filePath)} should keep the two versioned header rules`);
+    for (const rule of rules) {
+      assert.match(rule, /<w:bottom\b[^>]*w:val="single"[^>]*w:sz="4"[^>]*w:space="2"[^>]*w:color="000000"/);
+    }
   }
 });
 
-test("document-number placeholders reserve handwriting space and use a leading slash", () => {
+test("document-number placeholders use the declared number token and symbol suffix", () => {
   let numberPlaceholderCount = 0;
   for (const filePath of civilTemplatePaths) {
     for (const paragraphText of documentParagraphTexts(filePath).filter((text) => text.startsWith("Số:"))) {
       numberPlaceholderCount += 1;
-      assert.match(paragraphText, /^Số: {5,}\/\S+/, path.relative(process.cwd(), filePath));
+      assert.match(paragraphText, /^Số: \{SO_VAN_BAN\}(?:\/\S+|\s+Ngày: \{NGAY_THANG\})$/, path.relative(process.cwd(), filePath));
       assert.doesNotMatch(paragraphText, /…/, path.relative(process.cwd(), filePath));
     }
   }
   assert.ok(numberPlaceholderCount >= 10);
 });
 
-test("header number and V/v share the centered agency column", () => {
+test("number uses the left number/date column and V/v stays in the subject paragraph", () => {
   let numberCount = 0;
   const vvFiles: string[] = [];
 
@@ -191,7 +188,7 @@ test("header number and V/v share the centered agency column", () => {
 
     const numberParagraph = numberCell.match(/<w:p\b[\s\S]*?<w:t[^>]*>Số:/)?.[0];
     assert.ok(numberParagraph, `${filePath} must expose the Số paragraph`);
-    assert.match(numberParagraph, /<w:jc\s+w:val="center"\s*\/>/, path.relative(process.cwd(), filePath));
+    assert.match(numberParagraph, /<w:jc\s+w:val="left"\s*\/>/, path.relative(process.cwd(), filePath));
     numberCount += 1;
 
     const paragraphs = cellParagraphTexts(numberCell);
@@ -199,12 +196,8 @@ test("header number and V/v share the centered agency column", () => {
     const documentParagraphs = documentParagraphTexts(filePath);
     if (documentParagraphs.some((text) => text.startsWith("V/v"))) {
       vvFiles.push(path.basename(filePath));
-      assert.equal(paragraphs[numberIndex + 1]?.startsWith("V/v"), true, `${filePath} must put V/v below Số`);
-      assert.match(
-        numberCell.match(/<w:p\b[\s\S]*?<w:t[^>]*>V\/v[\s\S]*?<\/w:p>/)?.[0] ?? "",
-        /<w:jc\s+w:val="center"\s*\/>/,
-        `${filePath} V/v must be centered with Số`,
-      );
+      assert.notEqual(paragraphs[numberIndex + 1]?.startsWith("V/v"), true, `${filePath} keeps V/v separate from the number/date row`);
+      assert.ok(documentParagraphs.some((text) => text.startsWith("V/v")), `${filePath} must retain its V/v subject paragraph`);
     }
   }
 
@@ -239,42 +232,31 @@ test("IEMM notice templates use the requested symbol format", () => {
     ].includes(path.basename(filePath)),
   )) {
     const numberText = documentParagraphTexts(filePath).find((text) => text.startsWith("Số:"));
-    assert.match(numberText ?? "", /Số:\s+\/(?:TB-VCNM|VCKM-TB)/, path.relative(process.cwd(), filePath));
+    assert.match(numberText ?? "", /^Số: \{SO_VAN_BAN\}\/TB-VCNM$/, path.relative(process.cwd(), filePath));
   }
 });
 
-test("template addressee layout keeps one recipient inline and aligns multiple recipients", () => {
-  const inlineExpectations = new Map([
-    ["iemm-thong-bao-template.docx", "Kính gửi: [Tên cơ quan, tổ chức hoặc cá nhân nhận văn bản]"],
-    ["iemm-to-trinh-noi-bo-template.docx", "Kính gửi: [Chức danh/người có thẩm quyền xem xét]"],
-    ["iemm-to-trinh-template.docx", "Kính gửi: [Chức danh/người có thẩm quyền xem xét]"],
-    ["tvci-thong-bao-template.docx", "Kính gửi: [Tên cơ quan, tổ chức hoặc cá nhân nhận văn bản]"],
-  ]);
-  for (const [fileName, expected] of inlineExpectations) {
-    const filePath = path.join(templateRoot, fileName);
-    if (!fs.existsSync(filePath)) continue;
-    const actual = documentParagraphTexts(filePath).find((text) => text.startsWith("Kính gửi:"));
-    if (actual !== undefined) {
-      assert.equal(actual, expected, fileName);
+test("generated addressee and distribution placeholders retain their left-aligned layout", () => {
+  let addresseeCount = 0;
+  let distributionCount = 0;
+  for (const filePath of civilTemplatePaths) {
+    const paragraphXmls = documentParagraphXmls(filePath);
+    for (const paragraph of paragraphXmls) {
+      const text = cellParagraphTexts(paragraph)[0] ?? "";
+      if (text.startsWith("Kính gửi:")) {
+        addresseeCount += 1;
+        assert.match(text, /^Kính gửi: \{NOI_NHAN\}$/);
+        assert.match(paragraph, /<w:jc\s+w:val="left"\s*\/>/);
+        assert.match(paragraph, /<w:ind\s+w:firstLine="0"\s*\/>/);
+      }
+      if (text.startsWith("- {NOI_NHAN}")) {
+        distributionCount += 1;
+        assert.match(paragraph, /<w:jc\s+w:val="left"\s*\/>/);
+      }
     }
   }
-
-  const multiplePath = path.join(templateRoot, "iemm-don-xin-nghi-phep-template.docx");
-  const multipleParagraphs = documentParagraphTexts(multiplePath);
-  const multipleIndex = multipleParagraphs.findIndex((text) => text.startsWith("Kính gửi:"));
-  assert.equal(multipleParagraphs[multipleIndex], "Kính gửi:");
-  assert.deepEqual(multipleParagraphs.slice(multipleIndex + 1, multipleIndex + 3), [
-    "- Viện trưởng Viện Cơ khí Năng lượng và Mỏ - VINACOMIN;",
-    "- Trưởng phòng Tổ chức - Hành chính.",
-  ]);
-
-  for (const fileName of ["iemm-cong-van-template.docx", "tvci-cong-van-template.docx"]) {
-    const filePath = path.join(templateRoot, fileName);
-    if (!fs.existsSync(filePath)) continue;
-    const paragraphs = documentParagraphTexts(filePath);
-    const actual = paragraphs.find((text) => text.startsWith("Kính gửi:"));
-    assert.equal(actual, "Kính gửi: [Tên cơ quan, tổ chức hoặc cá nhân nhận văn bản]", fileName);
-  }
+  assert.ok(addresseeCount >= 3, "the supported addressee templates keep one inline recipient placeholder");
+  assert.ok(distributionCount >= 10, "the supported templates keep a distribution-list placeholder");
 });
 
 test("Party starter template keeps its separate document identity", () => {

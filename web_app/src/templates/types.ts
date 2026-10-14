@@ -4,6 +4,7 @@
  */
 
 import type { JSONContent } from '@tiptap/core';
+import type { TemplateVerification } from '../../../src/templates/provenance';
 
 export type TemplateCategory =
   | 'cong_van'
@@ -31,38 +32,7 @@ export type TemplateInjectionMode = 'tier1_full' | 'tier2_fill' | 'insert' | 'fi
 
 export type TemplateVerificationStatus = 'verified' | 'unverified' | 'quarantined';
 
-export interface AdministrativeTemplateVerification {
-  status: TemplateVerificationStatus;
-  reason: string;
-  canonicalSource: {
-    kind: 'official-canonical-docx';
-    name: string;
-    path: string;
-    id?: string;
-    version?: string;
-    effectiveDate?: string;
-    sha256: string;
-  } | {
-    kind: 'generated-canonical';
-    name: string;
-    path: string;
-    sha256: string;
-    version?: string;
-    ruleSpecVersion: string;
-    generatorVersion: string;
-    generatorSha256: string;
-    normativeSources: Array<{ label: string; id: string }>;
-    referenceSources: string[];
-    structuralQa: { status: 'passed' | 'failed' | 'unverified'; reportPath: string; sha256: string };
-    visualQa: { status: 'passed' | 'failed' | 'unverified'; renderer?: string; reportPath: string; sha256: string };
-  } | null;
-  runtime: {
-    path: string;
-    sha256: string | null;
-    derivedFromCanonicalSha256?: string;
-    comparison?: 'byte-exact' | 'content-controls-only';
-  };
-}
+export type AdministrativeTemplateVerification = TemplateVerification;
 
 export interface TemplateFieldOption {
   value: string;

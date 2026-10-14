@@ -297,6 +297,104 @@ export function serializeNodeToBlocks(
   }
 }
 
+const EMPTY_NODE_PRESENTATION_ATTRIBUTES = new Set([
+  'align',
+  'textAlign',
+  'fontFamily',
+  'fontName',
+  'fontSize',
+  'level',
+  'lineSpacing',
+  'spaceBefore',
+  'spaceAfter',
+  'firstLineIndentMm',
+  'hangingIndentMm',
+  'verticalAlign',
+  'vAlign',
+  'colwidth',
+  'colspan',
+  'rowspan',
+  'tableType',
+  'isBorderless',
+  'borderless',
+  'columnRatio',
+  'columnRatios',
+  'widthPercent',
+]);
+
+function hasAttributePayload(value: unknown): boolean {
+  if (value == null || value === '' || value === false) return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'object') return Object.keys(value).length > 0;
+  return true;
+}
+
+function nodeHasMeaningfulContent(node: JSONContent): boolean {
+  if (typeof node.text === 'string' && node.text.length > 0) return true;
+  if (node.type === 'hardBreak' || node.type === 'adminRule') return true;
+
+  const hasContentAttribute = Object.entries(node.attrs || {}).some(
+    ([key, value]) =>
+      !EMPTY_NODE_PRESENTATION_ATTRIBUTES.has(key) && hasAttributePayload(value)
+  );
+  if (hasContentAttribute) return true;
+
+  return (node.content || []).some(nodeHasMeaningfulContent);
+}
+
+function canSerializeChildNode(node: JSONContent, parentType: string): boolean {
+  switch (parentType) {
+    case 'doc':
+      return (
+        node.type === 'paragraph' ||
+        node.type === 'heading' ||
+        node.type === 'adminRule' ||
+        node.type === 'table' ||
+        (typeof node.text === 'string' && node.text.length > 0)
+      );
+    case 'paragraph':
+      return node.type === 'text' || node.type === 'hardBreak';
+    case 'heading':
+      return typeof node.text === 'string';
+    case 'table':
+      return node.type === 'tableRow';
+    case 'tableRow':
+      return node.type === 'tableCell' || node.type === 'tableHeader';
+    case 'tableCell':
+    case 'tableHeader':
+      return (
+        node.type === 'paragraph' ||
+        node.type === 'heading' ||
+        node.type === 'adminRule' ||
+        (typeof node.text === 'string' && node.text.length > 0)
+      );
+    default:
+      return false;
+  }
+}
+
+function assertNodeContentIsSerializable(node: JSONContent, parentType: string): void {
+  if (!canSerializeChildNode(node, parentType)) {
+    if (nodeHasMeaningfulContent(node)) {
+      const nodeType = node.type || 'không xác định';
+      throw new Error(
+        `Không thể xuất DOCX vì loại node "${nodeType}" chưa được hỗ trợ và có nội dung.`
+      );
+    }
+    return;
+  }
+
+  for (const child of node.content || []) {
+    assertNodeContentIsSerializable(child, node.type || '');
+  }
+}
+
+function assertDocumentContentIsSerializable(doc: JSONContent): void {
+  for (const node of doc.content || []) {
+    assertNodeContentIsSerializable(node, 'doc');
+  }
+}
+
 // ==========================================
 // 7. Core Export Pipeline
 // ==========================================
@@ -308,6 +406,8 @@ export function buildDocxDocument(
   doc: JSONContent,
   options: DocxExportOptions = {}
 ): Document {
+  assertDocumentContentIsSerializable(doc);
+
   const topMargin = options.pageSetup?.margins?.topMm != null
     ? mmToTwip(options.pageSetup.margins.topMm)
     : A4_PAGE_GEOMETRY.margins.top;

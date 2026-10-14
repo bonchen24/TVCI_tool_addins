@@ -42,8 +42,25 @@ export function parseXmlDocument(xmlString: string): Document {
 // 2. OpenXML Attribute Extraction Helpers
 // ==========================================
 
+const WORDPROCESSINGML_NAMESPACE = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+
 function getAttribute(el: Element, name: string): string | null {
-  return el.getAttribute(`w:${name}`) ?? el.getAttribute(name);
+  const wordPrefixedValue = el.getAttribute(`w:${name}`);
+  if (wordPrefixedValue !== null) return wordPrefixedValue;
+
+  const unprefixedValue = el.getAttribute(name);
+  if (unprefixedValue !== null) return unprefixedValue;
+
+  // OOXML prefixes are arbitrary; match the attribute's local name when a
+  // document uses a different prefix for the WordprocessingML namespace.
+  for (let i = 0; i < el.attributes.length; i++) {
+    const attribute = el.attributes[i];
+    if (attribute.localName === name && attribute.namespaceURI === WORDPROCESSINGML_NAMESPACE) {
+      return attribute.value;
+    }
+  }
+
+  return null;
 }
 
 function findChild(parent: Element, localName: string): Element | null {
@@ -63,6 +80,71 @@ function findChildren(parent: Element, localName: string): Element[] {
     }
   }
   return result;
+}
+
+function parseGridSpan(tcPr: Element | null): number {
+  const gridSpan = tcPr ? findChild(tcPr, 'gridSpan') : null;
+  const value = gridSpan ? getAttribute(gridSpan, 'val') : null;
+  if (!value || !/^\d+$/.test(value)) return 1;
+
+  const span = Number(value);
+  return Number.isSafeInteger(span) && span > 0 ? span : 1;
+}
+
+function dxaToEditorPixels(widthDxa: number): number {
+  return Math.round((widthDxa / 9355) * 624);
+}
+
+function distributeEditorWidth(totalWidthPx: number, weights: number[]): number[] {
+  if (!Number.isSafeInteger(totalWidthPx)) return [];
+
+  const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
+  if (totalWeight <= 0 || !Number.isFinite(totalWeight)) return [];
+
+  const exactWidths = weights.map((weight) => (weight / totalWeight) * totalWidthPx);
+  const widths = exactWidths.map(Math.floor);
+  let remainder = totalWidthPx - widths.reduce((sum, width) => sum + width, 0);
+  const fractionalWidths = exactWidths
+    .map((width, index) => ({ index, fraction: width - widths[index] }))
+    .sort((left, right) => right.fraction - left.fraction || left.index - right.index);
+
+  for (let i = 0; i < remainder; i++) {
+    widths[fractionalWidths[i % fractionalWidths.length].index] += 1;
+  }
+
+  return widths;
+}
+
+function getCellColwidth(
+  widthDxa: number,
+  columnSpan: number,
+  logicalColumnIndex: number,
+  gridColumnWidths: Array<number | null>
+): number[] | undefined {
+  if (columnSpan === 1) return widthDxa > 0 ? [dxaToEditorPixels(widthDxa)] : undefined;
+
+  // The editor and exporter support spans up to 256 columns. Keep a valid
+  // OOXML span intact while omitting a width array the editor cannot use.
+  if (columnSpan > 256) return undefined;
+
+  const spanGridWidths = gridColumnWidths.slice(logicalColumnIndex, logicalColumnIndex + columnSpan);
+  const hasCompleteGridWidths =
+    spanGridWidths.length === columnSpan && spanGridWidths.every((width) => width !== null && width > 0);
+
+  if (widthDxa > 0) {
+    const totalWidthPx = dxaToEditorPixels(widthDxa);
+    const weights = hasCompleteGridWidths
+      ? (spanGridWidths as number[])
+      : Array.from({ length: columnSpan }, () => 1);
+    const colwidth = distributeEditorWidth(totalWidthPx, weights);
+    return colwidth.length === columnSpan ? colwidth : undefined;
+  }
+
+  if (hasCompleteGridWidths) {
+    return (spanGridWidths as number[]).map(dxaToEditorPixels);
+  }
+
+  return undefined;
 }
 
 function isToggleActive(el: Element | null): boolean {
@@ -500,6 +582,13 @@ function hasExplicitVisibleBorders(
 
 function parseTable(tblEl: Element): JSONContent {
   const tblPr = findChild(tblEl, 'tblPr');
+  const tblGrid = findChild(tblEl, 'tblGrid');
+  const gridColumnWidths: Array<number | null> = tblGrid
+    ? findChildren(tblGrid, 'gridCol').map((gridCol) => {
+        const width = Number(getAttribute(gridCol, 'w'));
+        return Number.isSafeInteger(width) && width > 0 ? width : null;
+      })
+    : [];
 
   const rowEls = findChildren(tblEl, 'tr');
   const isBorderless = isTableBorderless(tblPr);
@@ -568,11 +657,15 @@ function parseTable(tblEl: Element): JSONContent {
   rowEls.forEach((rowEl) => {
     const tcEls = findChildren(rowEl, 'tc');
     const cellsContent: JSONContent[] = [];
+    let logicalColumnIndex = 0;
 
     tcEls.forEach((tcEl, colIndex) => {
       const tcPr = findChild(tcEl, 'tcPr');
       const tcW = tcPr ? findChild(tcPr, 'tcW') : null;
       const widthVal = tcW ? parseInt(getAttribute(tcW, 'w') || '0', 10) : 0;
+      const colspan = parseGridSpan(tcPr);
+      const colwidth = getCellColwidth(widthVal, colspan, logicalColumnIndex, gridColumnWidths);
+      logicalColumnIndex += colspan;
 
       const cellPosition: 'left' | 'right' | 'body' =
         colIndex === 0 ? 'left' : 'right';
@@ -615,9 +708,9 @@ function parseTable(tblEl: Element): JSONContent {
       cellsContent.push({
         type: 'tableCell',
         attrs: {
-          colspan: 1,
+          colspan,
           rowspan: 1,
-          colwidth: widthVal > 0 ? [Math.round((widthVal / 9355) * 624)] : undefined,
+          colwidth,
         },
         content: cellBlocks,
       });

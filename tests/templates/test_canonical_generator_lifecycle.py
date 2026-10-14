@@ -27,8 +27,8 @@ class CanonicalGeneratorLifecycleTests(unittest.TestCase):
 
     def make_pass_reports(self, root: Path, output: Path):
         manifest = self.generator.generate_canonical_templates(SPEC_PATH, output)
-        structural = {"ruleSpecVersion": "1.0.0", "status": "passed", "templates": []}
-        visual = {"ruleSpecVersion": "1.0.0", "status": "passed", "renderer": {"name": "LibreOffice", "version": "26.2"}, "templates": []}
+        structural = {"ruleSpecVersion": self.spec["ruleSpecVersion"], "status": "passed", "templates": []}
+        visual = {"ruleSpecVersion": self.spec["ruleSpecVersion"], "status": "passed", "renderer": {"name": "LibreOffice", "version": "26.2"}, "templates": []}
         for record in manifest["templates"]:
             structural["templates"].append({
                 "templateKey": record["key"],

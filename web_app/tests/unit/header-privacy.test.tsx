@@ -26,6 +26,19 @@ function renderHeader(overrides: Partial<React.ComponentProps<typeof Header>> = 
 }
 
 describe('privacy-correct header storage actions', () => {
+  it('shows Vietnamese branding logos without losing the export action', () => {
+    const onExportDocx = vi.fn();
+    renderHeader({ onExportDocx });
+
+    expect(screen.getByText('Văn bản và thể chế')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Logo IEMM' })).toHaveAttribute('src', '/brand/iemm.jpg');
+    expect(screen.getByRole('img', { name: 'Logo TVCI' })).toHaveAttribute('src', '/brand/tvci.png');
+    expect(screen.getByRole('button', { name: 'Xuất DOCX' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xuất DOCX' }));
+    expect(onExportDocx).toHaveBeenCalledOnce();
+  });
+
   it('offers Drive connection and local DOCX export while disconnected', () => {
     const onExportDocx = vi.fn();
     renderHeader({ onExportDocx });

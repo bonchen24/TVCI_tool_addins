@@ -10,9 +10,10 @@ import {
 } from '@/templates/catalog';
 
 describe('Unit: Template Catalog (22 templates)', () => {
-  it('does not return unverified system templates for official use', () => {
-    expect(searchTemplates('')).toEqual([]);
-    expect(getTemplateById('tvci-cv')).toBeUndefined();
+  it('returns generated verified production templates for official use', () => {
+    expect(searchTemplates('')).toHaveLength(20);
+    expect(getTemplateById('tvci-cv')?.verification.status).toBe('verified');
+    expect(getTemplateById('dang-sample')).toBeUndefined();
   });
   it('contains at least 22 template records in the catalog', () => {
     expect(ADMINISTRATIVE_TEMPLATES.length).toBeGreaterThanOrEqual(22);
@@ -65,29 +66,39 @@ describe('Unit: Template Catalog (22 templates)', () => {
     }
   });
 
-  it('does not return candidates by ID until their canonical DOCX is verified', () => {
+  it('returns only generated verified candidates by ID', () => {
     for (const template of ADMINISTRATIVE_TEMPLATES) {
-      expect(getTemplateById(template.id)).toBeUndefined();
+      const actual = getTemplateById(template.id);
+      if (template.verification.status === 'verified') {
+        expect(actual).toBe(template);
+      } else {
+        expect(actual).toBeUndefined();
+      }
     }
     expect(getTemplateById('non_existent_xyz')).toBeUndefined();
   });
 
-  it('keeps category and organization lookups empty while every record is unverified or quarantined', () => {
-    expect(getTemplatesByCategory('cong_van')).toEqual([]);
-    expect(getTemplatesByCategory('quyet_dinh')).toEqual([]);
-    expect(getTemplatesByCategory('all')).toEqual([]);
-    expect(getTemplatesByOrganization('IEMM')).toEqual([]);
-    expect(getTemplatesByOrganization('TVCI')).toEqual([]);
-    expect(getTemplatesByOrganization('all')).toEqual([]);
+  it('limits category and organization lookups to generated verified records', () => {
+    const results = [
+      ...getTemplatesByCategory('cong_van'),
+      ...getTemplatesByCategory('quyet_dinh'),
+      ...getTemplatesByCategory('all'),
+      ...getTemplatesByOrganization('IEMM'),
+      ...getTemplatesByOrganization('TVCI'),
+      ...getTemplatesByOrganization('all'),
+    ];
+    expect(results.every((template) => template.verification.status === 'verified')).toBe(true);
+    expect(getTemplatesByCategory('all')).toHaveLength(20);
+    expect(getTemplatesByOrganization('all')).toHaveLength(20);
   });
 
-  it('normalizes Vietnamese search text but never returns an unverified catalog record', () => {
+  it('normalizes Vietnamese search text and never returns an unverified catalog record', () => {
     expect(normalizeVietnamese('Công văn')).toBe('cong van');
     expect(normalizeVietnamese('Quyết định')).toBe('quyet dinh');
     expect(normalizeVietnamese('ĐẢNG BỘ')).toBe('dang bo');
-    expect(searchTemplates('công văn')).toEqual([]);
-    expect(searchTemplates('cong van')).toEqual([]);
-    expect(searchTemplates('iemm-01')).toEqual([]);
-    expect(searchTemplates('nghi phep', { organization: 'IEMM', category: 'bieu_mau_noi_bo' })).toEqual([]);
+    expect(searchTemplates('cong van').some((template) => template.id === 'tvci-cv')).toBe(true);
+    expect(searchTemplates('iemm-01').map((template) => template.id)).toContain('iemm-01');
+    expect(searchTemplates('nghi phep', { organization: 'IEMM', category: 'bieu_mau_noi_bo' })
+      .every((template) => template.verification.status === 'verified')).toBe(true);
   });
 });

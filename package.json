@@ -37,7 +37,9 @@
     "templates:render": "python scripts/render-canonical-templates.py --all",
     "templates:determinism": "python scripts/generate-canonical-templates.py verify-determinism",
     "templates:record-qa": "python scripts/generate-canonical-templates.py record-qa --structural-report qa/canonical-template-reports/structural.json --deterministic-report qa/canonical-template-reports/deterministic.json --visual-report qa/canonical-template-reports/visual.json",
-    "templates:sync-runtime": "python scripts/generate-canonical-templates.py sync-runtime"
+    "templates:sync-runtime": "python scripts/generate-canonical-templates.py sync-runtime",
+    "templates:metadata": "python scripts/generate-template-provenance-metadata.py",
+    "templates:audit": "node --experimental-strip-types scripts/generate-template-audit.mjs"
   },
   "dependencies": {
     "jszip": "^3.10.2",

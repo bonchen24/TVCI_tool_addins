@@ -59,6 +59,8 @@ describe("document-skeleton.service", () => {
   test("buildFooterBlockOoxml contains recipients and signer title", () => {
     const xml = buildFooterBlockOoxml(DEFAULT_SETTINGS);
     expect(xml).toContain("Nơi nhận:");
-    expect(xml).toContain(DEFAULT_SETTINGS.signer.title.toUpperCase());
+    expect(xml).toContain("TUQ. VIỆN TRƯỞNG");
+    expect(xml).toContain("GIÁM ĐỐC TRUNG TÂM TN-KĐCN");
+    expect(xml).toContain(DEFAULT_SETTINGS.signer.fullName);
   });
 });

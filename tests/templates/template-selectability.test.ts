@@ -36,10 +36,13 @@ describe('template selectability follows canonical provenance', () => {
     expect(isOfficialTemplateVerified(verifiedTestRecord('/canonical_templates/../templates/tvci-cong-van-template.docx'))).toBe(false);
   });
 
-  it('keeps unverified and quarantined built-ins out of search', () => {
-    expect(searchTemplates(TEMPLATE_CATALOG, {})).toEqual([]);
+  it('exposes verified production records and keeps quarantined samples out of search', () => {
+    const results = searchTemplates(TEMPLATE_CATALOG, {});
+    expect(results).toHaveLength(19);
+    expect(results.every((record) => record.verification?.status === 'verified')).toBe(true);
     expect(TEMPLATE_CATALOG.filter((item) => item.verification?.status === 'quarantined').map((item) => item.id))
       .toEqual(expect.arrayContaining(['dang-sample-001', 'tvci-sample-001', 'iemm-sample-001']));
+    expect(results.some((record) => record.id.includes('sample'))).toBe(false);
   });
 
   it('keeps personal templates selectable without calling them official', () => {

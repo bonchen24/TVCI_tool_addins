@@ -42,6 +42,124 @@ export const DEFAULT_CELL_BORDERS = {
 // Column Width Calculation
 // ==========================================
 
+const MAX_CELL_COLUMN_SPAN = 256;
+
+function safeTableWidth(totalWidthDxa: number, minColumnCount = 1): number {
+  const roundedWidth = Number.isFinite(totalWidthDxa) ? Math.round(totalWidthDxa) : NaN;
+  const requestedWidth = Number.isSafeInteger(roundedWidth) && roundedWidth > 0
+    ? roundedWidth
+    : A4_PAGE_GEOMETRY.usableWidth;
+  const safeColumnCount = Number.isSafeInteger(minColumnCount) && minColumnCount > 0
+    ? minColumnCount
+    : 1;
+
+  return Math.max(requestedWidth, safeColumnCount);
+}
+
+function getCellColumnSpan(cell: JSONContent): number {
+  const span = cell.attrs?.colspan;
+  return typeof span === 'number' && Number.isSafeInteger(span) && span > 0 && span <= MAX_CELL_COLUMN_SPAN
+    ? span
+    : 1;
+}
+
+function getLogicalColumnCount(tableNode: JSONContent): number {
+  let maxColumnCount = 0;
+
+  for (const row of tableNode.content || []) {
+    if (row.type !== 'tableRow') continue;
+
+    let rowColumnCount = 0;
+    for (const cell of row.content || []) {
+      if (cell.type !== 'tableCell' && cell.type !== 'tableHeader') continue;
+      rowColumnCount += getCellColumnSpan(cell);
+    }
+    maxColumnCount = Math.max(maxColumnCount, rowColumnCount);
+  }
+
+  return Math.max(1, maxColumnCount);
+}
+
+function allocateColumnWidths(totalWidthDxa: number, sourceWeights: number[]): number[] {
+  const columnCount = Math.max(1, sourceWeights.length);
+  const totalWidth = safeTableWidth(totalWidthDxa, columnCount);
+  const weights = sourceWeights.length > 0 && sourceWeights.every((weight) => Number.isFinite(weight) && weight > 0)
+    ? sourceWeights
+    : Array.from({ length: columnCount }, () => 1);
+  const largestWeight = weights.reduce((largest, weight) => Math.max(largest, weight), 0);
+  const normalizedWeights = weights.map((weight) => weight / largestWeight);
+  const normalizedTotal = normalizedWeights.reduce((sum, weight) => sum + weight, 0);
+  const exactWidths = normalizedWeights.map((weight) => (weight / normalizedTotal) * totalWidth);
+  const widths = exactWidths.map(Math.floor);
+  const fractions = exactWidths.map((width, index) => ({ index, fraction: width - widths[index] }));
+  let remaining = totalWidth - widths.reduce((sum, width) => sum + width, 0);
+
+  fractions.sort((left, right) => right.fraction - left.fraction || left.index - right.index);
+  for (let i = 0; i < remaining; i++) {
+    widths[fractions[i % fractions.length].index] += 1;
+  }
+
+  // Keep every grid column usable even when malformed/extreme ratios round to zero.
+  const emptyColumns = widths
+    .map((width, index) => ({ width, index }))
+    .filter(({ width }) => width <= 0)
+    .map(({ index }) => index);
+  if (emptyColumns.length > 0) {
+    const donors = widths
+      .map((width, index) => ({ width, index }))
+      .filter(({ width }) => width > 1)
+      .sort((left, right) => right.width - left.width);
+    for (const columnIndex of emptyColumns) {
+      widths[columnIndex] = 1;
+      let donorIndex = 0;
+      while (widths.reduce((sum, width) => sum + width, 0) > totalWidth && donorIndex < donors.length) {
+        const donor = donors[donorIndex++];
+        if (widths[donor.index] > 1) widths[donor.index] -= 1;
+      }
+    }
+  }
+
+  return widths;
+}
+
+function isValidRatioPair(value: unknown): value is number[] {
+  return Array.isArray(value) && value.length >= 2 &&
+    Number.isFinite(value[0]) && value[0] > 0 &&
+    Number.isFinite(value[1]) && value[1] > 0;
+}
+
+function getColumnWidthWeights(tableNode: JSONContent, columnCount: number): number[] | null {
+  const weights: Array<number | undefined> = Array.from({ length: columnCount }, () => undefined);
+
+  for (const row of tableNode.content || []) {
+    if (row.type !== 'tableRow') continue;
+
+    let columnIndex = 0;
+    for (const cell of row.content || []) {
+      if (cell.type !== 'tableCell' && cell.type !== 'tableHeader') continue;
+
+      const span = getCellColumnSpan(cell);
+      const cellWidths = cell.attrs?.colwidth;
+      if (
+        Array.isArray(cellWidths) &&
+        cellWidths.length === span &&
+        cellWidths.every((width) => typeof width === 'number' && Number.isFinite(width) && width > 0)
+      ) {
+        for (let offset = 0; offset < span && columnIndex + offset < columnCount; offset++) {
+          if (weights[columnIndex + offset] === undefined) {
+            weights[columnIndex + offset] = cellWidths[offset];
+          }
+        }
+      }
+
+      columnIndex += span;
+    }
+  }
+
+  if (weights.some((weight) => weight === undefined)) return null;
+  return weights as number[];
+}
+
 /**
  * Resolves exact DXA widths for columns in a table node.
  * - Header table: [4210, 5145] twips
@@ -55,67 +173,43 @@ export function resolveColumnWidths(
   const tableType = tableNode.attrs?.tableType;
   const columnRatio = tableNode.attrs?.columnRatio;
   const columnRatios = tableNode.attrs?.columnRatios;
+  const columnCount = getLogicalColumnCount(tableNode);
+  const safeTotalWidthDxa = safeTableWidth(totalWidthDxa, columnCount);
 
-  // 1. Header table (Agency 45% + Motto 55% or custom ratio)
-  if (
-    tableType === 'admin-header' ||
-    columnRatio === '40-60' ||
-    (Array.isArray(columnRatios) && columnRatios[0] <= 0.48)
-  ) {
-    if (Array.isArray(columnRatios) && columnRatios.length >= 2) {
-      const leftRatio = columnRatios[0];
-      const leftWidth = Math.round(totalWidthDxa * leftRatio);
-      return [leftWidth, totalWidthDxa - leftWidth];
+  if (columnCount === 2) {
+    const hasCustomRatio = isValidRatioPair(columnRatios);
+    const customRatioShare = hasCustomRatio
+      ? columnRatios[0] / (columnRatios[0] + columnRatios[1])
+      : NaN;
+
+    if (tableType === 'admin-header') {
+      return allocateColumnWidths(
+        safeTotalWidthDxa,
+        hasCustomRatio ? columnRatios.slice(0, 2) : [ADMIN_TABLE_DXA.header.left, ADMIN_TABLE_DXA.header.right]
+      );
     }
-    return [ADMIN_TABLE_DXA.header.left, ADMIN_TABLE_DXA.header.right]; // [4210, 5145]
-  }
-
-  // 2. Footer table (Recipients 50% + Signer 50%)
-  if (
-    tableType === 'admin-footer' ||
-    columnRatio === '50-50' ||
-    (Array.isArray(columnRatios) && Math.abs(columnRatios[0] - 0.5) < 0.05)
-  ) {
-    return [ADMIN_TABLE_DXA.footer.left, ADMIN_TABLE_DXA.footer.right]; // [4677, 4678]
-  }
-
-  // 3. Inspect first row for column count and cell colwidth attributes
-  const firstRow = tableNode.content?.[0];
-  const cells = firstRow?.content || [];
-  if (cells.length === 0) return [totalWidthDxa];
-
-  const colCount = cells.length;
-  const colWidthsFromCells = cells.map((cell) => cell.attrs?.colwidth?.[0]);
-  const hasAllColWidths = colWidthsFromCells.every((w) => typeof w === 'number' && w > 0);
-
-  if (hasAllColWidths) {
-    const rawTotal = colWidthsFromCells.reduce((sum, w) => sum + (w as number), 0);
-    if (rawTotal > 0) {
-      let accumulated = 0;
-      return colWidthsFromCells.map((w, index) => {
-        if (index === colCount - 1) {
-          return Math.max(100, totalWidthDxa - accumulated);
-        }
-        const calculated = Math.round(((w as number) / rawTotal) * totalWidthDxa);
-        accumulated += calculated;
-        return calculated;
-      });
+    if (tableType === 'admin-footer') {
+      return allocateColumnWidths(safeTotalWidthDxa, [ADMIN_TABLE_DXA.footer.left, ADMIN_TABLE_DXA.footer.right]);
+    }
+    if (columnRatio === '40-60' || (Number.isFinite(customRatioShare) && customRatioShare <= 0.48)) {
+      return allocateColumnWidths(
+        safeTotalWidthDxa,
+        hasCustomRatio ? columnRatios.slice(0, 2) : [ADMIN_TABLE_DXA.header.left, ADMIN_TABLE_DXA.header.right]
+      );
+    }
+    if (
+      columnRatio === '50-50' ||
+      (Number.isFinite(customRatioShare) && Math.abs(customRatioShare - 0.5) < 0.05)
+    ) {
+      return allocateColumnWidths(safeTotalWidthDxa, [ADMIN_TABLE_DXA.footer.left, ADMIN_TABLE_DXA.footer.right]);
     }
   }
 
-  // Fallback: divide width equally among columns
-  const baseWidth = Math.floor(totalWidthDxa / colCount);
-  const widths: number[] = [];
-  let allocated = 0;
-  for (let i = 0; i < colCount; i++) {
-    if (i === colCount - 1) {
-      widths.push(totalWidthDxa - allocated);
-    } else {
-      widths.push(baseWidth);
-      allocated += baseWidth;
-    }
-  }
-  return widths;
+  const columnWeights = getColumnWidthWeights(tableNode, columnCount);
+  return allocateColumnWidths(
+    safeTotalWidthDxa,
+    columnWeights || Array.from({ length: columnCount }, () => 1)
+  );
 }
 
 // ==========================================
@@ -140,6 +234,7 @@ export function serializeTable(
     tableType === 'admin-footer';
 
   const colWidths = resolveColumnWidths(node, totalWidthDxa);
+  const safeTotalWidthDxa = colWidths.reduce((sum, width) => sum + width, 0);
   const rowsContent = node.content || [];
 
   const docxRows: TableRow[] = [];
@@ -150,10 +245,15 @@ export function serializeTable(
     const cellNodes = rowNode.content || [];
     const docxCells: TableCell[] = [];
 
-    cellNodes.forEach((cellNode, cellIndex) => {
+    let logicalColumnIndex = 0;
+    cellNodes.forEach((cellNode) => {
       if (cellNode.type !== 'tableCell' && cellNode.type !== 'tableHeader') return;
 
-      const cellWidth = colWidths[cellIndex] ?? colWidths[colWidths.length - 1] ?? 4677;
+      const columnSpan = getCellColumnSpan(cellNode);
+      const cellWidth = colWidths
+        .slice(logicalColumnIndex, logicalColumnIndex + columnSpan)
+        .reduce((sum, width) => sum + width, 0) || safeTotalWidthDxa;
+      logicalColumnIndex += columnSpan;
 
       // Serialize cell inner content
       // ponytail: 1-level table flattening. Upgrade when nested content tables are required.
@@ -183,6 +283,7 @@ export function serializeTable(
           size: cellWidth,
           type: WidthType.DXA,
         },
+        ...(columnSpan > 1 ? { columnSpan } : {}),
         verticalAlign: vAlign,
         borders: isBorderless ? BORDERLESS_CELL_BORDERS : DEFAULT_CELL_BORDERS,
         margins: {
@@ -201,7 +302,7 @@ export function serializeTable(
     if (docxCells.length === 0) {
       docxCells.push(
         new TableCell({
-          width: { size: totalWidthDxa, type: WidthType.DXA },
+          width: { size: safeTotalWidthDxa, type: WidthType.DXA },
           borders: isBorderless ? BORDERLESS_CELL_BORDERS : DEFAULT_CELL_BORDERS,
           children: [new Paragraph({})],
         })
@@ -221,7 +322,7 @@ export function serializeTable(
       new TableRow({
         children: [
           new TableCell({
-            width: { size: totalWidthDxa, type: WidthType.DXA },
+            width: { size: safeTotalWidthDxa, type: WidthType.DXA },
             borders: isBorderless ? BORDERLESS_CELL_BORDERS : DEFAULT_CELL_BORDERS,
             children: [new Paragraph({})],
           }),
@@ -232,7 +333,7 @@ export function serializeTable(
 
   return new Table({
     width: {
-      size: totalWidthDxa,
+      size: safeTotalWidthDxa,
       type: WidthType.DXA,
     },
     columnWidths: colWidths,

@@ -8,6 +8,7 @@ from xml.etree import ElementTree as ET
 
 from docx import Document
 from docx.shared import Mm
+from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -60,6 +61,39 @@ class CanonicalTemplateQaTests(unittest.TestCase):
         self.assertEqual(len(results), 23)
         self.assertTrue(all(result["structuralQa"]["status"] == "passed" for result in results))
         self.assertTrue(all(result["semanticQa"]["status"] == "passed" for result in results))
+
+    def test_iemm_templates_include_versioned_footer_branding_on_first_and_later_pages(self):
+        expected_text = "Mẫu văn bản Viện Cơ khí Năng lượng và Mỏ - Vinacomin"
+        organization = self.spec["organizations"]["IEMM"]
+        self.assertEqual(organization.get("footerText"), expected_text)
+        self.assertEqual(self.spec["commonStyle"].get("organizationFooter"), {
+            "fontPt": 9,
+            "alignment": "center",
+            "italic": True,
+        })
+
+        for template in self.spec["templates"]:
+            if template["organization"] != "IEMM":
+                continue
+            document = Document(self.canonical_path(template["key"]))
+            section = document.sections[0]
+            for footer in (section.first_page_footer, section.footer):
+                paragraphs = [paragraph for paragraph in footer.paragraphs if paragraph.text.strip()]
+                self.assertEqual(len(paragraphs), 1, template["key"])
+                paragraph = paragraphs[0]
+                self.assertEqual(paragraph.text, expected_text, template["key"])
+                self.assertEqual(paragraph.alignment, WD_ALIGN_PARAGRAPH.CENTER, template["key"])
+                self.assertEqual(paragraph.runs[0].italic, True, template["key"])
+                self.assertAlmostEqual(paragraph.runs[0].font.size.pt, 9, msg=template["key"])
+
+    def test_structural_qa_rejects_a_missing_organization_footer(self):
+        broken = Document(self.canonical_path("iemm-cong-van"))
+        section = broken.sections[0]
+        section.footer.paragraphs[0].clear()
+        section.first_page_footer.paragraphs[0].clear()
+        target = Path(self.temporary.name) / "missing-organization-footer.docx"
+        broken.save(target)
+        self.assert_finding(target, "iemm-cong-van", "missing-organization-footer")
 
     def test_rejects_a_document_with_wrong_page_margins(self):
         path = self.canonical_path("iemm-cong-van")

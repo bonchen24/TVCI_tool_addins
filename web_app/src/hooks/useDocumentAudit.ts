@@ -31,27 +31,31 @@ export interface UseDocumentAuditReturn {
   lastEvaluatedAt: Date | null;
 }
 
-const DEFAULT_PAGE_SETUP: PageSetupSnapshot = {
-  topMarginMm: 20,
-  topMm: 20,
-  bottomMarginMm: 20,
-  bottomMm: 20,
-  leftMarginMm: 30,
-  leftMm: 30,
-  rightMarginMm: 15,
-  rightMm: 15,
-  paperSize: 'A4',
-  orientation: 'Portrait',
-};
+function getCompletePageSetup(pageSetup?: PageSetupSnapshot): PageSetupSnapshot | undefined {
+  if (!pageSetup || !pageSetup.paperSize?.trim() || !pageSetup.orientation?.trim()) {
+    return undefined;
+  }
+
+  const margins = [
+    pageSetup.topMm ?? pageSetup.topMarginMm,
+    pageSetup.bottomMm ?? pageSetup.bottomMarginMm,
+    pageSetup.leftMm ?? pageSetup.leftMarginMm,
+    pageSetup.rightMm ?? pageSetup.rightMarginMm,
+  ];
+
+  return margins.every((margin) => typeof margin === 'number' && Number.isFinite(margin))
+    ? pageSetup
+    : undefined;
+}
 
 export function useDocumentAudit({
   editor,
   debounceMs = 150,
+  pageSetup,
   initialProfile = 'NĐ 30/2020 TVCI',
-  pageSetup = DEFAULT_PAGE_SETUP,
 }: UseDocumentAuditOptions): UseDocumentAuditReturn {
   const [activeProfile, setActiveProfileState] = useState<string>(initialProfile);
-  const [healthScore, setHealthScore] = useState<number>(100);
+  const [healthScore, setHealthScore] = useState<number>(Number.NaN);
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [summary, setSummary] = useState<DocumentEvaluationSummary | null>(null);
   const [isAuditing, setIsAuditing] = useState<boolean>(false);
@@ -79,19 +83,23 @@ export function useDocumentAudit({
       setIsAuditing(true);
       const json = editor.getJSON();
       const snapshots: ParagraphSnapshot[] = tiptapDocToSnapshots(json);
+      const completePageSetup = getCompletePageSetup(pageSetup);
 
       const result: DocumentEvaluationSummary = evaluateDocumentRules({
         profileId: activeProfile,
         validationScope: 'document',
         paragraphSnapshots: snapshots,
-        pageSnapshot: pageSetup,
+        ...(completePageSetup ? { pageSnapshot: completePageSetup } : {}),
         horizontalRuleSnapshot: null,
       });
+      const evaluatedSummary = completePageSetup
+        ? result
+        : { ...result, healthScore: Number.NaN };
 
       if (isMountedRef.current) {
-        setSummary(result);
-        setHealthScore(result.healthScore ?? 100);
-        setIssues(result.issues ?? []);
+        setSummary(evaluatedSummary);
+        setHealthScore(evaluatedSummary.healthScore ?? 100);
+        setIssues(evaluatedSummary.issues ?? []);
         setLastEvaluatedAt(new Date());
       }
     } catch (err) {

@@ -73,19 +73,22 @@ test("both catalogs expose accurate provenance and runtime evidence without meta
         assert.equal(record.verification.runtime.sha256, actualHash, catalog.name + ":" + record.id + " runtime hash mismatch");
       }
 
-      assert.equal(record.verification.canonicalSource, null, catalog.name + ":" + record.id + " has no exact canonical source");
-      assert.notEqual(record.verification.status, "verified", catalog.name + ":" + record.id + " is verified without an exact canonical DOCX");
+      if (record.verification.status === "verified") {
+        assert.equal(record.verification.canonicalSource?.kind, "generated-canonical", catalog.name + ":" + record.id + " must use generated canonical evidence");
+        assert.equal(record.verification.runtime.derivedFromCanonicalSha256, record.verification.canonicalSource?.sha256);
+        assert.equal(record.verification.runtime.comparison, "byte-exact");
+      }
     }
   }
 
-  assert.equal(missingWebRuntimePaths, 14, "web catalog must report its 14 missing IEMM runtime files");
+  assert.equal(missingWebRuntimePaths, 0, "all web catalog runtime paths must resolve to runtime assets");
   assert.deepEqual(
     [
       TEMPLATE_CATALOG.filter((item) => item.verification?.status === "verified").length,
       TEMPLATE_CATALOG.filter((item) => item.verification?.status === "unverified").length,
       TEMPLATE_CATALOG.filter((item) => item.verification?.status === "quarantined").length,
     ],
-    [0, 19, 3],
+    [19, 0, 3],
   );
   assert.deepEqual(
     [
@@ -93,8 +96,40 @@ test("both catalogs expose accurate provenance and runtime evidence without meta
       ADMINISTRATIVE_TEMPLATES.filter((item) => item.verification.status === "unverified").length,
       ADMINISTRATIVE_TEMPLATES.filter((item) => item.verification.status === "quarantined").length,
     ],
-    [0, 20, 2],
+    [20, 0, 2],
   );
+});
+
+test("all catalogued generated templates use their real runtime paths and exact canonical bytes", () => {
+  const provenance = JSON.parse(readFileSync(path.join(repoRoot, "canonical_templates", "generated", "provenance.json"), "utf8"));
+  assert.equal(provenance.templates.length, 23);
+
+  const officeById = new Map(TEMPLATE_CATALOG.map((record) => [record.id, record]));
+  const webById = new Map(ADMINISTRATIVE_TEMPLATES.map((record) => [record.id, record]));
+  for (const generated of provenance.templates) {
+    const canonicalPath = fromRepo(generated.canonicalPath);
+    const canonicalBytes = readFileSync(canonicalPath);
+    assert.equal(sha256(canonicalBytes), generated.canonicalSha256, generated.key + " canonical SHA-256 mismatch");
+
+    const runtimePath = fromRepo(generated.runtimePath);
+    const runtimeBytes = readFileSync(runtimePath);
+    assert.equal(sha256(runtimeBytes), generated.canonicalSha256, generated.key + " runtime DOCX must be byte-exact to canonical");
+    assert.equal(sha256(runtimeBytes), generated.runtimeSha256, generated.key + " runtime SHA-256 mismatch");
+
+    for (const catalogId of generated.catalogIds) {
+      const isWeb = catalogId.startsWith("web:");
+      const id = isWeb ? catalogId.slice("web:".length) : catalogId;
+      const record = (isWeb ? webById : officeById).get(id);
+      assert.ok(record, generated.key + " has no supported catalog record for " + catalogId);
+      const mappedPath = isWeb
+        ? "/templates/" + record.fileName
+        : record.source.path;
+      assert.equal(mappedPath, generated.runtimePath, catalogId + " runtime path must match generated provenance");
+      assert.equal(record.verification.status, "verified", catalogId + " must be verified from generated provenance");
+      assert.equal(record.verification.canonicalSource?.kind, "generated-canonical");
+      assert.equal(record.verification.canonicalSource?.sha256, generated.canonicalSha256);
+    }
+  }
 });
 
 test("audit rows reproduce catalog identity, type, paths, references, status, reason, and actions", () => {
@@ -158,8 +193,12 @@ test("audit rows reproduce catalog identity, type, paths, references, status, re
     assert.ok(row[12].length > 0, "audit has no next action for " + record.catalog + ":" + record.id);
   }
 
-  assert.ok(audit.includes("| Combined audit rows | 44 | 0 | 39 | 5 | 14 |"));
-  assert.ok(audit.includes("No canonical DOCX files are present in canonical_templates/ or templates/canonical/."));
+  assert.ok(audit.includes("| Office | 22 | 19 | 0 | 3 |"));
+  assert.ok(audit.includes("| Web app | 22 | 20 | 0 | 2 |"));
+  assert.ok(audit.includes("generator version **1.0.1**, rule-spec version **1.0.2**"));
+  assert.ok(audit.includes("visual passed (LibreOffice 26.2.5.2)"));
+  assert.ok(!audit.includes("[object Object]"), "source references must be rendered from their labels, not object coercion");
+  assert.ok(!audit.includes("No canonical DOCX files are present"));
 });
 
 test("runtime asset inventory matches the filesystem and current dist copies", () => {

@@ -8,6 +8,7 @@ import type {
   TemplateCategory,
   TemplateOrganization,
 } from './types';
+import { createBundledTemplateVerification, hasCompleteVerifiedProvenance } from '../../../src/templates/provenance.ts';
 
 export function normalizeVietnamese(str: string): string {
   if (!str) return '';
@@ -18,35 +19,6 @@ export function normalizeVietnamese(str: string): string {
     .replace(/Đ/g, 'D')
     .toLowerCase()
     .trim();
-}
-
-const RUNTIME_SHA256_BY_FILE_NAME: Record<string, string> = {
-  'tvci-cong-van-template.docx': '29bcd69b4cadeabcdeb7495507a1c382ff6a96086ed43114d1d034704e705fa1',
-  'tvci-thong-bao-template.docx': 'b53c35525ee2dd66b416143426adc556a2f61577ae3d0fb0ae17b0322a996c45',
-  'tkv-quyet-dinh-template.docx': '6943a9b69b13a4b813e76d6d6a601dfc450e8732c1644c461880348d067ef73d',
-  'dang-sample.docx': '1abd2abe6a8912f07af4f4788be039ee107efd2e13758eb022e0726a9ea78f5e',
-  'iemm-to-trinh-noi-bo-template.docx': 'd403ca491efdcc4aa0bba39c7cda457d6e62dc72c8276d426675817a01625338',
-  'iemm-don-xin-nghi-phep-template.docx': 'ecec4bdbd864cf0756d7ab7ec072f8e354c7878f041219be82cc80149fccfe1d',
-  'iemm-thu-moi-template.docx': '8c565c85deac2c38cd06878ab2cefc6256eebc00ab35d4b510495fadd73de933',
-  'tvci-sample.docx': 'aac92663d74536c7534d2f7970b69bfc5275d4b823244963256c70c3da7f9a5a',
-};
-
-const QUARANTINED_SAMPLE_IDS = new Set(['dang-sample', 'tvci-sample']);
-
-function verificationFor(template: Omit<AdministrativeTemplate, 'verification'>): AdministrativeTemplate['verification'] {
-  const status = QUARANTINED_SAMPLE_IDS.has(template.id) ? 'quarantined' : 'unverified';
-  const runtimePath = `/templates/${template.fileName}`;
-  const runtimeSha256 = RUNTIME_SHA256_BY_FILE_NAME[template.fileName] ?? null;
-  return {
-    status,
-    reason: status === 'quarantined'
-      ? 'Generic/sample DOCX retained for audit only; no official canonical DOCX is present.'
-      : runtimeSha256
-        ? 'No exact official canonical DOCX is present. Generated catalog metadata and reference titles do not prove the approved form.'
-        : `Declared runtime DOCX path ${runtimePath} is not present; no canonical source is available.`,
-    canonicalSource: null,
-    runtime: { path: runtimePath, sha256: runtimeSha256 },
-  };
 }
 
 const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
@@ -75,12 +47,10 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
       recipientsTitle: 'Nơi nhận:',
       defaultRecipients: [
         '- Như trên;',
-        '- Tổng Giám đốc Tập đoàn (để b/c);',
-        '- Viện trưởng (để b/c);',
-        '- Lưu: VT, TTTN.',
+        '- Lưu: TTTN, VP.',
       ],
-      signerPosition: 'GIÁM ĐỐC TRUNG TÂM',
-      signerName: 'Nguyễn Văn An',
+      signerPosition: 'TUQ. VIỆN TRƯỞNG\nGIÁM ĐỐC TRUNG TÂM TN-KĐCN',
+      signerName: 'Phạm Hồng Thái',
     },
     initialBodyParagraphs: [
       'Kính gửi: Các đơn vị thành viên Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam.',
@@ -218,7 +188,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'quyet_dinh',
     vietnameseCategory: 'Quyết định',
     organization: 'IEMM',
-    fileName: '01-quyet-dinh-ca-biet.docx',
+    fileName: 'iemm/01-quyet-dinh-ca-biet.docx',
     description: 'Quyết định cá biệt Viện IEMM áp dụng cho công tác nhân sự, bổ nhiệm, khen thưởng cán bộ kỹ thuật.',
     schemaId: 'quyet_dinh',
     defaultProfile: 'IEMM',
@@ -254,7 +224,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'quyet_dinh',
     vietnameseCategory: 'Quyết định',
     organization: 'IEMM',
-    fileName: '02-quyet-dinh-quy-dinh.docx',
+    fileName: 'iemm/02-quyet-dinh-ban-hanh-van-ban.docx',
     description: 'Quyết định ban hành văn bản, quy chế, quy định kỹ thuật và an toàn nội bộ Viện IEMM.',
     schemaId: 'quyet_dinh',
     defaultProfile: 'IEMM',
@@ -290,7 +260,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'cong_van',
     vietnameseCategory: 'Công văn',
     organization: 'IEMM',
-    fileName: '03-cong-van.docx',
+    fileName: 'iemm/05-cong-van-hanh-chinh.docx',
     description: 'Mẫu công văn hành chính chính thức của Viện IEMM trao đổi với các Bộ ngành và Tập đoàn.',
     schemaId: 'cong_van',
     defaultProfile: 'IEMM',
@@ -325,7 +295,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'to_trinh',
     vietnameseCategory: 'Tờ trình',
     organization: 'IEMM',
-    fileName: '04-to-trinh.docx',
+    fileName: 'iemm/07-to-trinh-cua-vien.docx',
     description: 'Tờ trình của Viện IEMM trình cấp trên phê duyệt đề tài khoa học hoặc kinh phí mua sắm thiết bị kiểm định.',
     schemaId: 'to_trinh',
     defaultProfile: 'IEMM',
@@ -360,7 +330,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'thong_bao',
     vietnameseCategory: 'Thông báo',
     organization: 'IEMM',
-    fileName: '05-thong-bao.docx',
+    fileName: 'iemm/06-thong-bao-noi-bo-vien.docx',
     description: 'Thông báo kết luận cuộc họp giao ban Lãnh đạo Viện với các đơn vị trực thuộc.',
     schemaId: 'thong_bao',
     defaultProfile: 'IEMM',
@@ -395,7 +365,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Biên bản',
     organization: 'IEMM',
-    fileName: '06-bien-ban.docx',
+    fileName: 'iemm/09-bien-ban.docx',
     description: 'Mẫu biên bản cuộc họp giao ban, hội đồng nghiệm thu kỹ thuật nội bộ Viện.',
     schemaId: 'bien_ban',
     defaultProfile: 'IEMM',
@@ -431,7 +401,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Báo cáo',
     organization: 'IEMM',
-    fileName: '07-bao-cao.docx',
+    fileName: 'iemm/15-bao-cao.docx',
     description: 'Mẫu báo cáo công tác định kỳ (tháng, quý, năm) và báo cáo chuyên đề kỹ thuật an toàn.',
     schemaId: 'bao_cao',
     defaultProfile: 'IEMM',
@@ -466,7 +436,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Kế hoạch',
     organization: 'IEMM',
-    fileName: '08-ke-hoach.docx',
+    fileName: 'iemm/16-ke-hoach.docx',
     description: 'Mẫu kế hoạch triển khai công tác nghiên cứu khoa học, thử nghiệm và an toàn lao động.',
     schemaId: 'bao_cao',
     defaultProfile: 'IEMM',
@@ -500,7 +470,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Chương trình',
     organization: 'IEMM',
-    fileName: '09-chuong-trinh.docx',
+    fileName: 'iemm/18-chuong-trinh-cong-tac.docx',
     description: 'Chương trình phối hợp công tác khoa học kỹ thuật giữa Viện IEMM và các đơn vị bạn.',
     schemaId: 'bao_cao',
     defaultProfile: 'IEMM',
@@ -534,7 +504,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Giấy mời',
     organization: 'IEMM',
-    fileName: '10-giay-moi.docx',
+    fileName: 'iemm/12-thu-moi-hop.docx',
     description: 'Mẫu giấy mời dự họp nghiệm thu, hội thảo khoa học và đánh giá chuyên đề kỹ thuật.',
     schemaId: 'thu_moi',
     defaultProfile: 'IEMM',
@@ -569,7 +539,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Giấy giới thiệu',
     organization: 'IEMM',
-    fileName: '11-giay-gioi-thieu.docx',
+    fileName: 'iemm/19-giay-gioi-thieu.docx',
     description: 'Giấy giới thiệu cán bộ kỹ thuật và chuyên viên đến công tác, thử nghiệm tại hiện trường mỏ.',
     schemaId: 'cong_van',
     defaultProfile: 'IEMM',
@@ -604,7 +574,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Nghỉ phép',
     organization: 'IEMM',
-    fileName: '12-giay-nghi-phep.docx',
+    fileName: 'iemm/17-don-xin-nghi-phep.docx',
     description: 'Mẫu giấy xác nhận giải quyết nghỉ phép thường niên hoặc việc riêng cho cán bộ công nhân viên.',
     schemaId: 'don_nghi_phep',
     defaultProfile: 'IEMM',
@@ -639,7 +609,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Cam kết',
     organization: 'IEMM',
-    fileName: '13-ban-cam-ket.docx',
+    fileName: 'iemm/20-ban-cam-ket.docx',
     description: 'Bản cam kết an toàn lao động, bảo mật bí mật công nghệ và bảo vệ dữ liệu khách hàng.',
     schemaId: 'cong_van',
     defaultProfile: 'IEMM',
@@ -673,7 +643,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'cong_van',
     vietnameseCategory: 'Công văn',
     organization: 'IEMM',
-    fileName: '14-cong-van-dinh-chinh.docx',
+    fileName: 'iemm/14-cong-van-dinh-chinh.docx',
     description: 'Mẫu công văn đính chính sai sót kỹ thuật hoặc số liệu trong văn bản đã ban hành.',
     schemaId: 'cong_van',
     defaultProfile: 'IEMM',
@@ -708,7 +678,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'to_trinh',
     vietnameseCategory: 'Tờ trình',
     organization: 'IEMM',
-    fileName: 'iemm-to-trinh-noi-bo-template.docx',
+    fileName: 'iemm/08-to-trinh-cua-don-vi-gui-vien.docx',
     description: 'Tờ trình từ Trung tâm TVCI hoặc phòng ban trực thuộc trình Viện trưởng giải quyết công việc nội bộ.',
     schemaId: 'to_trinh',
     defaultProfile: 'IEMM',
@@ -742,7 +712,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Nghỉ phép',
     organization: 'IEMM',
-    fileName: 'iemm-don-xin-nghi-phep-template.docx',
+    fileName: 'iemm/17-don-xin-nghi-phep.docx',
     description: 'Mẫu đơn xin nghỉ phép năm, nghỉ chế độ hoặc việc riêng của cán bộ nhân viên.',
     schemaId: 'don_nghi_phep',
     defaultProfile: 'ND30_TVCI',
@@ -779,7 +749,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     category: 'bieu_mau_noi_bo',
     vietnameseCategory: 'Thư mời',
     organization: 'IEMM',
-    fileName: 'iemm-thu-moi-template.docx',
+    fileName: 'iemm/12-thu-moi-hop.docx',
     description: 'Thư mời đối tác tham gia hội thảo khoa học công nghệ và hội nghị khách hàng thường niên.',
     schemaId: 'thu_moi',
     defaultProfile: 'IEMM',
@@ -852,46 +822,16 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
 
 export const ADMINISTRATIVE_TEMPLATES: AdministrativeTemplate[] = CATALOG_RECORDS.map((template) => ({
   ...template,
-  verification: verificationFor(template),
+  verification: createBundledTemplateVerification(template.id, `/templates/${template.fileName}`),
 }));
 
 /** Compatibility alias for E2E test suites */
 export const CATALOG = ADMINISTRATIVE_TEMPLATES;
 
 export function isOfficialTemplateVerified(template: AdministrativeTemplate): boolean {
-  const verification = template.verification;
-  const canonical = verification.canonicalSource;
-  const runtime = verification.runtime;
-  const canonicalPath = canonical?.path.replace(/\\/g, "/") ?? "";
-  if (template.status !== 'active' || verification.status !== 'verified' || !canonical) return false;
-  if (
-    !canonicalPath
-    || canonicalPath.split("/").includes("..")
-    || !/^\/?(?:canonical_templates\/|templates\/canonical\/).+\.docx$/i.test(canonicalPath)
-    || !/^[a-f0-9]{64}$/.test(canonical.sha256)
-    || runtime.path !== `/templates/${template.fileName}`
-    || !/^[a-f0-9]{64}$/.test(runtime.sha256 ?? '')
-    || runtime.derivedFromCanonicalSha256 !== canonical.sha256
-    || (runtime.comparison !== 'byte-exact' && runtime.comparison !== 'content-controls-only')
-    || (runtime.comparison === 'byte-exact' && runtime.sha256 !== canonical.sha256)
-  ) return false;
-
-  if (canonical.kind === 'official-canonical-docx') return true;
-  return Boolean(
-    canonical.ruleSpecVersion
-      && canonical.generatorVersion
-      && /^[a-f0-9]{64}$/.test(canonical.generatorSha256)
-      && canonical.normativeSources.length > 0
-      && canonical.normativeSources.every((source) => source.label && source.id)
-      && canonical.referenceSources.length > 0
-      && canonical.structuralQa.status === 'passed'
-      && canonical.structuralQa.reportPath
-      && /^[a-f0-9]{64}$/.test(canonical.structuralQa.sha256)
-      && canonical.visualQa.status === 'passed'
-      && canonical.visualQa.renderer
-      && canonical.visualQa.reportPath
-      && /^[a-f0-9]{64}$/.test(canonical.visualQa.sha256)
-  );
+  return template.status === 'active'
+    && template.verification.runtime.path === `/templates/${template.fileName}`
+    && hasCompleteVerifiedProvenance(template.verification);
 }
 
 export function requireVerifiedTemplate(templateOrId: AdministrativeTemplate | string): AdministrativeTemplate {

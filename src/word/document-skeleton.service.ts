@@ -104,14 +104,30 @@ export function buildHeaderTableOoxml(settings: DocumentSettings): string {
  * Builds standard signature block OOXML (Right aligned for Signer, Left for Recipients)
  */
 export function buildFooterBlockOoxml(settings: DocumentSettings): string {
-  const signerRole = (settings.signer.title || "GIÁM ĐỐC").toUpperCase();
+  const signerRoleLines = (settings.signer.title || "GIÁM ĐỐC")
+    .toUpperCase()
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const signerRoleXml = signerRoleLines
+    .map(
+      (line) => `<w:p>
+        <w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
+        <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t>${line}</w:t></w:r>
+      </w:p>`
+    )
+    .join("");
+
   const signerName = settings.signer.fullName || "Họ và tên";
   const recipients = settings.recipients && settings.recipients.length > 0
     ? settings.recipients
     : ["Như trên;", "Lưu: VT, Trung tâm."];
 
   const recipientLines = recipients
-    .map(r => `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr><w:t>- ${r}</w:t></w:r></w:p>`)
+    .map((r) => {
+      const text = r.trim().startsWith("-") ? r.trim() : `- ${r.trim()}`;
+      return `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr><w:t>${text}</w:t></w:r></w:p>`;
+    })
     .join("");
 
   return `<w:tbl xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -142,10 +158,7 @@ export function buildFooterBlockOoxml(settings: DocumentSettings): string {
     </w:tc>
     <w:tc>
       <w:tcPr><w:tcW w:w="4500" w:type="dxa"/></w:tcPr>
-      <w:p>
-        <w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>
-        <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:b/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t>${signerRole}</w:t></w:r>
-      </w:p>
+      ${signerRoleXml}
       <w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="900" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr><w:r><w:t></w:t></w:r></w:p>
       <w:p>
         <w:pPr><w:jc w:val="center"/><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr>

@@ -27,12 +27,11 @@ for (const [source, organization] of paths) {
       assert.match(cleanTexts, /TRUNG TÂM THỬ NGHIỆM - KIỂM ĐỊNH CÔNG NGHIỆP/);
     }
     if (organization !== "DANG" && !source.includes("sample") && !source.includes("don-xin-nghi-phep")) {
-      const anchoredShapes = [...xml.matchAll(/<wp:anchor\b[\s\S]*?<\/wp:anchor>/g)].map(([anchor]) => anchor);
-      assert.ok(anchoredShapes.some((anchor) =>
-        (/<a:prstGeom\s+prst="line"/.test(anchor) && /<a:ln\b[^>]*w="(?:6350|9525)"/.test(anchor)) ||
-        /<(?:[A-Za-z_][\w.-]*:)?line\b[^>]*strokeweight="0\.(?:5|75)pt"/.test(anchor)),
-      `${source} needs a front-of-text line shape`);
-      assert.doesNotMatch(xml, /<w:pBdr\b/, `${source} has a paragraph border`);
+      const paragraphRules = [...xml.matchAll(/<w:pBdr>([\s\S]*?)<\/w:pBdr>/g)].map(([, rule]) => rule);
+      const thinRules = paragraphRules.filter((rule) =>
+        /<w:bottom\b[^>]*w:val="single"[^>]*w:sz="4"[^>]*w:space="2"[^>]*w:color="000000"/.test(rule));
+      assert.ok(thinRules.length >= 2, `${source} needs the two versioned thin header rules`);
+      assert.doesNotMatch(xml, /<wp:anchor\b/, `${source} must not use floating header rules`);
     }
     assert.doesNotMatch(cleanTexts, /\(Ký và ghi rõ họ tên\)/);
   });

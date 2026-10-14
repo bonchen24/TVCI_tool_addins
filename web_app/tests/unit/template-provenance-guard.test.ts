@@ -10,26 +10,36 @@ import {
 import { renderTemplateToTiptapDoc } from '@/templates/engine';
 
 describe('web template provenance guard', () => {
-  it('keeps unverified and quarantined catalog records out of every official lookup', () => {
-    expect(searchTemplates('')).toEqual([]);
-    expect(getTemplateById('tvci-cv')).toBeUndefined();
-    expect(getTemplatesByCategory('all')).toEqual([]);
-    expect(getTemplatesByOrganization('all')).toEqual([]);
-    expect(ADMINISTRATIVE_TEMPLATES.filter((item) => item.verification.status === 'verified')).toEqual([]);
+  it('exposes verified generated production records to lookup and the document engine', () => {
+    const verified = ADMINISTRATIVE_TEMPLATES.filter((item) => item.verification.status === 'verified');
+    expect(verified).toHaveLength(20);
+    expect(getTemplateById('tvci-cv')).toBeDefined();
+    expect(searchTemplates('công văn')).toContain(getTemplateById('tvci-cv'));
+    expect(() => renderTemplateToTiptapDoc('tvci-cv', {})).not.toThrow();
+    expect(ADMINISTRATIVE_TEMPLATES.filter((item) => item.id.includes('sample') || item.id === 'dang-sample')
+      .every((item) => item.verification.status === 'quarantined')).toBe(true);
   });
 
-  it('rejects generic schema synthesis before rendering or applying any document', () => {
-    expect(() => renderTemplateToTiptapDoc('cong_van', {})).toThrow(/canonical|xác minh|verified/i);
+  it('keeps unverified and quarantined catalog records out of every official lookup', () => {
+    expect(searchTemplates('')).toHaveLength(20);
+    expect(getTemplateById('dang-sample')).toBeUndefined();
+    expect(getTemplatesByCategory('all')).toHaveLength(20);
+    expect(getTemplatesByOrganization('all')).toHaveLength(20);
+    expect(ADMINISTRATIVE_TEMPLATES.filter((item) => item.verification.status === 'verified')).toHaveLength(20);
+  });
+
+  it('rejects unknown identifiers rather than synthesizing an unregistered document', () => {
+    expect(() => renderTemplateToTiptapDoc('unlisted-schema', {})).toThrow();
   });
 
   it('rejects a directly supplied unverified template object', () => {
-    const unverified = ADMINISTRATIVE_TEMPLATES.find((item) => item.id === 'tvci-cv');
+    const unverified = ADMINISTRATIVE_TEMPLATES.find((item) => item.id === 'tvci-sample');
     expect(unverified).toBeDefined();
     expect(() => renderTemplateToTiptapDoc(unverified!, {})).toThrow(/canonical|xác minh|verified/i);
   });
 
   it('does not trust forged verified evidence attached to an unverified catalog row', () => {
-    const catalogRecord = ADMINISTRATIVE_TEMPLATES.find((item) => item.id === 'tvci-cv')!;
+    const catalogRecord = ADMINISTRATIVE_TEMPLATES.find((item) => item.id === 'tvci-sample')!;
     const forged = {
       ...catalogRecord,
       verification: {
@@ -94,8 +104,13 @@ describe('web template provenance guard', () => {
           generatorSha256: sha256,
           normativeSources: [{ label: 'Nghị định 30/2020/NĐ-CP', id: '30-2020' }],
           referenceSources: ['IEMM QĐ 731-2023, Appendix VII'],
+          sourceClassification: 'rule-derived',
+          sourceNotes: ['Fixture represents a versioned rule-generated template.'],
           structuralQa: { status: 'passed' as const, reportPath: 'canonical_templates/generated/qa.json', sha256 },
+          semanticQa: { status: 'passed' as const, reportPath: 'canonical_templates/generated/qa.json', sha256 },
+          deterministicQa: { status: 'passed' as const, reportPath: 'canonical_templates/generated/determinism.json', sha256 },
           visualQa: { status: 'passed' as const, renderer: 'LibreOffice', reportPath: 'canonical_templates/generated/render.json', sha256 },
+          runtimeParityQa: { status: 'passed' as const, comparison: 'byte-exact' as const, reportPath: 'canonical_templates/generated/parity.json', sha256 },
         },
         runtime: {
           path: '/templates/tvci-cong-van-template.docx',

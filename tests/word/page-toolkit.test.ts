@@ -85,13 +85,37 @@ describe('Page Toolkit', () => {
             load: jest.fn(),
             isNullObject: false
         };
+        const tablesMock = {
+            load: jest.fn(),
+            items: [tableMock]
+        };
         activeContext.document.getSelection.mockReturnValue({
-            tables: {
-                getFirstOrNullObject: jest.fn().mockReturnValue(tableMock)
+            tables: tablesMock
+        });
+
+        const result = await autoFitTableToWindow();
+
+        expect(tablesMock.load).toHaveBeenCalledWith('items');
+        expect(result).toBe(true);
+        expect(tableMock.autoFitWindow).toHaveBeenCalledTimes(1);
+    });
+
+    it('should return false when selection has no table', async () => {
+        const tablesMock = {
+            load: jest.fn(),
+            items: []
+        };
+        activeContext.document.getSelection.mockReturnValue({
+            tables: tablesMock,
+            parentTableOrNullObject: {
+                load: jest.fn(),
+                isNullObject: true
             }
         });
 
-        await autoFitTableToWindow();
-        expect(tableMock.autoFitWindow).toHaveBeenCalled();
+        const result = await autoFitTableToWindow();
+
+        expect(tablesMock.load).toHaveBeenCalledWith('items');
+        expect(result).toBe(false);
     });
 });

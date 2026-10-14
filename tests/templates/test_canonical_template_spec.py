@@ -14,7 +14,7 @@ class CanonicalTemplateSpecTests(unittest.TestCase):
 
     def test_spec_has_versioned_common_page_and_typography_tokens(self):
         style = self.spec.get("commonStyle", {})
-        self.assertEqual(self.spec.get("ruleSpecVersion"), "1.0.0")
+        self.assertEqual(self.spec.get("ruleSpecVersion"), "1.0.2")
         self.assertEqual(style.get("page"), {
             "paper": "A4",
             "orientation": "portrait",
@@ -27,6 +27,8 @@ class CanonicalTemplateSpecTests(unittest.TestCase):
         self.assertEqual(style.get("recipientLine", {}).get("fontPt"), 13)
         self.assertEqual(style.get("recipientLine", {}).get("firstLineIndentMm"), 0)
         self.assertEqual(style.get("headerFooter"), {"headerDistanceMm": 8, "footerDistanceMm": 10})
+        self.assertEqual(style.get("organizationFooter"), {"fontPt": 9, "alignment": "center", "italic": True})
+        self.assertEqual(self.spec["organizations"]["IEMM"].get("footerText"), "Mẫu văn bản Viện Cơ khí Năng lượng và Mỏ - Vinacomin")
         self.assertEqual(style.get("horizontalRule"), {"style": "single", "color": "000000", "sizeEighthPt": 4, "spacePt": 2})
         self.assertEqual(style.get("tableCellMarginsMm"), {"top": 0, "start": 0, "bottom": 0, "end": 0})
 
@@ -91,6 +93,19 @@ class CanonicalTemplateSpecTests(unittest.TestCase):
         leave_schema = self.spec["documentTypes"][templates["iemm-don-xin-nghi-phep"]["typeSchema"]]
         self.assertEqual(leave_schema.get("headerMode"), "internal")
         self.assertIn("CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", leave_schema["forbiddenLabels"])
+    def test_symbol_patterns_preserve_vietnamese_labels_and_decision_abbreviation(self):
+        templates = {template["key"]: template for template in self.spec.get("templates", [])}
+        number_label = "S\u1ed1:"
+        for template in templates.values():
+            pattern = template.get("symbolPattern")
+            if pattern:
+                self.assertNotIn("?", pattern, template["key"])
+                if template["key"] == "iemm-van-ban-kem-quyet-dinh":
+                    self.assertTrue(pattern.startswith("V\u0103n b\u1ea3n k\u00e8m theo Quy\u1ebft \u0111\u1ecbnh s\u1ed1 "))
+                else:
+                    self.assertTrue(pattern.startswith(number_label), template["key"])
+        for key in ("iemm-quyet-dinh-ca-biet", "iemm-quyet-dinh-ban-hanh", "iemm-van-ban-kem-quyet-dinh"):
+            self.assertIn("/Q\u0110-VCNM", templates[key]["symbolPattern"], key)
 
 
 if __name__ == "__main__":

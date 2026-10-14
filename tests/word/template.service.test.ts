@@ -69,7 +69,13 @@ afterEach(() => {
   else Object.defineProperty(globalThis, "document", { configurable: true, writable: true, value: previousDocument });
 });
 
-test("does not insert a built-in DOCX without canonical verification", async () => {
-  await expect(insertTemplate(template)).rejects.toThrow(/canonical|x??c minh|verified/i);
-  expect(globalThis.fetch).not.toHaveBeenCalled();
+test("inserts a generated canonical production template through the verified runtime path", async () => {
+  await expect(insertTemplate(template)).resolves.toBeUndefined();
+
+  expect(globalThis.fetch).toHaveBeenCalledWith(
+    expect.stringContaining(template.source.kind === "bundled" ? template.source.path : ""),
+    expect.objectContaining({ cache: "no-store" }),
+  );
+  expect(activeContext.document.body.insertFileFromBase64).toHaveBeenCalledTimes(1);
+  expect(activeContext.sync).toHaveBeenCalledTimes(1);
 });

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ShieldCheck, AlertTriangle, AlertCircle } from 'lucide-react';
+import { CircleHelp, AlertTriangle, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface StatusBarProps {
@@ -25,9 +25,17 @@ export function StatusBar({
   onProfileChange,
   onOpenAudit,
 }: StatusBarProps) {
-  const isEmerald = healthScore >= 90;
-  const isAmber = healthScore >= 70 && healthScore < 90;
-  const isRose = healthScore < 70;
+  const hasValidHealthScore = Number.isFinite(healthScore) && healthScore >= 0 && healthScore <= 100;
+  const isHighEstimate = hasValidHealthScore && healthScore >= 90;
+  const isAmber = hasValidHealthScore && healthScore >= 70 && healthScore < 90;
+  const isRose = hasValidHealthScore && healthScore < 70;
+  const displayedScore = hasValidHealthScore ? `${healthScore}%` : 'Chưa rõ';
+  const auditTooltip = hasValidHealthScore
+    ? `Điểm chỉ ước tính theo các nội dung trong phạm vi kiểm tra hiện tại (${healthScore}%). Kết quả không xác nhận văn bản đạt chuẩn hoặc đã được ban hành. Bấm để mở danh sách chi tiết.`
+    : 'Điểm chưa xác định. Kết quả chỉ phản ánh các nội dung trong phạm vi kiểm tra hiện tại, không xác nhận văn bản đạt chuẩn hoặc đã được ban hành. Bấm để mở danh sách chi tiết.';
+  const scoreAccessibleName = hasValidHealthScore
+    ? `Điểm ước tính trong phạm vi kiểm tra hiện tại: ${healthScore}%. Không xác nhận văn bản đạt chuẩn hoặc đã được ban hành.${issueCount > 0 ? ` Có ${issueCount} mục cần lưu ý.` : ''}`
+    : `Điểm chưa xác định. Không xác nhận văn bản đạt chuẩn hoặc đã được ban hành.${issueCount > 0 ? ` Có ${issueCount} mục cần lưu ý.` : ''}`;
 
   return (
     <footer className="flex h-6 min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-slate-200 bg-white px-2 text-xs text-slate-500 select-none z-10 sm:px-4">
@@ -66,19 +74,21 @@ export function StatusBar({
         <button
           type="button"
           onClick={onOpenAudit}
+          aria-label={scoreAccessibleName}
+          aria-description={auditTooltip}
           className={cn(
             'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[11px] font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2',
-            isEmerald && 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100',
+            (isHighEstimate || !hasValidHealthScore) && 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100',
             isAmber && 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100',
             isRose && 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
           )}
-          title={`Điểm chuẩn: ${healthScore}%. Bấm để mở danh sách chi tiết.`}
+          title={auditTooltip}
         >
-          {isEmerald && <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />}
+          {(isHighEstimate || !hasValidHealthScore) && <CircleHelp className="w-3.5 h-3.5 text-slate-500" />}
           {isAmber && <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />}
           {isRose && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
-          <span data-testid="status-score-label" className="hidden sm:inline">Điểm chuẩn: </span>
-          <span>{healthScore}%</span>
+          {hasValidHealthScore && <span data-testid="status-score-label" className="shrink-0">Ước tính </span>}
+          <span>{displayedScore}</span>
           {issueCount > 0 && (
             <span className="ml-0.5 text-[10px] opacity-75 font-semibold">({issueCount})</span>
           )}

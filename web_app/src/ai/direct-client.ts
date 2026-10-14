@@ -30,6 +30,15 @@ function getErrorDetails(error: unknown): ErrorDetails {
   return {};
 }
 
+function isPlaceholderApiKey(apiKey: string): boolean {
+  const normalized = apiKey.trim().toLowerCase();
+  return (
+    normalized === 'mock' ||
+    normalized.startsWith('sk-mock') ||
+    normalized.startsWith('aizasymock')
+  );
+}
+
 interface OpenAiChatResponse {
   choices?: Array<{ message?: { content?: unknown } }>;
 }
@@ -75,11 +84,6 @@ export function normalizeAiError(status: number, message?: string): NormalizedAi
 export function isMockConfig(config?: Partial<AiClientConfig>): boolean {
   if (!config) return false;
   if (config.provider === 'mock') return true;
-  if (config.apiKey === 'mock') return true;
-  if (typeof config.apiKey === 'string') {
-    if (config.apiKey.startsWith('sk-mock')) return true;
-    if (config.apiKey.startsWith('AIzaSyMock')) return true;
-  }
   if (typeof process !== 'undefined' && process.env?.MOCK_AI === 'true') {
     return true;
   }
@@ -233,8 +237,8 @@ export class DirectAiClient {
     const model = this.config.model || DEFAULT_OPENAI_MODEL;
     const apiKey = (this.config.apiKey || '').trim();
 
-    if (!apiKey) {
-      const err = normalizeAiError(401, 'Chưa cấu hình OpenAI API key.');
+    if (!apiKey || isPlaceholderApiKey(apiKey)) {
+      const err = normalizeAiError(401, 'OpenAI API key chưa được cấu hình hoặc đang là placeholder.');
       throw new AiServiceError(err.code, err.status, err.message);
     }
 
@@ -275,8 +279,8 @@ export class DirectAiClient {
     const model = rawModel.replace(/^models\//, '');
     const apiKey = (this.config.apiKey || '').trim();
 
-    if (!apiKey) {
-      const err = normalizeAiError(401, 'Chưa cấu hình Google Gemini API key.');
+    if (!apiKey || isPlaceholderApiKey(apiKey)) {
+      const err = normalizeAiError(401, 'Google Gemini API key chưa được cấu hình hoặc đang là placeholder.');
       throw new AiServiceError(err.code, err.status, err.message);
     }
 

@@ -51,7 +51,7 @@ export function LoginForm() {
             value={username}
             onChange={(event) => setUsername(event.target.value)}
             placeholder="Nhập tên tài khoản"
-            className="h-12 w-full rounded-xl border border-slate-700/70 bg-slate-800/60 pl-10 pr-3.5 text-sm text-white outline-none transition placeholder:text-slate-500 hover:border-slate-600 focus:border-indigo-400 focus:bg-slate-800/90 focus:ring-4 focus:ring-indigo-500/20"
+            className="h-12 w-full rounded-xl border border-slate-700/70 bg-slate-800/60 pl-10 pr-3.5 text-sm text-white outline-none transition placeholder:text-slate-400 hover:border-slate-600 focus:border-indigo-400 focus:bg-slate-800/90 focus:ring-4 focus:ring-indigo-500/20"
           />
         </div>
       </div>
@@ -73,7 +73,7 @@ export function LoginForm() {
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             placeholder="Nhập mật khẩu"
-            className="h-12 w-full rounded-xl border border-slate-700/70 bg-slate-800/60 pl-10 pr-12 text-sm text-white outline-none transition placeholder:text-slate-500 hover:border-slate-600 focus:border-indigo-400 focus:bg-slate-800/90 focus:ring-4 focus:ring-indigo-500/20"
+            className="h-12 w-full rounded-xl border border-slate-700/70 bg-slate-800/60 pl-10 pr-12 text-sm text-white outline-none transition placeholder:text-slate-400 hover:border-slate-600 focus:border-indigo-400 focus:bg-slate-800/90 focus:ring-4 focus:ring-indigo-500/20"
           />
           <button
             type="button"
