@@ -66,6 +66,28 @@ describe('Unit: Template Catalog (22 templates)', () => {
     }
   });
 
+  it('exposes only neutral authoring placeholders for content, recipients, and signer fields', () => {
+    for (const template of ADMINISTRATIVE_TEMPLATES) {
+      expect(template.footerSetup.defaultRecipients).toEqual([
+        '- [Cơ quan, tổ chức hoặc cá nhân nhận văn bản];',
+        '- Lưu: [Đơn vị lưu trữ].',
+      ]);
+      expect(template.footerSetup.signerPosition).toBe('[Chức danh, chức vụ theo thẩm quyền ký]');
+      expect(template.footerSetup.signerName).toBe('[Họ và tên người có thẩm quyền ký]');
+      expect(template.initialBodyParagraphs).toEqual(['[Nhập nội dung văn bản]']);
+    }
+  });
+
+  it('does not prefill issued document numbers in catalog headers', () => {
+    for (const template of ADMINISTRATIVE_TEMPLATES) {
+      expect(template.headerSetup.documentSymbolPrefix).not.toMatch(/Số:\s*\d/);
+    }
+  });
+
+  it('maps the IEMM Kế hoạch catalog entry to the Kế hoạch form schema', () => {
+    expect(getTemplateById('iemm-08')?.schemaId).toBe('ke_hoach');
+  });
+
   it('returns only generated verified candidates by ID', () => {
     for (const template of ADMINISTRATIVE_TEMPLATES) {
       const actual = getTemplateById(template.id);

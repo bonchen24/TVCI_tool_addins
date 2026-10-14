@@ -191,6 +191,102 @@ describe('DOCX Exporter Engine', () => {
       expect(buffer[3]).toBe(0x04);
     });
 
+    it('exports legacy rule nodes as centered solid borders sized to their text lines', async () => {
+      const reference = 'xxxxxxxxxx';
+      const doc: JSONContent = {
+        type: 'doc',
+        content: [
+          { type: 'paragraph', attrs: { textAlign: 'center', fontSize: 13 }, content: [{ type: 'text', text: reference }] },
+          { type: 'adminRule', attrs: { kind: 'AGENCY', widthPercent: 40 } },
+          { type: 'paragraph', attrs: { textAlign: 'center', fontSize: 13 }, content: [{ type: 'text', text: reference }] },
+          { type: 'adminRule', attrs: { kind: 'MOTTO', widthPercent: 95 } },
+          { type: 'paragraph', attrs: { textAlign: 'center', fontSize: 13 }, content: [{ type: 'text', text: reference }] },
+          { type: 'adminRule', attrs: { kind: 'ABSTRACT', widthPercent: 35 } },
+        ],
+      };
+
+      const buffer = (await exportDocx(doc, { outputType: 'buffer' })) as Buffer;
+      const zip = await JSZip.loadAsync(buffer);
+      const xml = await zip.file('word/document.xml')!.async('string');
+      const ruleParagraphs = [...xml.matchAll(/<w:p(?:\s[^>]*)?>([\s\S]*?<w:pBdr>[\s\S]*?<\/w:pBdr>[\s\S]*?)<\/w:p>/g)]
+        .map((match) => match[0]);
+
+      expect(ruleParagraphs).toHaveLength(3);
+      const widthsTwips = ruleParagraphs.map((paragraph) => {
+        expect(paragraph).toMatch(/<w:jc[^>]*w:val="center"/);
+        expect(paragraph).toMatch(/<w:bottom[^>]*w:val="single"/);
+        const left = Number(paragraph.match(/<w:ind[^>]*w:left="(\d+)"/)?.[1]);
+        const right = Number(paragraph.match(/<w:ind[^>]*w:right="(\d+)"/)?.[1]);
+        expect(left).toBe(right);
+        return A4_PAGE_GEOMETRY.usableWidth - left - right;
+      });
+      const estimatedLineWidthTwips = reference.length * 13 * 0.52 * 20;
+
+      expect(widthsTwips[0] / estimatedLineWidthTwips).toBeGreaterThanOrEqual(1 / 3);
+      expect(widthsTwips[0] / estimatedLineWidthTwips).toBeLessThanOrEqual(1 / 2);
+      expect(widthsTwips[1] / estimatedLineWidthTwips).toBeCloseTo(1, 1);
+      expect(widthsTwips[2] / estimatedLineWidthTwips).toBeGreaterThanOrEqual(1 / 3);
+      expect(widthsTwips[2] / estimatedLineWidthTwips).toBeLessThanOrEqual(1 / 2);
+    });
+
+    it('sizes table-cell rules inside the cell margins in DOCX XML', async () => {
+      const targetWidthPt = 72;
+      const doc: JSONContent = {
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            attrs: { tableType: 'admin-header', isBorderless: true, columnRatio: '40-60' },
+            content: [
+              {
+                type: 'tableRow',
+                content: [
+                  {
+                    type: 'tableCell',
+                    attrs: { colwidth: [250], cellType: 'header-left' },
+                    content: [
+                      { type: 'adminRule', attrs: { kind: 'AGENCY', widthPt: targetWidthPt } },
+                      { type: 'adminRule', attrs: { kind: 'MOTTO', widthPt: 10000 } },
+                    ],
+                  },
+                  {
+                    type: 'tableCell',
+                    attrs: { colwidth: [374], cellType: 'header-right' },
+                    content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Header' }] }],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      };
+
+      const buffer = (await exportDocx(doc, { outputType: 'buffer' })) as Buffer;
+      const zip = await JSZip.loadAsync(buffer);
+      const xml = await zip.file('word/document.xml')!.async('string');
+      const cellXml = [...xml.matchAll(/<w:tc>([\s\S]*?)<\/w:tc>/g)]
+        .map((match) => match[1])
+        .find((cell) => cell.includes('<w:pBdr>'))!;
+      const cellWidth = Number(cellXml.match(/<w:tcW[^>]*w:w="(\d+)"/)?.[1]);
+      const leftMargin = Number(cellXml.match(/<w:left[^>]*w:w="(\d+)"/)?.[1]);
+      const rightMargin = Number(cellXml.match(/<w:right[^>]*w:w="(\d+)"/)?.[1]);
+      const ruleParagraphs = [...cellXml.matchAll(/<w:p(?:\s[^>]*)?>[\s\S]*?<w:pBdr>[\s\S]*?<\/w:p>/g)]
+        .map((match) => match[0]);
+      const actualRuleWidths = ruleParagraphs.map((paragraph) => {
+        expect(paragraph).toMatch(/<w:jc[^>]*w:val="center"/);
+        expect(paragraph).toMatch(/<w:bottom[^>]*w:val="single"/);
+        const leftIndent = Number(paragraph.match(/<w:ind[^>]*w:left="(\d+)"/)?.[1]);
+        const rightIndent = Number(paragraph.match(/<w:ind[^>]*w:right="(\d+)"/)?.[1]);
+        expect(leftIndent).toBe(rightIndent);
+        return cellWidth - leftMargin - rightMargin - leftIndent - rightIndent;
+      });
+
+      expect(actualRuleWidths).toEqual([
+        ptToTwip(targetWidthPt),
+        cellWidth - leftMargin - rightMargin,
+      ]);
+    });
+
     it('contains all mandatory OpenXML parts in the zip archive', async () => {
       const buffer = (await exportDocx(sampleDoc, { outputType: 'buffer' })) as Buffer;
       const zip = await JSZip.loadAsync(buffer);

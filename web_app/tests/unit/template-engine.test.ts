@@ -9,6 +9,16 @@ import {
 } from '@/templates/engine';
 import type { JSONContent } from '@tiptap/core';
 
+function collectText(node: JSONContent): string {
+  if (node.type === 'text') return node.text || '';
+  return (node.content || []).map(collectText).join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function collectParagraphText(node: JSONContent): string[] {
+  if (node.type === 'paragraph') return [collectText(node)];
+  return (node.content || []).flatMap(collectParagraphText);
+}
+
 describe('Unit: 2-Tier Template Engine', () => {
   describe('Tier 1: Full Document AST Generation', () => {
     it('renders the generated verified TVCI Công văn', () => {
@@ -21,6 +31,124 @@ describe('Unit: 2-Tier Template Engine', () => {
 
     it('applies generated verified templates through the editor alias', () => {
       expect(renderTemplateToEditor('tvci-cv', { SO_KY_HIEU: '55/TVCI' }).type).toBe('doc');
+    });
+
+    it('generates separate absolute widths for agency, motto, and subject rules', () => {
+      const doc = renderTemplateToTiptapDoc('tkv-qd', { TRICH_YEU: 'V/v kiểm tra công tác chuyên môn' });
+      const rules: JSONContent[] = [];
+      const visit = (node: JSONContent) => {
+        if (node.type === 'adminRule') rules.push(node);
+        for (const child of node.content || []) visit(child);
+      };
+      visit(doc);
+
+      expect(rules.map((rule) => rule.attrs?.kind)).toEqual(['AGENCY', 'MOTTO', 'ABSTRACT']);
+      expect(rules.every((rule) => Number.isFinite(rule.attrs?.widthPt))).toBe(true);
+      expect(rules[0].attrs?.widthPt).toBeLessThan(rules[1].attrs?.widthPt);
+      expect(rules[2].attrs?.widthPt).toBeLessThan(rules[1].attrs?.widthPt);
+      expect(rules.some((rule) => 'widthPercent' in (rule.attrs || {}))).toBe(false);
+    });
+
+    it('renders Công văn trích yếu under the number without a CÔNG VĂN title', () => {
+      const doc = renderTemplateToTiptapDoc('tvci-cv', {
+        SO_KY_HIEU: '07/TVCI-VP',
+        TRICH_YEU: 'kiểm định thiết bị',
+        NGAY_BAN_HANH: '2026-10-14',
+        place: 'Hà Nội',
+        KINH_GUI: 'Các đơn vị liên quan',
+        NOI_DUNG: 'Nội dung công văn do người dùng cung cấp.',
+      });
+      const leftHeaderCell = doc.content![0].content![0].content![0];
+      const leftHeaderParagraphs = collectParagraphText(leftHeaderCell);
+      const output = collectText(doc);
+
+      expect(leftHeaderParagraphs).toContain('Số: 07/TVCI-VP');
+      expect(leftHeaderParagraphs).toContain('V/v kiểm định thiết bị');
+      expect(leftHeaderParagraphs.indexOf('V/v kiểm định thiết bị'))
+        .toBe(leftHeaderParagraphs.indexOf('Số: 07/TVCI-VP') + 1);
+      expect(output).not.toMatch(/\bCÔNG VĂN\b/);
+      expect(output).toContain('Kính gửi: Các đơn vị liên quan');
+    });
+
+    it('renders a Quyết định title and supplied trích yếu without adding Kính gửi', () => {
+      const doc = renderTemplateToTiptapDoc('tkv-qd', {
+        TRICH_YEU: 'Về việc phê duyệt phương án',
+        KINH_GUI: 'Ban Lãnh đạo Tập đoàn',
+        CAN_CU: ['Căn cứ văn bản đã được đơn vị xác minh;'],
+        QUYET_DINH_DIEU: ['Điều 1. Nội dung do người dùng cung cấp.'],
+      });
+      const output = collectText(doc);
+
+      expect(output).toContain('QUYẾT ĐỊNH');
+      expect(output).toContain('Về việc phê duyệt phương án');
+      expect(output).not.toContain('Kính gửi:');
+      expect(output).not.toContain('Căn cứ Điều lệ tổ chức và hoạt động');
+    });
+
+    it('renders a Thông báo abstract without Công văn V/v or Kính gửi conventions', () => {
+      const doc = renderTemplateToTiptapDoc('tvci-tb', {
+        TRICH_YEU: 'Lịch bảo trì hệ thống',
+        DOI_TUONG_NHAN: 'Toàn thể cán bộ',
+        KINH_GUI: 'Toàn thể cán bộ',
+        NOI_DUNG: 'Thông tin bảo trì do người dùng nhập.',
+      });
+      const output = collectText(doc);
+
+      expect(output).toContain('THÔNG BÁO');
+      expect(output).toContain('Lịch bảo trì hệ thống');
+      expect(output).not.toContain('V/v Lịch bảo trì hệ thống');
+      expect(output).not.toContain('Kính gửi:');
+      expect(output).toContain('Thông tin bảo trì do người dùng nhập.');
+    });
+
+    it('uses Báo cáo-specific fields and optional addressee without sample report claims', () => {
+      const doc = renderTemplateToTiptapDoc('iemm-07', {
+        TRICH_YEU: 'Kết quả thực hiện tháng 10',
+        KINH_GUI: 'Ban Giám đốc Viện',
+        KET_QUA: 'Kết quả đã được người lập báo cáo xác nhận.',
+        KIEN_NGHI: 'Kiến nghị do người lập báo cáo cung cấp.',
+      });
+      const output = collectText(doc);
+
+      expect(output).toContain('BÁO CÁO');
+      expect(output).toContain('Kết quả thực hiện tháng 10');
+      expect(output).toContain('Kính gửi: Ban Giám đốc Viện');
+      expect(output).toContain('Kết quả đã được người lập báo cáo xác nhận.');
+      expect(output).toContain('Kiến nghị do người lập báo cáo cung cấp.');
+      expect(output).not.toContain('52 lượt hệ thống tời trục');
+    });
+
+    it('renders Kế hoạch form sections instead of unrelated catalog prose', () => {
+      const doc = renderTemplateToTiptapDoc('iemm-08', {
+        TRICH_YEU: 'Kế hoạch triển khai',
+        MUC_DICH_YEU_CAU: 'Mục tiêu do người dùng xác định.',
+        NOI_DUNG_KE_HOACH: 'Các nhiệm vụ do người dùng xác định.',
+        TIEN_DO: 'Tiến độ do người dùng xác định.',
+        TO_CHUC_THUC_HIEN: 'Phân công do người dùng xác định.',
+      });
+      const output = collectText(doc);
+
+      expect(output).toContain('KẾ HOẠCH');
+      expect(output).toContain('Kế hoạch triển khai');
+      expect(output).toContain('Mục tiêu do người dùng xác định.');
+      expect(output).toContain('Các nhiệm vụ do người dùng xác định.');
+      expect(output).toContain('Tiến độ do người dùng xác định.');
+      expect(output).toContain('Phân công do người dùng xác định.');
+      expect(output).not.toContain('100% các thiết bị');
+      expect(output).not.toContain('Kính gửi:');
+    });
+
+    it('keeps missing issue metadata and signer identity as visible placeholders', () => {
+      const doc = renderTemplateToTiptapDoc('tvci-cv');
+      const output = collectText(doc);
+      const paragraphTexts = collectParagraphText(doc);
+
+      expect(output).toContain('[Số, ký hiệu do Văn thư cấp]');
+      expect(output).toContain('[Địa danh], ngày');
+      expect(output).toContain('[Họ và tên người có thẩm quyền ký]');
+      expect(output).not.toContain('102/TVCI-VP');
+      expect(output).not.toContain('Phạm Hồng Thái');
+      expect(paragraphTexts.every((text) => text.trim().length > 0)).toBe(true);
     });
 
     it('throws error when template ID is not found in system', () => {

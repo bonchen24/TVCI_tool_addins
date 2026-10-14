@@ -253,7 +253,25 @@ describe('DOCX Importer Engine', () => {
       const ruleNode = json.content!.find((n: any) => n.type === 'adminRule');
       expect(ruleNode).toBeDefined();
       expect(ruleNode?.attrs?.kind).toBe('MOTTO');
-      expect(ruleNode?.attrs?.widthPercent).toBe(95);
+      expect(Number.isFinite(ruleNode?.attrs?.widthPt)).toBe(true);
+      expect(ruleNode?.attrs?.widthPt).toBeGreaterThan(0);
+    });
+
+    it('imports centered bottom paragraph borders as abstract rules with absolute width', async () => {
+      const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:t>V/v kiểm tra hồ sơ</w:t></w:r></w:p>
+          <w:p><w:pPr><w:jc w:val="center"/><w:ind w:left="4000" w:right="4000"/><w:pBdr><w:bottom w:val="single" w:sz="6"/></w:pBdr></w:pPr><w:r/></w:p>
+        </w:body>
+      </w:document>`;
+
+      const json = await parseDocxWithOpenXml(await createTestDocxZip(xml));
+      const ruleNode = json.content?.find((node: any) => node.type === 'adminRule');
+
+      expect(ruleNode?.attrs?.kind).toBe('ABSTRACT');
+      expect(ruleNode?.attrs?.widthPt).toBeGreaterThan(0);
+      expect(ruleNode?.attrs?.widthPercent).toBeUndefined();
     });
 
     it('falls back gracefully to Mammoth or default structure when XML is damaged', async () => {

@@ -56,11 +56,15 @@ describe('UI & Layout Components', () => {
       />
     );
 
-    expect(screen.getByText('TVCI Document')).toBeInTheDocument();
+    expect(screen.getByText('Văn bản và thể chế')).toBeInTheDocument();
     expect(screen.getByText('CV_Thu_Nghiem.docx')).toBeInTheDocument();
-    expect(screen.getByText(/phiên/i)).toBeInTheDocument();
 
-    const exportBtn = screen.getByRole('button', { name: /Xuất DOCX/i });
+    fireEvent.click(screen.getByTestId('header-file-menu-trigger'));
+    fireEvent.click(screen.getByTestId('header-new-document'));
+    expect(handleNewDoc).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('header-save-status')).toHaveAttribute('aria-label', 'Ch\u1ec9 trong phi\u00ean');
+
+    const exportBtn = screen.getByTestId('header-export-docx');
     fireEvent.click(exportBtn);
     expect(handleExport).toHaveBeenCalledTimes(1);
   });
@@ -100,7 +104,7 @@ describe('UI & Layout Components', () => {
     expect(screen.getByText('245')).toBeInTheDocument();
     expect(screen.getByText('8')).toBeInTheDocument();
     expect(screen.getByText('NĐ 30/2020 TVCI')).toBeInTheDocument();
-    expect(screen.getByTestId('status-score-label')).toHaveTextContent('Điểm chuẩn:');
+    expect(screen.getByTestId('status-score-label')).toHaveTextContent('\u01af\u1edbc t\u00ednh');
     expect(screen.getByText('100%')).toBeInTheDocument();
   });
 

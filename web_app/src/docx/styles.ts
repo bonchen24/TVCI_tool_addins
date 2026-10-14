@@ -68,6 +68,8 @@ export const A4_PAGE_GEOMETRY = {
   usableWidth: 9355, // 11906 - 1701 - 850 = 9355 twips (~165 mm)
 } as const;
 
+export const DOCX_TABLE_CELL_HORIZONTAL_MARGIN_DXA = 100;
+
 export const DEFAULT_PAGE_SETUP = {
   width: 11906,
   height: 16838,

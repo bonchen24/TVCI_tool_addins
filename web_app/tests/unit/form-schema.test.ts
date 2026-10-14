@@ -101,10 +101,30 @@ describe('Unit: Form Schemas & Administrative Validation', () => {
 
   it('generates default values dictionary populated with dual keys', () => {
     const defaults = getDefaultValuesForSchema('cong_van');
-    expect(defaults.SO_KY_HIEU).toBeDefined();
+    expect(defaults.SO_KY_HIEU).toBe('');
     expect(defaults.documentNumber).toBe(defaults.SO_KY_HIEU);
     expect(defaults.agencyName).toBeDefined();
     expect(defaults.CO_QUAN_BAN_HANH).toBe(defaults.agencyName);
+  });
+
+  it('does not seed official numbers, dates, document content, recipients, or signer identity', () => {
+    for (const schema of ALL_SCHEMAS) {
+      for (const field of schema.fields) {
+        if (field.id !== 'agencyName' && field.id !== 'parentAgencyName') {
+          expect(field.defaultValue, `${schema.id}.${field.id}`).toBeUndefined();
+        }
+      }
+    }
+
+    const cvFields = getFormSchema('cong_van')!.fields;
+    expect(cvFields.find((field) => field.id === 'SO_KY_HIEU')?.placeholder)
+      .toMatch(/Văn thư cấp/i);
+    expect(cvFields.find((field) => field.id === 'NGAY_BAN_HANH')?.placeholder)
+      .toMatch(/ngày ban hành/i);
+    expect(cvFields.find((field) => field.id === 'signerRole')?.placeholder)
+      .toMatch(/thẩm quyền/i);
+    expect(cvFields.find((field) => field.id === 'NGUOI_KY')?.placeholder)
+      .toMatch(/họ tên người ký/i);
   });
 
   describe('NĐ 30/2020 Administrative Date Formatter Rules', () => {
@@ -138,9 +158,9 @@ describe('Unit: Form Schemas & Administrative Validation', () => {
       expect(formatAdministrativeDate('Hà Nội', dec)).toContain('tháng 12');
     });
 
-    it('supports 1-argument call defaulting place to Hà Nội', () => {
+    it('uses a visible place placeholder when formatting a date without a supplied place', () => {
       const formatted = formatAdministrativeDate(new Date(2026, 8, 5));
-      expect(formatted).toBe('Hà Nội, ngày 05 tháng 9 năm 2026');
+      expect(formatted).toBe('[Địa danh], ngày 05 tháng 9 năm 2026');
     });
 
     it('supports ISO date string and slash format string inputs', () => {
@@ -211,5 +231,12 @@ describe('Unit: Form Schemas & Administrative Validation', () => {
       expect(normalized.TRICH_YEU).toBe('V/v: triển khai công việc');
       expect(normalized.NOI_NHAN).toEqual(['Như trên', 'Lưu: VT.']);
     });
+
+  it('does not invent Hà Nội when normalizing a date without a supplied place', () => {
+    const schema = getFormSchema('cong_van')!;
+    const normalized = normalizeTemplateFormValues(schema, { NGAY_BAN_HANH: '2026-10-14' });
+
+    expect(normalized.NGAY_BAN_HANH).toBe('[Địa danh], ngày 14 tháng 10 năm 2026');
+  });
   });
 });

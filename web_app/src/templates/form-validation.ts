@@ -111,18 +111,18 @@ export function validateDate(value: Date | string): { valid: boolean; message?: 
  * - Months 3..12: DO NOT pad leading zero ("tháng 3", "tháng 9", "tháng 12")
  *
  * Supports two signatures:
- *   formatAdministrativeDate(place, date) -> "Hà Nội, ngày 05 tháng 9 năm 2026"
- *   formatAdministrativeDate(date) -> defaults place to "Hà Nội"
+ *   formatAdministrativeDate(place, date) -> "[Địa danh], ngày 05 tháng 9 năm 2026"
+ *   formatAdministrativeDate(date) -> uses a visible place placeholder
  */
 export function formatAdministrativeDate(
   placeOrDate: string | Date,
   dateInput?: Date | string
 ): string {
-  let place = 'Hà Nội';
+  let place = '[Địa danh]';
   let targetDate: Date | string | null = null;
 
   if (dateInput !== undefined) {
-    place = typeof placeOrDate === 'string' ? placeOrDate.trim() : 'Hà Nội';
+    place = typeof placeOrDate === 'string' ? placeOrDate.trim() : '[Địa danh]';
     targetDate = dateInput;
   } else {
     if (placeOrDate instanceof Date) {
@@ -155,7 +155,7 @@ export function formatAdministrativeDate(
   const dayStr = day < 10 ? `0${day}` : `${day}`;
   const monthStr = month < 3 ? `0${month}` : `${month}`;
 
-  return `${(place || 'Hà Nội').trim()}, ngày ${dayStr} tháng ${monthStr} năm ${year}`;
+  return `${(place || '[Địa danh]').trim()}, ngày ${dayStr} tháng ${monthStr} năm ${year}`;
 }
 
 export function formatDateForUi(value: Date | string): string {
@@ -297,6 +297,10 @@ export function normalizeTemplateFormValues(
   values: TemplateFormValues
 ): TemplateFormValues {
   const normalized: TemplateFormValues = { ...values };
+  const suppliedPlace = values.place ?? values.diaDanh;
+  const place = typeof suppliedPlace === 'string' && suppliedPlace.trim()
+    ? suppliedPlace.trim()
+    : '[Địa danh]';
 
   for (const field of schema.fields) {
     const val = values[field.id] ?? (field.tag ? values[field.tag] : undefined);
@@ -308,7 +312,7 @@ export function normalizeTemplateFormValues(
       normalized[field.id] = dup ? `${dup[1]}${dup[2]}` : str;
     } else if (field.type === 'date' || field.id === 'NGAY_BAN_HANH') {
       normalized[field.id] = formatAdministrativeDate(
-        typeof values.place === 'string' ? values.place : 'Hà Nội',
+        place,
         String(val)
       );
     } else if (field.type === 'repeatable') {

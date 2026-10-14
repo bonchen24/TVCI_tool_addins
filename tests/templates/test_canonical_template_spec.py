@@ -14,7 +14,7 @@ class CanonicalTemplateSpecTests(unittest.TestCase):
 
     def test_spec_has_versioned_common_page_and_typography_tokens(self):
         style = self.spec.get("commonStyle", {})
-        self.assertEqual(self.spec.get("ruleSpecVersion"), "1.0.2")
+        self.assertEqual(self.spec.get("ruleSpecVersion"), "1.0.3")
         self.assertEqual(style.get("page"), {
             "paper": "A4",
             "orientation": "portrait",

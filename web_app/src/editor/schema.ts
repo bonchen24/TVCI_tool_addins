@@ -1,4 +1,8 @@
 import type { JSONContent } from '@tiptap/core';
+import {
+  ADMIN_EDITOR_CELL_HORIZONTAL_PADDING_PT,
+  calculateAdminRuleWidthPt,
+} from '@/formatting/admin-rules';
 
 export const defaultDocumentState: JSONContent = {
   type: 'doc',
@@ -65,7 +69,15 @@ export const defaultDocumentState: JSONContent = {
                   type: 'adminRule',
                   attrs: {
                     kind: 'AGENCY',
-                    widthPercent: 40,
+                    widthPt: calculateAdminRuleWidthPt(
+                      'AGENCY',
+                      'VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ - VINACOMIN',
+                      {
+                        fontSizePt: 12,
+                        maxWidthPt: 187.5 - ADMIN_EDITOR_CELL_HORIZONTAL_PADDING_PT,
+                        bold: true,
+                      },
+                    ),
                   },
                 },
                 {
@@ -82,7 +94,7 @@ export const defaultDocumentState: JSONContent = {
                   content: [
                     {
                       type: 'text',
-                      text: 'Số: 125/VCNM-TTTN',
+                      text: "Số: [Số, ký hiệu do Văn thư cấp]",
                     },
                   ],
                 },
@@ -101,7 +113,7 @@ export const defaultDocumentState: JSONContent = {
                     {
                       type: 'text',
                       marks: [{ type: 'italic' }],
-                      text: 'V/v kiểm định kỹ thuật an toàn hệ thống thiết bị mỏ hầm lò',
+                      text: "V/v [Nhập trích yếu nội dung công văn]",
                     },
                   ],
                 },
@@ -159,7 +171,15 @@ export const defaultDocumentState: JSONContent = {
                   type: 'adminRule',
                   attrs: {
                     kind: 'MOTTO',
-                    widthPercent: 95,
+                    widthPt: calculateAdminRuleWidthPt(
+                      'MOTTO',
+                      'Độc lập - Tự do - Hạnh phúc',
+                      {
+                        fontSizePt: 13,
+                        maxWidthPt: 280.5 - ADMIN_EDITOR_CELL_HORIZONTAL_PADDING_PT,
+                        bold: true,
+                      },
+                    ),
                   },
                 },
                 {
@@ -177,7 +197,7 @@ export const defaultDocumentState: JSONContent = {
                     {
                       type: 'text',
                       marks: [{ type: 'italic' }],
-                      text: 'Hà Nội, ngày 09 tháng 9 năm 2026',
+                      text: "[Địa danh], ngày ... tháng ... năm ...",
                     },
                   ],
                 },
@@ -206,7 +226,7 @@ export const defaultDocumentState: JSONContent = {
         },
         {
           type: 'text',
-          text: 'Các đơn vị thành viên Tập đoàn Công nghiệp Than - Khoáng sản Việt Nam.',
+          text: "[Cơ quan, tổ chức hoặc cá nhân nhận văn bản]",
         },
       ],
     },
@@ -225,7 +245,7 @@ export const defaultDocumentState: JSONContent = {
         {
           type: 'text',
           marks: [{ type: 'italic' }],
-          text: 'Căn cứ Nghị định số 30/2020/NĐ-CP ngày 05 tháng 3 năm 2020 của Chính phủ về công tác văn thư;',
+          text: "[Căn cứ pháp lý liên quan nếu có; kiểm tra trước khi ban hành]",
         },
       ],
     },
@@ -244,7 +264,7 @@ export const defaultDocumentState: JSONContent = {
         {
           type: 'text',
           marks: [{ type: 'italic' }],
-          text: 'Căn cứ chức năng, nhiệm vụ của Viện Cơ khí Năng lượng và Mỏ - VINACOMIN trong công tác kiểm định kỹ thuật an toàn lao động và thử nghiệm công nghiệp;',
+          text: "[Nội dung công văn]",
         },
       ],
     },
@@ -262,7 +282,7 @@ export const defaultDocumentState: JSONContent = {
       content: [
         {
           type: 'text',
-          text: 'Nhằm đảm bảo an toàn tuyệt đối cho người lao động và thiết bị trong quá trình sản xuất than hầm lò, Trung tâm Thử nghiệm - Kiểm định Công nghiệp (TVCI) đề nghị Thủ trưởng các đơn vị phối hợp triển khai rà soát định kỳ toàn bộ hệ thống tời trục, quạt gió chính và thiết bị điện phòng nổ trước mùa mưa bão năm 2026.',
+          text: "[Nội dung công văn tiếp theo nếu có]",
         },
       ],
     },
@@ -280,7 +300,7 @@ export const defaultDocumentState: JSONContent = {
       content: [
         {
           type: 'text',
-          text: 'Kính đề nghị các đơn vị lập kế hoạch chi tiết và gửi văn bản đăng ký kiểm định về Viện trước ngày 25 tháng 9 năm 2026 để tổng hợp và bố trí lịch công tác./.',
+          text: "[Yêu cầu/đề nghị nếu có]",
         },
       ],
     },
@@ -338,7 +358,7 @@ export const defaultDocumentState: JSONContent = {
                   content: [
                     {
                       type: 'text',
-                      text: '- Như trên;',
+                      text: "- [Cơ quan, tổ chức hoặc cá nhân nhận văn bản];",
                     },
                   ],
                 },
@@ -356,7 +376,7 @@ export const defaultDocumentState: JSONContent = {
                   content: [
                     {
                       type: 'text',
-                      text: '- Tổng Giám đốc Tập đoàn (để b/c);',
+                      text: "- [Nơi nhận khác nếu có];",
                     },
                   ],
                 },
@@ -374,7 +394,7 @@ export const defaultDocumentState: JSONContent = {
                   content: [
                     {
                       type: 'text',
-                      text: '- Ban An toàn - TKV;',
+                      text: "- [Đơn vị phối hợp nếu có];",
                     },
                   ],
                 },
@@ -392,7 +412,7 @@ export const defaultDocumentState: JSONContent = {
                   content: [
                     {
                       type: 'text',
-                      text: '- Lưu: VT, TTTN.',
+                      text: "- Lưu: [Đơn vị lưu trữ].",
                     },
                   ],
                 },
@@ -423,7 +443,7 @@ export const defaultDocumentState: JSONContent = {
                     {
                       type: 'text',
                       marks: [{ type: 'bold' }],
-                      text: 'KT. VIỆN TRƯỞNG',
+                      text: "[Quyền hạn ký nếu có căn cứ]",
                     },
                   ],
                 },
@@ -442,7 +462,7 @@ export const defaultDocumentState: JSONContent = {
                     {
                       type: 'text',
                       marks: [{ type: 'bold' }],
-                      text: 'PHÓ VIỆN TRƯỞNG',
+                      text: "[Chức vụ người ký]",
                     },
                   ],
                 },
@@ -461,45 +481,7 @@ export const defaultDocumentState: JSONContent = {
                     {
                       type: 'text',
                       marks: [{ type: 'italic' }],
-                      text: ' ',
-                    },
-                  ],
-                },
-                {
-                  type: 'paragraph',
-                  attrs: {
-                    textAlign: 'center',
-                    fontFamily: 'Times New Roman',
-                    fontSize: 13,
-                    lineSpacing: 1.0,
-                    spaceBefore: 0,
-                    spaceAfter: 0,
-                    firstLineIndentMm: 0,
-                  },
-                  content: [
-                    {
-                      type: 'text',
-                      marks: [{ type: 'italic' }],
-                      text: ' ',
-                    },
-                  ],
-                },
-                {
-                  type: 'paragraph',
-                  attrs: {
-                    textAlign: 'center',
-                    fontFamily: 'Times New Roman',
-                    fontSize: 13,
-                    lineSpacing: 1.0,
-                    spaceBefore: 0,
-                    spaceAfter: 0,
-                    firstLineIndentMm: 0,
-                  },
-                  content: [
-                    {
-                      type: 'text',
-                      marks: [{ type: 'italic' }],
-                      text: ' ',
+                      text: "[Ký, ghi rõ họ tên]",
                     },
                   ],
                 },
@@ -518,10 +500,10 @@ export const defaultDocumentState: JSONContent = {
                     {
                       type: 'text',
                       marks: [{ type: 'bold' }],
-                      text: 'TS. Nguyễn Văn A',
+                      text: "[Họ và tên người có thẩm quyền ký]",
                     },
                   ],
-                },
+                }
               ],
             },
           ],

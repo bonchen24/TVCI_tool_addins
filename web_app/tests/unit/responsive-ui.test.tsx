@@ -29,35 +29,43 @@ function renderHeader() {
 }
 
 describe('responsive workspace chrome', () => {
-  it('keeps all header actions available while hiding secondary labels at narrow widths', () => {
+  it('keeps primary header actions visible and secondary actions in the Tệp menu', () => {
     renderHeader();
 
     const actionGroup = screen.getByTestId('header-action-group');
     expect(actionGroup.className).toContain('min-w-0');
     expect(actionGroup.className).not.toContain('overflow-x-auto');
     expect(actionGroup.className).toContain('shrink-0');
-    expect(actionGroup.className).toContain('gap-0');
-    expect(actionGroup.querySelectorAll('button')).toHaveLength(6);
+    expect(actionGroup.className).toContain('w-full');
+    expect(actionGroup.className).toContain('lg:w-auto');
 
-    expect(screen.getByTestId('header-new-document')).toBeInTheDocument();
-    expect(screen.getByTestId('header-new-label').className).toContain('hidden');
-    expect(screen.getByTestId('header-import-label').className).toContain('hidden');
-    expect(screen.getByTestId('header-export-label').className).toContain('hidden');
-    expect(screen.getByRole('link', { name: /Kết nối Google Drive/i })).toBeInTheDocument();
+    const menuTrigger = screen.getByTestId('header-file-menu-trigger');
+    expect(menuTrigger).toHaveAttribute('aria-haspopup', 'menu');
+    expect(menuTrigger).toHaveAttribute('aria-expanded', 'false');
+    expect(menuTrigger).not.toHaveAttribute('aria-controls');
+    expect(screen.getByTestId('header-export-label')).toBeVisible();
+    expect(screen.getByTestId('header-export-label').className).not.toContain('hidden');
+    expect(screen.getByRole('link', { name: /Kết nối Google Drive/i })).toHaveAttribute('href', '/api/drive/connect');
     const exportButton = screen.getByTestId('header-export-label').closest('button');
     expect(exportButton).not.toBeNull();
     expect(exportButton!.className).toContain('bg-action-500');
+
+    fireEvent.click(menuTrigger);
+    expect(screen.getByRole('menu', { name: 'Tệp' })).toBeVisible();
+    expect(screen.getByTestId('header-new-document')).toBeVisible();
+    expect(screen.getByTestId('header-import-docx')).toBeVisible();
+    expect(screen.getByTestId('header-settings')).toBeVisible();
+    expect(menuTrigger).toHaveAttribute('aria-controls', 'header-file-menu');
   });
 
-  it('shows secondary action labels only as header space grows and names icon-only actions', () => {
+  it('keeps file menu actions and their accessible names available on narrow screens', () => {
     renderHeader();
+    fireEvent.click(screen.getByTestId('header-file-menu-trigger'));
 
-    expect(screen.getByTestId('header-new-label').className).toContain('xl:inline');
-    expect(screen.getByTestId('header-import-label').className).toContain('lg:inline');
-    expect(screen.getByTestId('header-export-label').className).toContain('sm:inline');
-    expect(screen.getByRole('button', { name: 'Văn bản mới' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Văn bản mới' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Nhập DOCX' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Cài đặt' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Kết nối Google Drive/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nhập DOCX' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Xuất DOCX' })).toBeInTheDocument();
   });
 
@@ -103,8 +111,8 @@ describe('responsive workspace chrome', () => {
     expect(profile).toBeInTheDocument();
     expect(profile.className).toContain('w-[5.5rem]');
     expect(profile.className).toContain('min-w-0');
-    expect(screen.getByTestId('status-score-label').className).toContain('hidden');
-    expect(screen.getByTestId('status-score-label').className).toContain('sm:inline');
+    expect(screen.getByTestId('status-score-label').className).toContain('shrink-0');
+    expect(screen.getByTestId('status-score-label').className).not.toContain('hidden');
     expect(screen.getByRole('button', { name: /100%/i })).toBeInTheDocument();
   });
 

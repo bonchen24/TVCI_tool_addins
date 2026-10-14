@@ -1,4 +1,5 @@
 import { mergeAttributes, Node } from '@tiptap/core';
+import { Plugin } from '@tiptap/pm/state';
 import Document from '@tiptap/extension-document';
 import Text from '@tiptap/extension-text';
 import Bold from '@tiptap/extension-bold';
@@ -13,6 +14,15 @@ import { Paragraph } from '@tiptap/extension-paragraph';
 import Heading from '@tiptap/extension-heading';
 import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
 import { VietnameseSpellcheck, type VietnameseSpellcheckOptions } from './spellcheck-extension';
+import {
+  calculateAdminRuleWidthPt,
+  DEFAULT_ADMIN_DOCUMENT_WIDTH_PT,
+  getAdminRuleAvailableWidthPt,
+  getAdminRuleReferenceNode,
+  getNodeFontSizePt,
+  getNodeText,
+  nodeHasBoldText,
+} from '@/formatting/admin-rules';
 
 export interface AdministrativeParagraphAttributes {
   fontFamily: string;
@@ -34,7 +44,7 @@ declare module '@tiptap/core' {
       setFontSize: (sizePt: number) => ReturnType;
     };
     adminRule: {
-      setAdminRule: (attrs: { kind: AdminRuleKind; widthPercent?: number }) => ReturnType;
+      setAdminRule: (attrs: { kind: AdminRuleKind; widthPt?: number; widthPercent?: number }) => ReturnType;
     };
   }
 }
@@ -458,15 +468,15 @@ export const AdminRule = Node.create({
           'data-rule-kind': attributes.kind,
         }),
       },
-      widthPercent: {
-        default: 40,
+      widthPt: {
+        default: null,
         parseHTML: (element) => {
-          const val = element.getAttribute('data-width-percent');
-          return val ? parseFloat(val) : 40;
+          const val = Number(element.getAttribute('data-width-pt'));
+          return Number.isFinite(val) && val > 0 ? val : null;
         },
-        renderHTML: (attributes) => ({
-          'data-width-percent': attributes.widthPercent,
-        }),
+        renderHTML: (attributes) => Number(attributes.widthPt) > 0
+          ? { 'data-width-pt': attributes.widthPt }
+          : {},
       },
     };
   },
@@ -484,13 +494,48 @@ export const AdminRule = Node.create({
 
   renderHTML({ HTMLAttributes }) {
     const kind = HTMLAttributes['data-rule-kind'] || 'AGENCY';
-    const percent = HTMLAttributes['data-width-percent'] || (kind === 'MOTTO' ? 95 : 40);
+    const parsedWidthPt = Number(HTMLAttributes['data-width-pt']);
+    const widthPt = Number.isFinite(parsedWidthPt) && parsedWidthPt > 0
+      ? parsedWidthPt
+      : kind === 'MOTTO' ? 170 : 48;
 
     return [
       'div',
       mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, {
         class: `admin-horizontal-rule admin-rule-${kind.toLowerCase()}`,
-        style: `width: ${percent}%; margin: 3px auto 5px; height: 1px; background-color: #000000; border: none;`,
+        style: `width: ${widthPt}pt; max-width: 100%; box-sizing: border-box; margin: 3px auto 5px; height: 1px; background-color: #000000; border: none;`,
+      }),
+    ];
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        appendTransaction: (transactions, _oldState, newState) => {
+          if (!transactions.some((transaction) => transaction.docChanged)) return null;
+
+          const transaction = newState.tr;
+          newState.doc.descendants((node, position, parent, index) => {
+            if (node.type.name !== 'adminRule' || !parent) return;
+
+            const widthPt = Number(node.attrs.widthPt);
+            if (Number.isFinite(widthPt) && widthPt > 0) return;
+
+            const kind = (node.attrs.kind || 'AGENCY') as AdminRuleKind;
+            const precedingNodes = Array.from({ length: index }, (_, childIndex) => parent.child(childIndex).toJSON());
+            const reference = getAdminRuleReferenceNode(kind, precedingNodes);
+            const maxWidthPt = getAdminRuleAvailableWidthPt(parent.toJSON(), DEFAULT_ADMIN_DOCUMENT_WIDTH_PT);
+            const migratedWidthPt = calculateAdminRuleWidthPt(kind, getNodeText(reference || { type: 'paragraph' }), {
+              fontSizePt: getNodeFontSizePt(reference),
+              maxWidthPt,
+              bold: nodeHasBoldText(reference),
+            });
+
+            transaction.setNodeMarkup(position, undefined, { ...node.attrs, widthPt: migratedWidthPt });
+          });
+
+          return transaction.docChanged ? transaction : null;
+        },
       }),
     ];
   },

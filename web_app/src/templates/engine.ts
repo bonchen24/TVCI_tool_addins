@@ -15,6 +15,11 @@ import type {
 } from './types';
 import { requireVerifiedTemplate } from './catalog';
 import { formatAdministrativeDate } from './form-validation';
+import {
+  ADMIN_EDITOR_CELL_HORIZONTAL_PADDING_PT,
+  calculateAdminRuleWidthPt,
+  DEFAULT_ADMIN_DOCUMENT_WIDTH_PT,
+} from '@/formatting/admin-rules';
 
 function textValue(value: TemplateFormValue): string | undefined {
   return typeof value === 'string' ? value : undefined;
@@ -114,14 +119,178 @@ function makeParagraph(
   };
 }
 
-function makeAdminRule(kind: 'AGENCY' | 'MOTTO' | 'ABSTRACT', widthPercent: number): JSONContent {
+function makeAdminRule(
+  kind: 'AGENCY' | 'MOTTO' | 'ABSTRACT',
+  referenceText: string,
+  fontSizePt: number,
+  maxWidthPt: number,
+  bold = false
+): JSONContent {
   return {
     type: 'adminRule',
     attrs: {
       kind,
-      widthPercent,
+      widthPt: calculateAdminRuleWidthPt(kind, referenceText, { fontSizePt, maxWidthPt, bold }),
     },
   };
+}
+
+function getAddresseeLabel(schemaId: string): string | undefined {
+  switch (schemaId) {
+    case 'cong_van':
+    case 'to_trinh':
+    case 'bao_cao':
+      return 'Kính gửi';
+    case 'thu_moi':
+      return 'Kính mời';
+    default:
+      return undefined;
+  }
+}
+
+function appendLabeledSection(
+  target: JSONContent[],
+  label: string,
+  value: TemplateFormValue,
+  placeholder: string
+): void {
+  const lines = sanitizeMultilineInput(value as string | string[] | undefined);
+  if (lines.length === 0) lines.push(`[${placeholder}]`);
+
+  target.push(
+    makeParagraph(`${label}:`, {
+      textAlign: 'left',
+      fontSize: 13,
+      bold: true,
+      spaceBefore: 4,
+      spaceAfter: 2,
+    })
+  );
+
+  for (const line of lines) {
+    target.push(
+      makeParagraph(line, {
+        textAlign: 'justify',
+        fontSize: 13,
+        lineSpacing: 1.2,
+        firstLineIndentMm: 12.7,
+        spaceBefore: 0,
+        spaceAfter: 2,
+      })
+    );
+  }
+}
+
+function appendBodyContent(
+  target: JSONContent[],
+  schemaId: string,
+  values: TemplateFormValues
+): void {
+  if (schemaId === 'quyet_dinh') {
+    const legalBases = sanitizeMultilineInput(values.CAN_CU || values.legalBases);
+    const displayedBases = legalBases.length > 0 ? legalBases : ['[Căn cứ pháp lý liên quan nếu có]'];
+    for (const base of displayedBases) {
+      target.push(
+        makeParagraph(replacePlaceholdersInText(base, values), {
+          textAlign: 'justify',
+          fontSize: 13,
+          italic: true,
+          lineSpacing: 1.2,
+          firstLineIndentMm: 12.7,
+          spaceBefore: 2,
+          spaceAfter: 2,
+        })
+      );
+    }
+
+    target.push(
+      makeParagraph('QUYẾT ĐỊNH:', {
+        textAlign: 'center',
+        fontSize: 13,
+        bold: true,
+        lineSpacing: 1.2,
+        spaceBefore: 6,
+        spaceAfter: 6,
+      })
+    );
+
+    const clauses = sanitizeMultilineInput(values.QUYET_DINH_DIEU || values.decisionClauses);
+    const displayedClauses = clauses.length > 0 ? clauses : ['[Điều 1. Nhập nội dung quyết định]'];
+    for (const clause of displayedClauses) {
+      target.push(
+        makeParagraph(replacePlaceholdersInText(clause, values), {
+          textAlign: 'justify',
+          fontSize: 13,
+          lineSpacing: 1.2,
+          firstLineIndentMm: 12.7,
+          spaceBefore: 2,
+          spaceAfter: 4,
+        })
+      );
+    }
+    return;
+  }
+
+  if (schemaId === 'to_trinh') {
+    const legalBases = sanitizeMultilineInput(values.CAN_CU || values.legalBases);
+    for (const base of legalBases) {
+      target.push(makeParagraph(replacePlaceholdersInText(base, values), { italic: true, textAlign: 'justify' }));
+    }
+    appendLabeledSection(target, 'Sự cần thiết', values.SU_CAN_THIET, 'Nhập sự cần thiết hoặc lý do trình');
+    appendLabeledSection(target, 'Nội dung đề xuất', values.NOI_DUNG_DE_XUAT, 'Nhập nội dung đề xuất');
+    return;
+  }
+
+  if (schemaId === 'bao_cao') {
+    appendLabeledSection(target, 'Kết quả đạt được', values.KET_QUA || values.reportResults, 'Nhập kết quả báo cáo');
+    appendLabeledSection(target, 'Kiến nghị, đề xuất', values.KIEN_NGHI, 'Nhập kiến nghị nếu có');
+    return;
+  }
+
+  if (schemaId === 'ke_hoach') {
+    appendLabeledSection(target, 'Mục đích, yêu cầu', values.MUC_DICH_YEU_CAU, 'Nhập mục đích, yêu cầu');
+    appendLabeledSection(target, 'Nội dung kế hoạch', values.NOI_DUNG_KE_HOACH, 'Nhập nội dung kế hoạch');
+    appendLabeledSection(target, 'Tiến độ thực hiện', values.TIEN_DO, 'Nhập tiến độ thực hiện');
+    appendLabeledSection(target, 'Tổ chức thực hiện', values.TO_CHUC_THUC_HIEN, 'Nhập cách thức tổ chức thực hiện');
+    return;
+  }
+
+  if (schemaId === 'bien_ban') {
+    for (const [label, key, placeholder] of [
+      ['Thời gian', 'THOI_GIAN', 'Thời gian lập biên bản'],
+      ['Địa điểm', 'DIA_DIEM', 'Địa điểm lập biên bản'],
+      ['Chủ trì', 'CHU_TRI', 'Người chủ trì'],
+      ['Thư ký', 'THU_KY', 'Người ghi biên bản'],
+    ] as const) {
+      const value = firstTextValue(values, key);
+      target.push(makeParagraph(`${label}: ${value || `[${placeholder}]`}`, { spaceBefore: 2, spaceAfter: 2 }));
+    }
+    appendLabeledSection(target, 'Thành phần tham dự', values.THANH_PHAN, 'Nhập thành phần tham dự');
+    appendLabeledSection(target, 'Diễn biến', values.DIEN_BIEN, 'Nhập diễn biến cuộc họp/sự việc');
+    appendLabeledSection(target, 'Kết luận', values.KET_LUAN, 'Nhập kết luận biên bản');
+    return;
+  }
+
+  if (schemaId === 'thu_moi') {
+    appendLabeledSection(target, 'Thời gian, địa điểm', values.THOI_GIAN_DIA_DIEM, 'Nhập thời gian và địa điểm');
+    return;
+  }
+
+  const body = firstTextValue(values, 'NOI_DUNG', 'body', 'content');
+  const paragraphs = sanitizeMultilineInput(body);
+  const displayedParagraphs = paragraphs.length > 0 ? paragraphs : ['[Nhập nội dung văn bản]'];
+  for (const paragraph of displayedParagraphs) {
+    target.push(
+      makeParagraph(replacePlaceholdersInText(paragraph, values), {
+        textAlign: 'justify',
+        fontSize: 13,
+        lineSpacing: 1.2,
+        firstLineIndentMm: 12.7,
+        spaceBefore: 2,
+        spaceAfter: 2,
+      })
+    );
+  }
 }
 
 function buildHeaderTable(
@@ -180,7 +349,9 @@ function buildHeaderTable(
     );
   }
 
-  leftCellContent.push(makeAdminRule('AGENCY', 40));
+  leftCellContent.push(makeAdminRule(
+    'AGENCY', agencyLower, 12, 250 * 0.75 - ADMIN_EDITOR_CELL_HORIZONTAL_PADDING_PT, true,
+  ));
 
   // Document Number
   leftCellContent.push(
@@ -195,8 +366,8 @@ function buildHeaderTable(
 
   // If this is a Công văn, trích yếu is placed right below the document number in the left header cell
   if (template.category === 'cong_van' || template.schemaId === 'cong_van') {
-    const subject = firstTextValue(values, 'TRICH_YEU', 'subject') || 'V/v công tác chuyên môn';
-    const displaySubject = subject.startsWith('V/v') ? subject : `V/v ${subject}`;
+    const subject = firstTextValue(values, 'TRICH_YEU', 'subject') || '[Trích yếu nội dung công văn]';
+    const displaySubject = /^V\/v\b/i.test(subject.trim()) ? subject.trim() : `V/v ${subject.trim()}`;
     leftCellContent.push(
       makeParagraph(displaySubject, {
         textAlign: 'center',
@@ -210,6 +381,7 @@ function buildHeaderTable(
   }
 
   // Right Header Cell: Motto & Date
+  const mottoLower = template.headerSetup.mottoLower || 'Độc lập - Tự do - Hạnh phúc';
   const rightCellContent: JSONContent[] = [
     makeParagraph(template.headerSetup.mottoUpper || 'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM', {
       textAlign: 'center',
@@ -219,7 +391,7 @@ function buildHeaderTable(
       spaceBefore: 0,
       spaceAfter: 0,
     }),
-    makeParagraph(template.headerSetup.mottoLower || 'Độc lập - Tự do - Hạnh phúc', {
+    makeParagraph(mottoLower, {
       textAlign: 'center',
       fontSize: 13,
       bold: true,
@@ -227,7 +399,9 @@ function buildHeaderTable(
       spaceBefore: 2,
       spaceAfter: 0,
     }),
-    makeAdminRule('MOTTO', 95),
+    makeAdminRule(
+      'MOTTO', mottoLower, 13, 374 * 0.75 - ADMIN_EDITOR_CELL_HORIZONTAL_PADDING_PT, true,
+    ),
     makeParagraph(dateStr, {
       textAlign: 'center',
       fontSize: 13,
@@ -281,9 +455,10 @@ function buildFooterTable(
   template: AdministrativeTemplate,
   values: TemplateFormValues
 ): JSONContent {
-  const recipientsList = sanitizeMultilineInput(
-    values.NOI_NHAN || values.recipients || template.footerSetup.defaultRecipients
-  );
+  const suppliedRecipients = sanitizeMultilineInput(values.NOI_NHAN || values.recipients);
+  const recipientsList = suppliedRecipients.length > 0
+    ? suppliedRecipients
+    : sanitizeMultilineInput(template.footerSetup.defaultRecipients);
 
   const leftCellContent: JSONContent[] = [
     makeParagraph(template.footerSetup.recipientsTitle || 'Nơi nhận:', {
@@ -298,7 +473,10 @@ function buildFooterTable(
   ];
 
   for (const item of recipientsList) {
-    const formattedItem = item.startsWith('-') ? item : `- ${item};`;
+    const cleanItem = item.trim().replace(/^[-•]\s*/, '').replace(/[;,.]+$/, '').trim();
+    const formattedItem = /^Lưu\s*:/i.test(cleanItem)
+      ? `- ${cleanItem}.`
+      : `- ${cleanItem};`;
     leftCellContent.push(
       makeParagraph(formattedItem, {
         textAlign: 'left',
@@ -313,12 +491,12 @@ function buildFooterTable(
   const signerRole =
     firstTextValue(values, 'signerRole', 'CHUC_VU') ||
     template.footerSetup.signerPosition ||
-    'GIÁM ĐỐC';
+    '[Chức danh, chức vụ theo thẩm quyền ký]';
 
   const signerName =
     firstTextValue(values, 'NGUOI_KY', 'signerName') ||
     template.footerSetup.signerName ||
-    'Nguyễn Văn An';
+    '[Họ và tên người có thẩm quyền ký]';
 
   const rightCellContent: JSONContent[] = [];
 
@@ -336,18 +514,16 @@ function buildFooterTable(
     );
   }
 
-  // 3 empty paragraphs for signature spacing
-  for (let i = 0; i < 3; i++) {
-    rightCellContent.push(
-      makeParagraph(' ', {
-        textAlign: 'center',
-        fontSize: 13,
-        lineSpacing: 1.0,
-        spaceBefore: 0,
-        spaceAfter: 0,
-      })
-    );
-  }
+  rightCellContent.push(
+    makeParagraph('[Ký, ghi rõ họ tên]', {
+      textAlign: 'center',
+      fontSize: 12,
+      italic: true,
+      lineSpacing: 1.0,
+      spaceBefore: 36,
+      spaceAfter: 0,
+    })
+  );
 
   // Signer Name
   rightCellContent.push(
@@ -410,14 +586,17 @@ export function renderTemplateToTiptapDoc(
 ): JSONContent {
   const template = requireVerifiedTemplate(templateOrId);
 
-  const place = firstTextValue(values, 'place', 'diaDanh') || template.headerSetup.defaultLocation || 'Hà Nội';
-  const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'date') || new Date();
-  const dateStr = firstTextValue(values, 'dateStr') || formatAdministrativeDate(place, rawDate);
+  const place = firstTextValue(values, 'place', 'diaDanh') || '[Địa danh]';
+  const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'date');
+  const suppliedDateStr = firstTextValue(values, 'dateStr');
+  const dateStr = suppliedDateStr || (rawDate
+    ? formatAdministrativeDate(place, rawDate)
+    : `${place}, ngày ... tháng ... năm ...`);
 
   const docNumber =
     firstTextValue(values, 'SO_KY_HIEU', 'documentNumber', 'contractNumber') ||
-    template.headerSetup.documentSymbolPrefix.replace('Số: ', '') ||
-    '102/TVCI-VP';
+    '[Số, ký hiệu do Văn thư cấp]';
+  const isCongVan = template.category === 'cong_van' || template.schemaId === 'cong_van';
 
   const docContent: JSONContent[] = [];
 
@@ -425,7 +604,7 @@ export function renderTemplateToTiptapDoc(
   docContent.push(buildHeaderTable(template, values, dateStr, docNumber));
 
   // 2. Document Title & Abstract Block (for types other than Công văn)
-  if (template.category !== 'cong_van' && template.schemaId !== 'cong_van') {
+  if (!isCongVan) {
     let titleName = template.vietnameseCategory.toUpperCase();
     if (template.schemaId === 'quyet_dinh') titleName = 'QUYẾT ĐỊNH';
     else if (template.schemaId === 'thong_bao') titleName = 'THÔNG BÁO';
@@ -448,29 +627,41 @@ export function renderTemplateToTiptapDoc(
       })
     );
 
-    const subject = firstTextValue(values, 'TRICH_YEU', 'subject', 'meetingTitle');
-    if (subject) {
-      const subjectText = subject.startsWith('V/v') || subject.startsWith('Về việc')
-        ? subject
-        : `Về việc ${subject}`;
+    const subject = template.schemaId === 'bien_ban'
+      ? firstTextValue(values, 'TEN_BIEN_BAN', 'TRICH_YEU', 'subject', 'meetingTitle')
+      : template.schemaId === 'thu_moi'
+        ? firstTextValue(values, 'LY_DO', 'TRICH_YEU', 'subject', 'meetingTitle')
+        : firstTextValue(values, 'TRICH_YEU', 'subject', 'meetingTitle');
+    const subjectText = subject || (template.schemaId === 'bien_ban'
+      ? '[Tên/nội dung biên bản]'
+      : '[Trích yếu nội dung]');
 
-      docContent.push(
-        makeParagraph(subjectText, {
-          textAlign: 'center',
-          fontSize: 13,
-          bold: true,
-          lineSpacing: 1.2,
-          spaceBefore: 2,
-          spaceAfter: 4,
-        })
-      );
-      docContent.push(makeAdminRule('ABSTRACT', 35));
-    }
+    docContent.push(
+      makeParagraph(subjectText, {
+        textAlign: 'center',
+        fontSize: 13,
+        bold: true,
+        lineSpacing: 1.2,
+        spaceBefore: 2,
+        spaceAfter: 4,
+      })
+    );
+    docContent.push(
+      makeAdminRule('ABSTRACT', subjectText, 13, DEFAULT_ADMIN_DOCUMENT_WIDTH_PT, true)
+    );
   }
 
   // 3. Body Sections
-  if (firstTextValue(values, 'KINH_GUI', 'directRecipients')) {
-    const addresseeText = firstTextValue(values, 'KINH_GUI', 'directRecipients')!;
+  const addresseeLabel = getAddresseeLabel(template.schemaId);
+  if (addresseeLabel) {
+    const suppliedAddressee = firstTextValue(values, 'KINH_GUI', 'directRecipients');
+    const isRequiredAddressee = ['cong_van', 'to_trinh', 'thu_moi'].includes(template.schemaId);
+    const addresseeText = suppliedAddressee || (isRequiredAddressee
+      ? (addresseeLabel === 'Kính mời'
+        ? '[Cơ quan, tổ chức hoặc cá nhân được mời]'
+        : '[Cơ quan, tổ chức hoặc cá nhân nhận văn bản]')
+      : undefined);
+    if (addresseeText) {
     docContent.push({
       type: 'paragraph',
       attrs: {
@@ -483,94 +674,14 @@ export function renderTemplateToTiptapDoc(
         firstLineIndentMm: 0,
       },
       content: [
-        { type: 'text', marks: [{ type: 'bold' }], text: 'Kính gửi: ' },
+        { type: 'text', marks: [{ type: 'bold' }], text: `${addresseeLabel}: ` },
         { type: 'text', text: addresseeText },
       ],
     });
+    }
   }
 
-  // Schema-specific body sections
-  if (template.schemaId === 'quyet_dinh') {
-    const legalBases = sanitizeMultilineInput(values.CAN_CU || values.legalBases);
-    for (const base of legalBases) {
-      docContent.push(
-        makeParagraph(base, {
-          textAlign: 'justify',
-          fontSize: 13,
-          italic: true,
-          lineSpacing: 1.2,
-          firstLineIndentMm: 12.7,
-          spaceBefore: 2,
-          spaceAfter: 2,
-        })
-      );
-    }
-
-    docContent.push(
-      makeParagraph('QUYẾT ĐỊNH:', {
-        textAlign: 'center',
-        fontSize: 13,
-        bold: true,
-        lineSpacing: 1.2,
-        spaceBefore: 6,
-        spaceAfter: 6,
-      })
-    );
-
-    const clauses = sanitizeMultilineInput(values.QUYET_DINH_DIEU || values.decisionClauses);
-    for (const clause of clauses) {
-      docContent.push(
-        makeParagraph(clause, {
-          textAlign: 'justify',
-          fontSize: 13,
-          lineSpacing: 1.2,
-          firstLineIndentMm: 12.7,
-          spaceBefore: 2,
-          spaceAfter: 4,
-        })
-      );
-    }
-  } else if (values.NOI_DUNG || values.body) {
-    const bodyParagraphs = sanitizeMultilineInput(values.NOI_DUNG || values.body);
-    for (const para of bodyParagraphs) {
-      const renderedPara = replacePlaceholdersInText(para, values);
-      docContent.push(
-        makeParagraph(renderedPara, {
-          textAlign: 'justify',
-          fontSize: 13,
-          lineSpacing: 1.2,
-          firstLineIndentMm: 12.7,
-          spaceBefore: 2,
-          spaceAfter: 2,
-        })
-      );
-    }
-  } else if (template.initialBodyParagraphs && template.initialBodyParagraphs.length > 0) {
-    for (const para of template.initialBodyParagraphs) {
-      const renderedPara = replacePlaceholdersInText(para, values);
-      docContent.push(
-        makeParagraph(renderedPara, {
-          textAlign: 'justify',
-          fontSize: 13,
-          lineSpacing: 1.2,
-          firstLineIndentMm: 12.7,
-          spaceBefore: 2,
-          spaceAfter: 2,
-        })
-      );
-    }
-  } else {
-    docContent.push(
-      makeParagraph('Nội dung văn bản chi tiết đang được soạn thảo...', {
-        textAlign: 'justify',
-        fontSize: 13,
-        lineSpacing: 1.2,
-        firstLineIndentMm: 12.7,
-        spaceBefore: 4,
-        spaceAfter: 4,
-      })
-    );
-  }
+  appendBodyContent(docContent, template.schemaId, values);
 
   // 4. Administrative 2-Column Footer Table
   docContent.push(buildFooterTable(template, values));
@@ -601,7 +712,7 @@ export function fillTemplateFieldsInDoc(
   let replacedPlaceholders = 0;
   const unfilledPlaceholders: string[] = [];
 
-  const place = firstTextValue(values, 'place', 'diaDanh') || 'Hà Nội';
+  const place = firstTextValue(values, 'place', 'diaDanh') || '[Địa danh]';
   const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'date');
   const newDateStr = rawDate ? formatAdministrativeDate(place, rawDate) : null;
   const newDocNumber = firstTextValue(values, 'SO_KY_HIEU', 'documentNumber') || null;

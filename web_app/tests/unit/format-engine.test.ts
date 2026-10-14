@@ -470,6 +470,52 @@ describe('Format Engine: NĐ 30/2020 Administrative Format Evaluation', () => {
     expect(components[0].paragraphIndex).toBe(0);
   });
 
+  it('does not flag ordinary terminal punctuation on one inline Công văn addressee', () => {
+    const lines = [
+      'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
+      'Độc lập - Tự do - Hạnh phúc',
+      'Số: 01/TVCI-VP',
+      'Hà Nội, ngày 14 tháng 10 năm 2026',
+      'V/v triển khai công việc',
+      'Kính gửi: Ban Lãnh đạo Viện.',
+    ];
+    const snapshots: ParagraphSnapshot[] = lines.map((text, index) => ({
+      id: `addressee-${index}`,
+      index,
+      text,
+      fontName: 'Times New Roman',
+      fontSize: 13,
+      bold: index === 0 || index === 1,
+      alignment: index === 5 ? 'Left' : 'Centered',
+      spaceBefore: 0,
+      spaceAfter: 0,
+    }));
+
+    const summary = evaluateDocumentRules(snapshots, 'NĐ30_TVCI');
+
+    expect(summary.issues.some((issue) => issue.ruleId === 'text.addressee.noTrailingPunctuation')).toBe(false);
+  });
+
+  it('does not apply Kính gửi formatting rules to a Thông báo', () => {
+    const lines = ['THÔNG BÁO', 'Lịch bảo trì hệ thống', 'Kính gửi: Toàn thể cán bộ.'];
+    const snapshots: ParagraphSnapshot[] = lines.map((text, index) => ({
+      id: `notice-${index}`,
+      index,
+      text,
+      fontName: 'Times New Roman',
+      fontSize: 13,
+      alignment: 'Left',
+      spaceBefore: 0,
+      spaceAfter: 0,
+    }));
+
+    const summary = evaluateDocumentRules(snapshots, 'NĐ30_TVCI');
+
+    expect(summary.results.find((result) => result.ruleId === 'recipients.addressee')?.status)
+      .toBe('NOT_APPLICABLE');
+    expect(summary.issues.some((issue) => issue.ruleId.startsWith('text.addressee.'))).toBe(false);
+  });
+
   it('classifies Title Case Agency Name in header zone (first 4 lines)', () => {
     const paragraphs = [
       'Trung tâm Thử nghiệm - Kiểm định Công nghiệp',

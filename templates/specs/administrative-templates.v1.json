@@ -1,6 +1,6 @@
 {
-  "ruleSpecVersion": "1.0.2",
-  "generatorVersion": "1.0.1",
+  "ruleSpecVersion": "1.0.3",
+  "generatorVersion": "1.0.2",
   "sources": [
     {
       "key": "nd30",
@@ -234,7 +234,8 @@
       "uppercase": true,
       "bold": true,
       "alignment": "center",
-      "bottomRule": true
+      "bottomRule": true,
+      "bottomRuleTextRatio": 0.4
     },
     "organizationDepartment": {
       "fontPt": 11,
@@ -254,7 +255,8 @@
       "fontPt": 13,
       "bold": true,
       "alignment": "center",
-      "bottomRule": true
+      "bottomRule": true,
+      "bottomRuleTextRatio": 1.0
     },
     "symbol": {
       "fontPt": 13,
@@ -289,7 +291,8 @@
       "alignment": "center",
       "spaceBeforePt": 2,
       "spaceAfterPt": 4,
-      "bottomRule": true
+      "bottomRule": true,
+      "bottomRuleTextRatio": 0.4
     },
     "bodyParagraph": {
       "fontPt": 13,

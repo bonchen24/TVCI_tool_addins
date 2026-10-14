@@ -1,20 +1,20 @@
 /** Generated from canonical_templates/generated/provenance.json and qa/canonical-template-reports/*.json. Do not edit by hand. */
 export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
   "formatVersion": 1,
-  "ruleSpecVersion": "1.0.2",
-  "generatorVersion": "1.0.1",
-  "generatorSha256": "99e35ca664d69d77a45d9e8f4873423475c320352bf7f143c85c2cd3e26327c1",
+  "ruleSpecVersion": "1.0.3",
+  "generatorVersion": "1.0.2",
+  "generatorSha256": "9260ea6952c5b599e3274ca29f31f5b50c7b6f8d5857a649f5f31e115d733ac4",
   "qaReportSha256": {
-    "qa/canonical-template-reports/structural.json": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
-    "qa/canonical-template-reports/deterministic.json": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
-    "qa/canonical-template-reports/runtime-parity.json": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
-    "qa/canonical-template-reports/visual.json": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a"
+    "qa/canonical-template-reports/structural.json": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
+    "qa/canonical-template-reports/deterministic.json": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
+    "qa/canonical-template-reports/runtime-parity.json": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
+    "qa/canonical-template-reports/visual.json": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178"
   },
   "templates": [
     {
       "canonicalFile": "iemm/01-quyet-dinh-ca-biet.docx",
       "canonicalPath": "canonical_templates/generated/iemm/01-quyet-dinh-ca-biet.docx",
-      "canonicalSha256": "60ba378ee04a5d10f1ad7cac1f0c364c41dfb358a8f7dda41fd1170c9bc2bb24",
+      "canonicalSha256": "60661d680bc938969a31ac71a4ebfce8e43b58ff6bdbc86d411291ee70fdb629",
       "catalogIds": [
         "iemm-qd-001",
         "web:iemm-01"
@@ -22,7 +22,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-quyet-dinh-ca-biet",
@@ -75,15 +75,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "60ba378ee04a5d10f1ad7cac1f0c364c41dfb358a8f7dda41fd1170c9bc2bb24",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "60661d680bc938969a31ac71a4ebfce8e43b58ff6bdbc86d411291ee70fdb629",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/01-quyet-dinh-ca-biet.docx",
-      "runtimeSha256": "60ba378ee04a5d10f1ad7cac1f0c364c41dfb358a8f7dda41fd1170c9bc2bb24",
+      "runtimeSha256": "60661d680bc938969a31ac71a4ebfce8e43b58ff6bdbc86d411291ee70fdb629",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -92,21 +92,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "decision_individual",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/02-quyet-dinh-ban-hanh-van-ban.docx",
       "canonicalPath": "canonical_templates/generated/iemm/02-quyet-dinh-ban-hanh-van-ban.docx",
-      "canonicalSha256": "219f6da2f1b9c8c864da3f2ab2badb6e4a34984f16c9a75edfa324638b475c8b",
+      "canonicalSha256": "1f8014d74983211946891a65bef819ef842376ee072802bcb3249109a1caeb98",
       "catalogIds": [
         "iemm-qd-ban-hanh-001",
         "web:iemm-02"
@@ -114,7 +114,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-quyet-dinh-ban-hanh",
@@ -159,15 +159,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "219f6da2f1b9c8c864da3f2ab2badb6e4a34984f16c9a75edfa324638b475c8b",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "1f8014d74983211946891a65bef819ef842376ee072802bcb3249109a1caeb98",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/02-quyet-dinh-ban-hanh-van-ban.docx",
-      "runtimeSha256": "219f6da2f1b9c8c864da3f2ab2badb6e4a34984f16c9a75edfa324638b475c8b",
+      "runtimeSha256": "1f8014d74983211946891a65bef819ef842376ee072802bcb3249109a1caeb98",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -176,28 +176,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "decision_issue",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/03-quy-che-quy-dinh.docx",
       "canonicalPath": "canonical_templates/generated/iemm/03-quy-che-quy-dinh.docx",
-      "canonicalSha256": "69e2b23bf28d462a0e6a327558577cc83cbaf40390ac0a2caca7e5af7c718228",
+      "canonicalSha256": "972cbdfb0051480c340d0a49ce0ba0b41a1401100e90319faf49de04954782a5",
       "catalogIds": [
         "iemm-quy-che-001"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-quy-che",
@@ -234,15 +234,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "69e2b23bf28d462a0e6a327558577cc83cbaf40390ac0a2caca7e5af7c718228",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "972cbdfb0051480c340d0a49ce0ba0b41a1401100e90319faf49de04954782a5",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/03-quy-che-quy-dinh.docx",
-      "runtimeSha256": "69e2b23bf28d462a0e6a327558577cc83cbaf40390ac0a2caca7e5af7c718228",
+      "runtimeSha256": "972cbdfb0051480c340d0a49ce0ba0b41a1401100e90319faf49de04954782a5",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -251,28 +251,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "regulation",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/04-van-ban-ban-hanh-kem-theo-quyet-dinh.docx",
       "canonicalPath": "canonical_templates/generated/iemm/04-van-ban-ban-hanh-kem-theo-quyet-dinh.docx",
-      "canonicalSha256": "abfac4d124ab82bbbff73561dfb580e8706bd108fa6768325b40578fb428f775",
+      "canonicalSha256": "d121a6a039a01b83c4d35a799fcaafed2e087300480777129da3ce32de072e20",
       "catalogIds": [
         "iemm-van-ban-kem-quyet-dinh-001"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-van-ban-kem-quyet-dinh",
@@ -309,15 +309,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "abfac4d124ab82bbbff73561dfb580e8706bd108fa6768325b40578fb428f775",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "d121a6a039a01b83c4d35a799fcaafed2e087300480777129da3ce32de072e20",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/04-van-ban-ban-hanh-kem-theo-quyet-dinh.docx",
-      "runtimeSha256": "abfac4d124ab82bbbff73561dfb580e8706bd108fa6768325b40578fb428f775",
+      "runtimeSha256": "d121a6a039a01b83c4d35a799fcaafed2e087300480777129da3ce32de072e20",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -326,21 +326,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "accompanying_document",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/05-cong-van-hanh-chinh.docx",
       "canonicalPath": "canonical_templates/generated/iemm/05-cong-van-hanh-chinh.docx",
-      "canonicalSha256": "5bc60cc0c92a77cc7450801c333ac244aee6209ecd3fc540e13285133909bab7",
+      "canonicalSha256": "6a07f47a42a9c82012158429adbebfc08668143b472402d910e4b6c05a232383",
       "catalogIds": [
         "iemm-cv-001",
         "web:iemm-03"
@@ -348,7 +348,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-cong-van",
@@ -409,15 +409,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "5bc60cc0c92a77cc7450801c333ac244aee6209ecd3fc540e13285133909bab7",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "6a07f47a42a9c82012158429adbebfc08668143b472402d910e4b6c05a232383",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/05-cong-van-hanh-chinh.docx",
-      "runtimeSha256": "5bc60cc0c92a77cc7450801c333ac244aee6209ecd3fc540e13285133909bab7",
+      "runtimeSha256": "6a07f47a42a9c82012158429adbebfc08668143b472402d910e4b6c05a232383",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -426,21 +426,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "official_letter",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/06-thong-bao-noi-bo-vien.docx",
       "canonicalPath": "canonical_templates/generated/iemm/06-thong-bao-noi-bo-vien.docx",
-      "canonicalSha256": "6d3a6a34f4e483047b0e20ef17a3d9e30f11eae6fcf7912d2031f2c8af6bf0ab",
+      "canonicalSha256": "4a7954ae6f3ac35b92f828ff9e39ca0653f58b00272785b129f8478e81bb7226",
       "catalogIds": [
         "iemm-tb-001",
         "web:iemm-05"
@@ -448,7 +448,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-thong-bao",
@@ -501,15 +501,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "6d3a6a34f4e483047b0e20ef17a3d9e30f11eae6fcf7912d2031f2c8af6bf0ab",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "4a7954ae6f3ac35b92f828ff9e39ca0653f58b00272785b129f8478e81bb7226",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/06-thong-bao-noi-bo-vien.docx",
-      "runtimeSha256": "6d3a6a34f4e483047b0e20ef17a3d9e30f11eae6fcf7912d2031f2c8af6bf0ab",
+      "runtimeSha256": "4a7954ae6f3ac35b92f828ff9e39ca0653f58b00272785b129f8478e81bb7226",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -518,21 +518,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "internal_notice",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/07-to-trinh-cua-vien.docx",
       "canonicalPath": "canonical_templates/generated/iemm/07-to-trinh-cua-vien.docx",
-      "canonicalSha256": "f29c96533e212844549352444c420a5ec14dd844fb1bf798c8efb2b3c318be9c",
+      "canonicalSha256": "29779665ac5738ba066b57a214a1f04b4f20c9e5aecb16ed51083f839492feca",
       "catalogIds": [
         "iemm-tt-001",
         "web:iemm-04"
@@ -540,7 +540,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-to-trinh-vien",
@@ -585,15 +585,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "f29c96533e212844549352444c420a5ec14dd844fb1bf798c8efb2b3c318be9c",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "29779665ac5738ba066b57a214a1f04b4f20c9e5aecb16ed51083f839492feca",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/07-to-trinh-cua-vien.docx",
-      "runtimeSha256": "f29c96533e212844549352444c420a5ec14dd844fb1bf798c8efb2b3c318be9c",
+      "runtimeSha256": "29779665ac5738ba066b57a214a1f04b4f20c9e5aecb16ed51083f839492feca",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -602,21 +602,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "proposal_institute",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/08-to-trinh-cua-don-vi-gui-vien.docx",
       "canonicalPath": "canonical_templates/generated/iemm/08-to-trinh-cua-don-vi-gui-vien.docx",
-      "canonicalSha256": "a26888bc7187f00666178186266bdb3530ff0e4a94de2dc98f32500747f502c0",
+      "canonicalSha256": "1f90eccb1030152c8a2f69244d8e62c0474af09cad600b80f0150005ecc32c4b",
       "catalogIds": [
         "iemm-to-trinh-noi-bo-001",
         "web:iemm-tt-nb"
@@ -624,7 +624,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-to-trinh-don-vi",
@@ -661,15 +661,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "a26888bc7187f00666178186266bdb3530ff0e4a94de2dc98f32500747f502c0",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "1f90eccb1030152c8a2f69244d8e62c0474af09cad600b80f0150005ecc32c4b",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/08-to-trinh-cua-don-vi-gui-vien.docx",
-      "runtimeSha256": "a26888bc7187f00666178186266bdb3530ff0e4a94de2dc98f32500747f502c0",
+      "runtimeSha256": "1f90eccb1030152c8a2f69244d8e62c0474af09cad600b80f0150005ecc32c4b",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -678,21 +678,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "proposal_unit",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/09-bien-ban.docx",
       "canonicalPath": "canonical_templates/generated/iemm/09-bien-ban.docx",
-      "canonicalSha256": "12127fbc2f7c07abc9bf41625348f0a1a8a584baf1a8619cc0e1d19dc3d3aedb",
+      "canonicalSha256": "aedbdec0003ea51c3a74601df1b4e4c25a023e853dbc965239e75cd7c45f8575",
       "catalogIds": [
         "iemm-bb-001",
         "web:iemm-06"
@@ -700,7 +700,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-bien-ban",
@@ -737,15 +737,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "12127fbc2f7c07abc9bf41625348f0a1a8a584baf1a8619cc0e1d19dc3d3aedb",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "aedbdec0003ea51c3a74601df1b4e4c25a023e853dbc965239e75cd7c45f8575",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/09-bien-ban.docx",
-      "runtimeSha256": "12127fbc2f7c07abc9bf41625348f0a1a8a584baf1a8619cc0e1d19dc3d3aedb",
+      "runtimeSha256": "aedbdec0003ea51c3a74601df1b4e4c25a023e853dbc965239e75cd7c45f8575",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -754,28 +754,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "minutes",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/10-van-ban-co-ten-loai.docx",
       "canonicalPath": "canonical_templates/generated/iemm/10-van-ban-co-ten-loai.docx",
-      "canonicalSha256": "81ec45e7329a43cae658e909369aeda5f1b6cfe0300a2e113f4bb764dd78527b",
+      "canonicalSha256": "5a901d080753e32c392725b5a6fc6e9e03fdac29ec6ee85761a32ad5abe08cf8",
       "catalogIds": [
         "iemm-van-ban-co-ten-loai-001"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-van-ban-co-ten-loai",
@@ -820,15 +820,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "81ec45e7329a43cae658e909369aeda5f1b6cfe0300a2e113f4bb764dd78527b",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "5a901d080753e32c392725b5a6fc6e9e03fdac29ec6ee85761a32ad5abe08cf8",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/10-van-ban-co-ten-loai.docx",
-      "runtimeSha256": "81ec45e7329a43cae658e909369aeda5f1b6cfe0300a2e113f4bb764dd78527b",
+      "runtimeSha256": "5a901d080753e32c392725b5a6fc6e9e03fdac29ec6ee85761a32ad5abe08cf8",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -837,28 +837,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "general_titled_document",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/11-ban-sao-van-ban.docx",
       "canonicalPath": "canonical_templates/generated/iemm/11-ban-sao-van-ban.docx",
-      "canonicalSha256": "eac4d4f3d7f4d82c1d06e09ceec32336a69593f3e87b6363202414760da06ca4",
+      "canonicalSha256": "90c861c06d194d72a3d93833a505945f248bdf60df6559b5235a1b30ac57f1c0",
       "catalogIds": [
         "iemm-ban-sao-001"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-ban-sao",
@@ -895,15 +895,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "eac4d4f3d7f4d82c1d06e09ceec32336a69593f3e87b6363202414760da06ca4",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "90c861c06d194d72a3d93833a505945f248bdf60df6559b5235a1b30ac57f1c0",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/11-ban-sao-van-ban.docx",
-      "runtimeSha256": "eac4d4f3d7f4d82c1d06e09ceec32336a69593f3e87b6363202414760da06ca4",
+      "runtimeSha256": "90c861c06d194d72a3d93833a505945f248bdf60df6559b5235a1b30ac57f1c0",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -912,21 +912,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "certified_copy",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/12-thu-moi-hop.docx",
       "canonicalPath": "canonical_templates/generated/iemm/12-thu-moi-hop.docx",
-      "canonicalSha256": "a04f200f84a5991b0d25d658d43c24869949056785052d59a339fb095185d775",
+      "canonicalSha256": "5bf7ddbe5fd9a6ff5437116f13079295c5e7cbccf42697933473041a4e05e2a1",
       "catalogIds": [
         "iemm-thu-moi-001",
         "web:iemm-10",
@@ -935,7 +935,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-thu-moi",
@@ -972,15 +972,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "a04f200f84a5991b0d25d658d43c24869949056785052d59a339fb095185d775",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "5bf7ddbe5fd9a6ff5437116f13079295c5e7cbccf42697933473041a4e05e2a1",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/12-thu-moi-hop.docx",
-      "runtimeSha256": "a04f200f84a5991b0d25d658d43c24869949056785052d59a339fb095185d775",
+      "runtimeSha256": "5bf7ddbe5fd9a6ff5437116f13079295c5e7cbccf42697933473041a4e05e2a1",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -989,28 +989,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "meeting_invitation",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/13-thu-bao-hoan-hop.docx",
       "canonicalPath": "canonical_templates/generated/iemm/13-thu-bao-hoan-hop.docx",
-      "canonicalSha256": "5285f5af910e19d67b909dfab0ca84feb12ac93b17e104b9e19ffa904a0fddd8",
+      "canonicalSha256": "7798f18538dfcd8e08e383cb2b10e3c4e86a69b90a9dea081fe5448387eb609a",
       "catalogIds": [
         "iemm-thu-hoan-hop-001"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-thu-hoan-hop",
@@ -1047,15 +1047,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "5285f5af910e19d67b909dfab0ca84feb12ac93b17e104b9e19ffa904a0fddd8",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "7798f18538dfcd8e08e383cb2b10e3c4e86a69b90a9dea081fe5448387eb609a",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/13-thu-bao-hoan-hop.docx",
-      "runtimeSha256": "5285f5af910e19d67b909dfab0ca84feb12ac93b17e104b9e19ffa904a0fddd8",
+      "runtimeSha256": "7798f18538dfcd8e08e383cb2b10e3c4e86a69b90a9dea081fe5448387eb609a",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1064,21 +1064,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "meeting_postponement",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/14-cong-van-dinh-chinh.docx",
       "canonicalPath": "canonical_templates/generated/iemm/14-cong-van-dinh-chinh.docx",
-      "canonicalSha256": "21d446596d3fe588e242e702db4a4169ee54715f73d1cedbccd306c7efaee86d",
+      "canonicalSha256": "1af665952398978f0ffe32c1d7d0aa0202a8c7f4df038eb73d4f1a7f7d956f85",
       "catalogIds": [
         "iemm-cong-van-dinh-chinh-001",
         "web:iemm-14"
@@ -1086,7 +1086,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-cong-van-dinh-chinh",
@@ -1131,15 +1131,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "21d446596d3fe588e242e702db4a4169ee54715f73d1cedbccd306c7efaee86d",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "1af665952398978f0ffe32c1d7d0aa0202a8c7f4df038eb73d4f1a7f7d956f85",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/14-cong-van-dinh-chinh.docx",
-      "runtimeSha256": "21d446596d3fe588e242e702db4a4169ee54715f73d1cedbccd306c7efaee86d",
+      "runtimeSha256": "1af665952398978f0ffe32c1d7d0aa0202a8c7f4df038eb73d4f1a7f7d956f85",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1148,21 +1148,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "correction_letter",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/15-bao-cao.docx",
       "canonicalPath": "canonical_templates/generated/iemm/15-bao-cao.docx",
-      "canonicalSha256": "42b947227359e71797d9135cf026dc85d8c6fe5a7b55b7685bd213f67f74dfed",
+      "canonicalSha256": "7c02a063819c08eb5b098aa4927cc291c62b722f6ebc382839e884e9ca05422c",
       "catalogIds": [
         "iemm-bao-cao-001",
         "web:iemm-07"
@@ -1170,7 +1170,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-bao-cao",
@@ -1215,15 +1215,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "42b947227359e71797d9135cf026dc85d8c6fe5a7b55b7685bd213f67f74dfed",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "7c02a063819c08eb5b098aa4927cc291c62b722f6ebc382839e884e9ca05422c",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/15-bao-cao.docx",
-      "runtimeSha256": "42b947227359e71797d9135cf026dc85d8c6fe5a7b55b7685bd213f67f74dfed",
+      "runtimeSha256": "7c02a063819c08eb5b098aa4927cc291c62b722f6ebc382839e884e9ca05422c",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1232,21 +1232,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "report",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/16-ke-hoach.docx",
       "canonicalPath": "canonical_templates/generated/iemm/16-ke-hoach.docx",
-      "canonicalSha256": "96b6ca3a9c4fd01a16c00d881fea7410be1d9ba4c30cab7da37293b8aeeb649e",
+      "canonicalSha256": "8abc79b7b8a2d5c65034e8413942fcbcd4e5b78dc489f686f44bd7fd469e67b4",
       "catalogIds": [
         "iemm-ke-hoach-001",
         "web:iemm-08"
@@ -1254,7 +1254,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-ke-hoach",
@@ -1299,15 +1299,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "96b6ca3a9c4fd01a16c00d881fea7410be1d9ba4c30cab7da37293b8aeeb649e",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "8abc79b7b8a2d5c65034e8413942fcbcd4e5b78dc489f686f44bd7fd469e67b4",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/16-ke-hoach.docx",
-      "runtimeSha256": "96b6ca3a9c4fd01a16c00d881fea7410be1d9ba4c30cab7da37293b8aeeb649e",
+      "runtimeSha256": "8abc79b7b8a2d5c65034e8413942fcbcd4e5b78dc489f686f44bd7fd469e67b4",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1316,21 +1316,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "plan",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/17-don-xin-nghi-phep.docx",
       "canonicalPath": "canonical_templates/generated/iemm/17-don-xin-nghi-phep.docx",
-      "canonicalSha256": "30f46ceccd44dd9a913b1743e4b5e30ae55b4eca88bf54499f70e60e92f9ce22",
+      "canonicalSha256": "e017a906e9d9bb3915ac974421f6102360755431a779b709d4b136f48a5fee3c",
       "catalogIds": [
         "iemm-nghi-phep-001",
         "web:iemm-12",
@@ -1339,7 +1339,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-don-xin-nghi-phep",
@@ -1368,15 +1368,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "30f46ceccd44dd9a913b1743e4b5e30ae55b4eca88bf54499f70e60e92f9ce22",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "e017a906e9d9bb3915ac974421f6102360755431a779b709d4b136f48a5fee3c",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/17-don-xin-nghi-phep.docx",
-      "runtimeSha256": "30f46ceccd44dd9a913b1743e4b5e30ae55b4eca88bf54499f70e60e92f9ce22",
+      "runtimeSha256": "e017a906e9d9bb3915ac974421f6102360755431a779b709d4b136f48a5fee3c",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "internally-defined",
@@ -1385,28 +1385,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "leave_request",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/18-chuong-trinh-cong-tac.docx",
       "canonicalPath": "canonical_templates/generated/iemm/18-chuong-trinh-cong-tac.docx",
-      "canonicalSha256": "e9a26b7ee51882a292d2c467000240f17049ac7080a38f6addd0960d01e2ecf2",
+      "canonicalSha256": "785a3c15acc336ea0cc9d8331ab58b686e9f9cb3f043559ced8259cd3e497a80",
       "catalogIds": [
         "web:iemm-09"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-chuong-trinh",
@@ -1451,15 +1451,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "e9a26b7ee51882a292d2c467000240f17049ac7080a38f6addd0960d01e2ecf2",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "785a3c15acc336ea0cc9d8331ab58b686e9f9cb3f043559ced8259cd3e497a80",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/18-chuong-trinh-cong-tac.docx",
-      "runtimeSha256": "e9a26b7ee51882a292d2c467000240f17049ac7080a38f6addd0960d01e2ecf2",
+      "runtimeSha256": "785a3c15acc336ea0cc9d8331ab58b686e9f9cb3f043559ced8259cd3e497a80",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1468,28 +1468,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "work_program",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/19-giay-gioi-thieu.docx",
       "canonicalPath": "canonical_templates/generated/iemm/19-giay-gioi-thieu.docx",
-      "canonicalSha256": "8c5b1c38f7a9da6759d42350bd00153534db0c70eccebe0434791f8cafcc6ff6",
+      "canonicalSha256": "db02e2bba14900068697875e4c60bea63cbe0cf5df0f621cf677ff9ad5902e01",
       "catalogIds": [
         "web:iemm-11"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-giay-gioi-thieu",
@@ -1526,15 +1526,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "8c5b1c38f7a9da6759d42350bd00153534db0c70eccebe0434791f8cafcc6ff6",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "db02e2bba14900068697875e4c60bea63cbe0cf5df0f621cf677ff9ad5902e01",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/19-giay-gioi-thieu.docx",
-      "runtimeSha256": "8c5b1c38f7a9da6759d42350bd00153534db0c70eccebe0434791f8cafcc6ff6",
+      "runtimeSha256": "db02e2bba14900068697875e4c60bea63cbe0cf5df0f621cf677ff9ad5902e01",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1543,28 +1543,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "introduction_letter",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "iemm/20-ban-cam-ket.docx",
       "canonicalPath": "canonical_templates/generated/iemm/20-ban-cam-ket.docx",
-      "canonicalSha256": "b882edd611cc9aa3c0715b8e5251a81080f48466598198c07bcad0c2b34f8fd8",
+      "canonicalSha256": "1a70abe214f190970822e3606a0b7ab6ec3a9d26e0a2154f1ac3ccfc18536a30",
       "catalogIds": [
         "web:iemm-13"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "iemm-ban-cam-ket",
@@ -1601,15 +1601,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "b882edd611cc9aa3c0715b8e5251a81080f48466598198c07bcad0c2b34f8fd8",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "1a70abe214f190970822e3606a0b7ab6ec3a9d26e0a2154f1ac3ccfc18536a30",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/iemm/20-ban-cam-ket.docx",
-      "runtimeSha256": "b882edd611cc9aa3c0715b8e5251a81080f48466598198c07bcad0c2b34f8fd8",
+      "runtimeSha256": "1a70abe214f190970822e3606a0b7ab6ec3a9d26e0a2154f1ac3ccfc18536a30",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1618,21 +1618,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "commitment",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "tvci-cong-van.docx",
       "canonicalPath": "canonical_templates/generated/tvci-cong-van.docx",
-      "canonicalSha256": "93614ca5c76f4fcc1f0517e9d72bd87af74c5433bb94c602abaf4fb9e7733023",
+      "canonicalSha256": "6cc35081261e7c80312d607ec08ffe1610fb171e6d29962ac2fdb5130df3f1ff",
       "catalogIds": [
         "tvci-cv-001",
         "web:tvci-cv"
@@ -1640,7 +1640,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "tvci-cong-van",
@@ -1757,15 +1757,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "93614ca5c76f4fcc1f0517e9d72bd87af74c5433bb94c602abaf4fb9e7733023",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "6cc35081261e7c80312d607ec08ffe1610fb171e6d29962ac2fdb5130df3f1ff",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/tvci-cong-van-template.docx",
-      "runtimeSha256": "93614ca5c76f4fcc1f0517e9d72bd87af74c5433bb94c602abaf4fb9e7733023",
+      "runtimeSha256": "6cc35081261e7c80312d607ec08ffe1610fb171e6d29962ac2fdb5130df3f1ff",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1774,21 +1774,21 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "tvci_official_letter",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "tvci-thong-bao.docx",
       "canonicalPath": "canonical_templates/generated/tvci-thong-bao.docx",
-      "canonicalSha256": "226f1c21f98098d824b9ae91618c65afdc1bb08d0a6f8d72c378e603f8ea7e53",
+      "canonicalSha256": "06781467be806f67eaffd6c2c8be14346d956ae026e4246ebfcebf1ab9712c24",
       "catalogIds": [
         "tvci-tb-001",
         "web:tvci-tb"
@@ -1796,7 +1796,7 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "tvci-thong-bao",
@@ -1905,15 +1905,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "226f1c21f98098d824b9ae91618c65afdc1bb08d0a6f8d72c378e603f8ea7e53",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "06781467be806f67eaffd6c2c8be14346d956ae026e4246ebfcebf1ab9712c24",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/tvci-thong-bao-template.docx",
-      "runtimeSha256": "226f1c21f98098d824b9ae91618c65afdc1bb08d0a6f8d72c378e603f8ea7e53",
+      "runtimeSha256": "06781467be806f67eaffd6c2c8be14346d956ae026e4246ebfcebf1ab9712c24",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -1922,28 +1922,28 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "tvci_notice",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     },
     {
       "canonicalFile": "tkv-quyet-dinh.docx",
       "canonicalPath": "canonical_templates/generated/tkv-quyet-dinh.docx",
-      "canonicalSha256": "bc25297d2dca85b3012c680143abf067e87715829e2220a20c10ab8f6c0ccb1d",
+      "canonicalSha256": "116e9204e1eef7dc0aa4aa334f00f80e1bc19d47bf557555fe7566bfde112f13",
       "catalogIds": [
         "web:tkv-qd"
       ],
       "comparison": "byte-exact",
       "deterministicQa": {
         "reportPath": "qa/canonical-template-reports/deterministic.json",
-        "sha256": "2f5e02ceb5c9797d5706a1ca675fbcf9d677b246abfce7c2c5200ed8e3c1c82e",
+        "sha256": "2bb68d8274fbdb9572ffccc5bdee37e3ee014df229b3eed0af20ea6b488baab7",
         "status": "passed"
       },
       "key": "tkv-quyet-dinh",
@@ -2020,15 +2020,15 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       "runtimeParity": {
         "comparison": "byte-exact",
         "reportPath": "qa/canonical-template-reports/runtime-parity.json",
-        "runtimeSha256": "bc25297d2dca85b3012c680143abf067e87715829e2220a20c10ab8f6c0ccb1d",
-        "sha256": "5d3468167211b70666f86973224e8afa0783f3a8603fe6f5b257ef5d244d1b44",
+        "runtimeSha256": "116e9204e1eef7dc0aa4aa334f00f80e1bc19d47bf557555fe7566bfde112f13",
+        "sha256": "6ed683815bc1bdc90d22e2dc43b707d7ac3f18d47f8191e3735106ed0c17d053",
         "status": "passed"
       },
       "runtimePath": "/templates/tkv-quyet-dinh-template.docx",
-      "runtimeSha256": "bc25297d2dca85b3012c680143abf067e87715829e2220a20c10ab8f6c0ccb1d",
+      "runtimeSha256": "116e9204e1eef7dc0aa4aa334f00f80e1bc19d47bf557555fe7566bfde112f13",
       "semanticQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "sourceClassification": "rule-derived",
@@ -2037,41 +2037,41 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
       ],
       "structuralQa": {
         "reportPath": "qa/canonical-template-reports/structural.json",
-        "sha256": "66dc44d7046a6f0a0507754ac39fadcd045038e9da32ba18e076088269813afb",
+        "sha256": "b439c8c7db8aa847f1bf0e3b668cfc80f7e7c9d5c86c7440383de9a8f5d9a870",
         "status": "passed"
       },
       "typeSchema": "tkv_decision",
       "visualQa": {
         "renderer": "LibreOffice 26.2.5.2",
         "reportPath": "qa/canonical-template-reports/visual.json",
-        "sha256": "316a29f205380baad0913b61fa86cd857bd1fe1f2cec03def26335cd6d919d6a",
+        "sha256": "9434e43fbbc30af7df277c53de2fbb0a47d6651e7cc024903b9a59fb4f940178",
         "status": "passed"
       }
     }
   ],
   "runtimeAssets": {
     "/templates/dang-sample.docx": "1abd2abe6a8912f07af4f4788be039ee107efd2e13758eb022e0726a9ea78f5e",
-    "/templates/iemm/01-quyet-dinh-ca-biet.docx": "60ba378ee04a5d10f1ad7cac1f0c364c41dfb358a8f7dda41fd1170c9bc2bb24",
-    "/templates/iemm/02-quyet-dinh-ban-hanh-van-ban.docx": "219f6da2f1b9c8c864da3f2ab2badb6e4a34984f16c9a75edfa324638b475c8b",
-    "/templates/iemm/03-quy-che-quy-dinh.docx": "69e2b23bf28d462a0e6a327558577cc83cbaf40390ac0a2caca7e5af7c718228",
-    "/templates/iemm/04-van-ban-ban-hanh-kem-theo-quyet-dinh.docx": "abfac4d124ab82bbbff73561dfb580e8706bd108fa6768325b40578fb428f775",
-    "/templates/iemm/05-cong-van-hanh-chinh.docx": "5bc60cc0c92a77cc7450801c333ac244aee6209ecd3fc540e13285133909bab7",
-    "/templates/iemm/06-thong-bao-noi-bo-vien.docx": "6d3a6a34f4e483047b0e20ef17a3d9e30f11eae6fcf7912d2031f2c8af6bf0ab",
-    "/templates/iemm/07-to-trinh-cua-vien.docx": "f29c96533e212844549352444c420a5ec14dd844fb1bf798c8efb2b3c318be9c",
-    "/templates/iemm/08-to-trinh-cua-don-vi-gui-vien.docx": "a26888bc7187f00666178186266bdb3530ff0e4a94de2dc98f32500747f502c0",
-    "/templates/iemm/09-bien-ban.docx": "12127fbc2f7c07abc9bf41625348f0a1a8a584baf1a8619cc0e1d19dc3d3aedb",
+    "/templates/iemm/01-quyet-dinh-ca-biet.docx": "60661d680bc938969a31ac71a4ebfce8e43b58ff6bdbc86d411291ee70fdb629",
+    "/templates/iemm/02-quyet-dinh-ban-hanh-van-ban.docx": "1f8014d74983211946891a65bef819ef842376ee072802bcb3249109a1caeb98",
+    "/templates/iemm/03-quy-che-quy-dinh.docx": "972cbdfb0051480c340d0a49ce0ba0b41a1401100e90319faf49de04954782a5",
+    "/templates/iemm/04-van-ban-ban-hanh-kem-theo-quyet-dinh.docx": "d121a6a039a01b83c4d35a799fcaafed2e087300480777129da3ce32de072e20",
+    "/templates/iemm/05-cong-van-hanh-chinh.docx": "6a07f47a42a9c82012158429adbebfc08668143b472402d910e4b6c05a232383",
+    "/templates/iemm/06-thong-bao-noi-bo-vien.docx": "4a7954ae6f3ac35b92f828ff9e39ca0653f58b00272785b129f8478e81bb7226",
+    "/templates/iemm/07-to-trinh-cua-vien.docx": "29779665ac5738ba066b57a214a1f04b4f20c9e5aecb16ed51083f839492feca",
+    "/templates/iemm/08-to-trinh-cua-don-vi-gui-vien.docx": "1f90eccb1030152c8a2f69244d8e62c0474af09cad600b80f0150005ecc32c4b",
+    "/templates/iemm/09-bien-ban.docx": "aedbdec0003ea51c3a74601df1b4e4c25a023e853dbc965239e75cd7c45f8575",
     "/templates/iemm/10-van-ban-chung.docx": "f1a07e1e982af0ac060540b32509b7e703d64a890e4fe3c58a23fdf1780a266f",
-    "/templates/iemm/10-van-ban-co-ten-loai.docx": "81ec45e7329a43cae658e909369aeda5f1b6cfe0300a2e113f4bb764dd78527b",
-    "/templates/iemm/11-ban-sao-van-ban.docx": "eac4d4f3d7f4d82c1d06e09ceec32336a69593f3e87b6363202414760da06ca4",
-    "/templates/iemm/12-thu-moi-hop.docx": "a04f200f84a5991b0d25d658d43c24869949056785052d59a339fb095185d775",
-    "/templates/iemm/13-thu-bao-hoan-hop.docx": "5285f5af910e19d67b909dfab0ca84feb12ac93b17e104b9e19ffa904a0fddd8",
-    "/templates/iemm/14-cong-van-dinh-chinh.docx": "21d446596d3fe588e242e702db4a4169ee54715f73d1cedbccd306c7efaee86d",
-    "/templates/iemm/15-bao-cao.docx": "42b947227359e71797d9135cf026dc85d8c6fe5a7b55b7685bd213f67f74dfed",
-    "/templates/iemm/16-ke-hoach.docx": "96b6ca3a9c4fd01a16c00d881fea7410be1d9ba4c30cab7da37293b8aeeb649e",
-    "/templates/iemm/17-don-xin-nghi-phep.docx": "30f46ceccd44dd9a913b1743e4b5e30ae55b4eca88bf54499f70e60e92f9ce22",
-    "/templates/iemm/18-chuong-trinh-cong-tac.docx": "e9a26b7ee51882a292d2c467000240f17049ac7080a38f6addd0960d01e2ecf2",
-    "/templates/iemm/19-giay-gioi-thieu.docx": "8c5b1c38f7a9da6759d42350bd00153534db0c70eccebe0434791f8cafcc6ff6",
-    "/templates/iemm/20-ban-cam-ket.docx": "b882edd611cc9aa3c0715b8e5251a81080f48466598198c07bcad0c2b34f8fd8",
+    "/templates/iemm/10-van-ban-co-ten-loai.docx": "5a901d080753e32c392725b5a6fc6e9e03fdac29ec6ee85761a32ad5abe08cf8",
+    "/templates/iemm/11-ban-sao-van-ban.docx": "90c861c06d194d72a3d93833a505945f248bdf60df6559b5235a1b30ac57f1c0",
+    "/templates/iemm/12-thu-moi-hop.docx": "5bf7ddbe5fd9a6ff5437116f13079295c5e7cbccf42697933473041a4e05e2a1",
+    "/templates/iemm/13-thu-bao-hoan-hop.docx": "7798f18538dfcd8e08e383cb2b10e3c4e86a69b90a9dea081fe5448387eb609a",
+    "/templates/iemm/14-cong-van-dinh-chinh.docx": "1af665952398978f0ffe32c1d7d0aa0202a8c7f4df038eb73d4f1a7f7d956f85",
+    "/templates/iemm/15-bao-cao.docx": "7c02a063819c08eb5b098aa4927cc291c62b722f6ebc382839e884e9ca05422c",
+    "/templates/iemm/16-ke-hoach.docx": "8abc79b7b8a2d5c65034e8413942fcbcd4e5b78dc489f686f44bd7fd469e67b4",
+    "/templates/iemm/17-don-xin-nghi-phep.docx": "e017a906e9d9bb3915ac974421f6102360755431a779b709d4b136f48a5fee3c",
+    "/templates/iemm/18-chuong-trinh-cong-tac.docx": "785a3c15acc336ea0cc9d8331ab58b686e9f9cb3f043559ced8259cd3e497a80",
+    "/templates/iemm/19-giay-gioi-thieu.docx": "db02e2bba14900068697875e4c60bea63cbe0cf5df0f621cf677ff9ad5902e01",
+    "/templates/iemm/20-ban-cam-ket.docx": "1a70abe214f190970822e3606a0b7ab6ec3a9d26e0a2154f1ac3ccfc18536a30",
     "/templates/iemm-bien-ban-template.docx": "94a28c391a4440f2332de4d0f52b19fb83fa087498b3a2ead7a56b5b5df174c5",
     "/templates/iemm-cong-van-template.docx": "9088dc7b279787a6b8f8391de4a17067e079e654493668fdd99e080522dad6f3",
     "/templates/iemm-don-xin-nghi-phep-template.docx": "ecec4bdbd864cf0756d7ab7ec072f8e354c7878f041219be82cc80149fccfe1d",
@@ -2083,10 +2083,10 @@ export const GENERATED_CANONICAL_TEMPLATE_METADATA = {
     "/templates/iemm-to-trinh-template.docx": "ac6faec89fc0fe336633d9560d494dd72b9064290cd78ecbe3009612a8aa8f16",
     "/templates/iemm-van-ban-co-ten-loai-template.docx": "f1a07e1e982af0ac060540b32509b7e703d64a890e4fe3c58a23fdf1780a266f",
     "/templates/sample-template.docx": "d1499de6439709029e6756552adfc99b5b96192fbebad1dd6c711229a3790b94",
-    "/templates/tkv-quyet-dinh-template.docx": "bc25297d2dca85b3012c680143abf067e87715829e2220a20c10ab8f6c0ccb1d",
+    "/templates/tkv-quyet-dinh-template.docx": "116e9204e1eef7dc0aa4aa334f00f80e1bc19d47bf557555fe7566bfde112f13",
     "/templates/tkv-sample.docx": "8e1087b596157b44ae05b98827ce8fae2daa4de843703bc556aae6a43e0dc174",
-    "/templates/tvci-cong-van-template.docx": "93614ca5c76f4fcc1f0517e9d72bd87af74c5433bb94c602abaf4fb9e7733023",
+    "/templates/tvci-cong-van-template.docx": "6cc35081261e7c80312d607ec08ffe1610fb171e6d29962ac2fdb5130df3f1ff",
     "/templates/tvci-sample.docx": "aac92663d74536c7534d2f7970b69bfc5275d4b823244963256c70c3da7f9a5a",
-    "/templates/tvci-thong-bao-template.docx": "226f1c21f98098d824b9ae91618c65afdc1bb08d0a6f8d72c378e603f8ea7e53"
+    "/templates/tvci-thong-bao-template.docx": "06781467be806f67eaffd6c2c8be14346d956ae026e4246ebfcebf1ab9712c24"
   }
 } as const;

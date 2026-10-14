@@ -1,7 +1,20 @@
 'use client';
 
-import React, { useState } from 'react';
-import { AlertCircle, CheckCircle2, Download, PanelLeftClose, PanelLeftOpen, Plus, Save, Settings, Upload, UserRound } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronDown,
+  Download,
+  MoreHorizontal,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  Save,
+  Settings,
+  Upload,
+  UserRound,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 
@@ -46,7 +59,12 @@ export function Header({
 }: HeaderProps) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(documentTitle);
+  const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const fileMenuRef = useRef<HTMLDivElement>(null);
+  const fileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const accountMenuTriggerRef = useRef<HTMLButtonElement>(null);
 
   const handleTitleSubmit = () => {
     setEditingTitle(false);
@@ -54,10 +72,73 @@ export function Header({
     else setTempTitle(documentTitle);
   };
 
+  useEffect(() => {
+    if (fileMenuOpen) {
+      fileMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    }
+  }, [fileMenuOpen]);
+
+  useEffect(() => {
+    if (!fileMenuOpen && !accountMenuOpen) return;
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !fileMenuRef.current?.contains(target)) setFileMenuOpen(false);
+      if (target instanceof Node && !accountMenuRef.current?.contains(target)) setAccountMenuOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        if (fileMenuOpen) {
+          event.stopPropagation();
+          setFileMenuOpen(false);
+          fileMenuTriggerRef.current?.focus();
+        } else if (accountMenuOpen) {
+          event.stopPropagation();
+          setAccountMenuOpen(false);
+          accountMenuTriggerRef.current?.focus();
+        }
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [fileMenuOpen, accountMenuOpen]);
+
+  const handleFileMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+    const items = Array.from(fileMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    if (!items.length) return;
+
+    event.preventDefault();
+    const currentIndex = items.indexOf(document.activeElement as HTMLElement);
+    const nextIndex = event.key === 'Home'
+      ? 0
+      : event.key === 'End'
+        ? items.length - 1
+        : (currentIndex + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items[nextIndex]?.focus();
+  };
+
+  const runFileAction = (action: () => void) => {
+    setFileMenuOpen(false);
+    action();
+  };
+
+  const saveStatus = !driveConnected
+    ? { label: 'Chỉ trong phiên', variant: 'warning' as const, Icon: AlertCircle }
+    : isSaved
+      ? { label: 'Đã lưu vào Drive', variant: 'success' as const, Icon: CheckCircle2 }
+      : { label: 'Chưa lưu', variant: 'warning' as const, Icon: AlertCircle };
+
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center justify-between gap-1 overflow-visible border-b border-slate-200 bg-white px-2 shadow-sm sm:gap-2 sm:px-4">
-      <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-4">
-        <div className="flex shrink-0 items-center gap-1 border-r-0 pr-0 sm:gap-2.5 sm:border-r sm:border-slate-200 sm:pr-3">
+    <header className="relative z-20 flex min-h-[5.5rem] shrink-0 flex-col justify-center gap-2 overflow-visible border-b border-slate-200 bg-white px-2 py-2 shadow-sm sm:px-4 lg:min-h-0 lg:h-14 lg:flex-row lg:items-center lg:justify-between lg:gap-2 lg:py-0">
+      <div className="flex min-w-0 w-full items-center gap-1 sm:gap-4 lg:flex-1">
+        <div className="hidden shrink-0 items-center gap-1 border-r-0 pr-0 sm:flex sm:gap-2.5 lg:border-r lg:border-slate-200 lg:pr-3">
           <img src="/brand/iemm.jpg" alt="Logo IEMM" width={399} height={392} className="h-6 w-6 shrink-0 object-contain sm:h-8 sm:w-8" />
           <img src="/brand/tvci.png" alt="Logo TVCI" width={250} height={147} className="h-4 w-7 shrink-0 object-contain sm:h-6 sm:w-10" />
           <div className="hidden min-w-0 flex-col md:flex">
@@ -68,68 +149,232 @@ export function Header({
 
         <div data-testid="header-title-container" className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-2">
           {editingTitle ? (
-            <input type="text" value={tempTitle} autoFocus onChange={(event) => setTempTitle(event.target.value)} onBlur={handleTitleSubmit}
-              onKeyDown={(event) => { if (event.key === 'Enter') handleTitleSubmit(); if (event.key === 'Escape') { setTempTitle(documentTitle); setEditingTitle(false); } }}
-              className="w-full min-w-0 rounded border border-primary-400 bg-white px-2 py-0.5 text-sm font-medium text-slate-900 outline-none ring-1 ring-primary-400" />
+            <input
+              type="text"
+              value={tempTitle}
+              autoFocus
+              onChange={(event) => setTempTitle(event.target.value)}
+              onBlur={handleTitleSubmit}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') handleTitleSubmit();
+                if (event.key === 'Escape') {
+                  setTempTitle(documentTitle);
+                  setEditingTitle(false);
+                }
+              }}
+              className="h-9 w-full min-w-0 rounded border border-primary-400 bg-white px-2 py-0.5 text-sm font-medium text-slate-900 outline-none ring-1 ring-primary-400"
+            />
           ) : (
-            <button onClick={() => { setTempTitle(documentTitle); setEditingTitle(true); }} title="Nhấn để đổi tên tài liệu"
-              className="block min-w-0 max-w-full truncate rounded px-2 py-1 text-left text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+            <button
+              type="button"
+              onClick={() => {
+                setTempTitle(documentTitle);
+                setEditingTitle(true);
+              }}
+              title="Nhấn để đổi tên tài liệu"
+              className="block min-w-0 max-w-full truncate rounded px-2 py-1 text-left text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+            >
               {documentTitle}
             </button>
           )}
-          {!driveConnected ? <Badge variant="warning" className="hidden sm:inline-flex"><AlertCircle className="h-3 w-3 text-amber-600" />Chỉ trong phiên</Badge>
-            : isSaved ? <Badge variant="success" className="hidden sm:inline-flex"><CheckCircle2 className="h-3 w-3 text-emerald-600" />Đã lưu vào Drive</Badge>
-              : <Badge variant="warning" className="hidden sm:inline-flex"><AlertCircle className="h-3 w-3 text-amber-600" />Chưa lưu</Badge>}
+          <Badge data-testid="header-save-status" variant={saveStatus.variant} title={saveStatus.label} aria-label={saveStatus.label} className="shrink-0 px-1.5 sm:px-2">
+            <saveStatus.Icon className="h-3 w-3" />
+            <span className="hidden sm:inline">{saveStatus.label}</span>
+          </Badge>
         </div>
       </div>
 
-      <div data-testid="header-action-group" className="ml-auto flex min-w-0 shrink-0 items-center gap-0 sm:gap-1">
-        <Button variant="ghost" size="sm" onClick={onNewDocument} title="Tạo văn bản mới" aria-label="Văn bản mới" data-testid="header-new-document" className="shrink-0 whitespace-nowrap px-1 sm:px-2.5">
-          <Plus className="h-4 w-4 text-slate-600" /><span data-testid="header-new-label" className="hidden xl:inline">Văn bản mới</span>
-        </Button>
+      <div data-testid="header-action-group" className="flex w-full min-w-0 items-center justify-between gap-1 lg:ml-auto lg:w-auto lg:shrink-0 lg:justify-end lg:gap-1">
+        <div className="flex min-w-0 items-center gap-1">
+          <div ref={fileMenuRef} className="relative shrink-0">
+            <Button
+              ref={fileMenuTriggerRef}
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setFileMenuOpen((open) => !open)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' && !fileMenuOpen) {
+                  event.preventDefault();
+                  setFileMenuOpen(true);
+                }
+              }}
+              aria-label="Tệp"
+              aria-haspopup="menu"
+              aria-expanded={fileMenuOpen}
+              aria-controls={fileMenuOpen ? 'header-file-menu' : undefined}
+              title="Tệp"
+              data-testid="header-file-menu-trigger"
+              className="h-9 min-w-9 gap-1 px-2"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+              <span>Tệp</span>
+              <ChevronDown className="h-3 w-3" />
+            </Button>
+            {fileMenuOpen && (
+              <div
+                id="header-file-menu"
+                role="menu"
+                aria-label="Tệp"
+                onKeyDown={handleFileMenuKeyDown}
+                className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl sm:w-56"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runFileAction(onNewDocument)}
+                  aria-label="Văn bản mới"
+                  title="Tạo văn bản mới"
+                  data-testid="header-new-document"
+                  className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  <Plus className="h-4 w-4 shrink-0" />
+                  <span data-testid="header-new-label">Văn bản mới</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runFileAction(onImportDocx)}
+                  aria-label="Nhập DOCX"
+                  title="Tải lên tệp DOCX có sẵn"
+                  data-testid="header-import-docx"
+                  className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  <Upload className="h-4 w-4 shrink-0" />
+                  <span data-testid="header-import-label">Nhập DOCX</span>
+                </button>
+                {driveConnected && (
+                  <>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => runFileAction(onOpenDrive)}
+                      aria-label="Mở từ Drive"
+                      title="Mở tài liệu từ Google Drive"
+                      data-testid="header-open-drive"
+                      className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                      <span className="w-4 shrink-0 text-center text-base leading-none">↗</span>
+                      Mở từ Drive
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => runFileAction(onSaveAsToDrive)}
+                      aria-label="Lưu bản sao"
+                      title="Lưu bản sao vào Google Drive"
+                      data-testid="header-save-as-drive"
+                      className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                      <Save className="h-4 w-4 shrink-0" />
+                      Lưu bản sao
+                    </button>
+                  </>
+                )}
+                <div role="separator" className="my-1 border-t border-slate-100" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runFileAction(onOpenSettings)}
+                  aria-label="Cài đặt"
+                  title="Cài đặt"
+                  data-testid="header-settings"
+                  className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  <Settings className="h-4 w-4 shrink-0" />
+                  Cài đặt
+                </button>
+              </div>
+            )}
+          </div>
 
-        {driveConnected ? <>
-          <Button variant="secondary" size="sm" onClick={onSaveToDrive} title="Lưu tài liệu vào Google Drive" aria-label="Lưu vào Drive" className="shrink-0 whitespace-nowrap px-1 sm:px-2.5">
-            <Save className="h-4 w-4 text-indigo-500" /><span className="hidden xl:inline">Lưu vào Drive</span>
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onOpenDrive} title="Mở tài liệu từ Google Drive" aria-label="Mở từ Drive" className="shrink-0 whitespace-nowrap px-1 sm:px-2.5">
-            <span className="hidden lg:inline">Mở từ Drive</span><span className="lg:hidden">Mở</span>
-          </Button>
-          <Button variant="ghost" size="sm" onClick={onSaveAsToDrive} title="Lưu bản sao vào Google Drive" aria-label="Lưu bản sao" className="shrink-0 whitespace-nowrap px-1 sm:px-2.5">
-            <span className="hidden xl:inline">Lưu bản sao</span><span className="xl:hidden">Bản sao</span>
-          </Button>
-        </> : <>
-          {/* Keep full-page navigation so the server's OAuth redirect is followed by the browser. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/api/drive/connect" aria-label="Kết nối Google Drive để lưu" title="Kết nối Google Drive để lưu"
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-indigo-600 px-2 text-[11px] font-semibold text-white hover:bg-indigo-700 sm:px-2.5 sm:text-xs">
-          <Save className="h-4 w-4" /><span className="hidden md:inline">Kết nối Google Drive để lưu</span><span className="md:hidden">Kết nối Drive</span>
-          </a>
-        </>}
+          {driveConnected ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              onClick={onSaveToDrive}
+              title="Lưu tài liệu vào Google Drive"
+              aria-label="Lưu vào Drive"
+              data-testid="header-save-to-drive"
+              className="h-9 w-9 shrink-0 lg:h-9 lg:w-auto lg:px-2.5"
+            >
+              <Save className="h-4 w-4 text-indigo-500" />
+              <span className="sr-only lg:not-sr-only lg:inline">Lưu vào Drive</span>
+            </Button>
+          ) : (
+            /* Keep full-page navigation so the server's OAuth redirect is followed by the browser. */
+            /* eslint-disable-next-line @next/next/no-html-link-for-pages */
+            <a
+              href="/api/drive/connect"
+              aria-label="Kết nối Google Drive để lưu"
+              title="Kết nối Google Drive để lưu"
+              data-testid="header-connect-drive"
+              className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-md bg-indigo-600 px-2 text-[11px] font-semibold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2.5 sm:text-xs"
+            >
+              <Save className="h-4 w-4" />
+              <span className="hidden lg:inline">Kết nối Google Drive để lưu</span>
+            </a>
+          )}
 
-        <Button variant="secondary" size="sm" onClick={onImportDocx} title="Tải lên tệp DOCX có sẵn" aria-label="Nhập DOCX" className="shrink-0 whitespace-nowrap px-1 sm:px-2.5">
-          <Upload className="h-4 w-4 text-slate-700" /><span data-testid="header-import-label" className="hidden lg:inline">Nhập DOCX</span>
-        </Button>
-        <Button variant="action" size="sm" onClick={onExportDocx} title="Xuất văn bản ra tệp DOCX" aria-label="Xuất DOCX" className="shrink-0 whitespace-nowrap px-1 font-semibold shadow-sm sm:px-2.5">
-          <Download className="h-4 w-4" /><span data-testid="header-export-label" className="hidden sm:inline">Xuất DOCX</span>
-        </Button>
-        <div className="mx-1 h-5 w-px shrink-0 bg-slate-200" />
-        <Button variant="ghost" size="icon" onClick={onOpenSettings} aria-label="Cài đặt" title="Cài đặt" className="shrink-0"><Settings className="h-4 w-4 text-slate-600" /></Button>
-        <div className="relative shrink-0">
-          <Button variant="ghost" size="sm" onClick={() => setAccountMenuOpen((open) => !open)} aria-label={`Tài khoản ${username}`} aria-expanded={accountMenuOpen} className="max-w-24 gap-1 px-1 sm:max-w-36 sm:px-2">
-            <UserRound className="h-4 w-4 shrink-0" /><span className="truncate">{username}</span><span className="sr-only">{driveConnected ? 'Drive đã kết nối' : 'Drive chưa kết nối'}</span>
+          <Button
+            type="button"
+            variant="action"
+            size="md"
+            onClick={onExportDocx}
+            title="Xuất văn bản ra tệp DOCX"
+            aria-label="Xuất DOCX"
+            data-testid="header-export-docx"
+            className="h-9 shrink-0 whitespace-nowrap px-2.5 font-semibold shadow-sm sm:px-3"
+          >
+            <Download className="h-4 w-4" />
+            <span data-testid="header-export-label">Xuất DOCX</span>
           </Button>
-          {accountMenuOpen && <div className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl" role="menu" aria-label="Menu tài khoản">
-            <p className="truncate px-2 py-1 text-xs font-semibold text-slate-700">{username}</p>
-            <p className="px-2 pb-2 text-[11px] text-slate-500">Google Drive: {driveConnected ? 'đã kết nối' : 'chưa kết nối'}</p>
-            <a role="menuitem" href="/account" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">Tài khoản</a>
-            {role === 'superadmin' && <a role="menuitem" href="/admin" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50">Quản trị</a>}
-            <button role="menuitem" type="button" onClick={onLogout} className="block w-full rounded-lg px-2 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">Đăng xuất</button>
-          </div>}
         </div>
-        <Button variant="ghost" size="icon" ref={sidebarToggleRef} onClick={onToggleSidebar} aria-label={sidebarOpen ? 'Ẩn bảng công cụ' : 'Hiện bảng công cụ'} aria-expanded={sidebarOpen} aria-controls={sidebarOpen ? 'workspace-sidebar' : undefined} title={sidebarOpen ? 'Ẩn bảng công cụ' : 'Hiện bảng công cụ'} className="shrink-0">
-          {sidebarOpen ? <PanelLeftClose className="h-4 w-4 text-slate-700" /> : <PanelLeftOpen className="h-4 w-4 text-slate-700" />}
-        </Button>
+
+        <div className="flex shrink-0 items-center gap-1">
+          <div ref={accountMenuRef} className="relative shrink-0">
+            <Button
+              ref={accountMenuTriggerRef}
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setAccountMenuOpen((open) => !open)}
+              aria-label={`Tài khoản ${username}`}
+              aria-haspopup="menu"
+              aria-expanded={accountMenuOpen}
+              aria-controls={accountMenuOpen ? 'header-account-menu' : undefined}
+              className="h-9 w-9 gap-1 lg:h-9 lg:w-auto lg:max-w-36 lg:px-2"
+            >
+              <UserRound className="h-4 w-4 shrink-0" />
+              <span className="hidden truncate lg:inline">{username}</span>
+              <span className="sr-only">{driveConnected ? 'Drive đã kết nối' : 'Drive chưa kết nối'}</span>
+            </Button>
+            {accountMenuOpen && (
+              <div id="header-account-menu" className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl" role="menu" aria-label="Menu tài khoản">
+                <p className="truncate px-2 py-1 text-xs font-semibold text-slate-700">{username}</p>
+                <p className="px-2 pb-2 text-[11px] text-slate-500">Google Drive: {driveConnected ? 'đã kết nối' : 'chưa kết nối'}</p>
+                <a role="menuitem" href="/account" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Tài khoản</a>
+                {role === 'superadmin' && <a role="menuitem" href="/admin" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Quản trị</a>}
+                <button role="menuitem" type="button" onClick={onLogout} className="block min-h-9 w-full rounded-lg px-2 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Đăng xuất</button>
+              </div>
+            )}
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            ref={sidebarToggleRef}
+            onClick={onToggleSidebar}
+            aria-label={sidebarOpen ? 'Ẩn bảng công cụ' : 'Hiện bảng công cụ'}
+            aria-expanded={sidebarOpen}
+            aria-controls={sidebarOpen ? 'workspace-sidebar' : undefined}
+            title={sidebarOpen ? 'Ẩn bảng công cụ' : 'Hiện bảng công cụ'}
+            className="h-9 w-9 shrink-0"
+          >
+            {sidebarOpen ? <PanelLeftClose className="h-4 w-4 text-slate-700" /> : <PanelLeftOpen className="h-4 w-4 text-slate-700" />}
+          </Button>
+        </div>
       </div>
     </header>
   );

@@ -1,165 +1,165 @@
 {
-  "ruleSpecVersion": "1.0.2",
+  "ruleSpecVersion": "1.0.3",
   "status": "passed",
   "templates": [
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/01-quyet-dinh-ca-biet.docx",
-      "runtimeSha256": "60ba378ee04a5d10f1ad7cac1f0c364c41dfb358a8f7dda41fd1170c9bc2bb24",
+      "runtimeSha256": "60661d680bc938969a31ac71a4ebfce8e43b58ff6bdbc86d411291ee70fdb629",
       "status": "passed",
       "templateKey": "iemm-quyet-dinh-ca-biet"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/02-quyet-dinh-ban-hanh-van-ban.docx",
-      "runtimeSha256": "219f6da2f1b9c8c864da3f2ab2badb6e4a34984f16c9a75edfa324638b475c8b",
+      "runtimeSha256": "1f8014d74983211946891a65bef819ef842376ee072802bcb3249109a1caeb98",
       "status": "passed",
       "templateKey": "iemm-quyet-dinh-ban-hanh"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/03-quy-che-quy-dinh.docx",
-      "runtimeSha256": "69e2b23bf28d462a0e6a327558577cc83cbaf40390ac0a2caca7e5af7c718228",
+      "runtimeSha256": "972cbdfb0051480c340d0a49ce0ba0b41a1401100e90319faf49de04954782a5",
       "status": "passed",
       "templateKey": "iemm-quy-che"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/04-van-ban-ban-hanh-kem-theo-quyet-dinh.docx",
-      "runtimeSha256": "abfac4d124ab82bbbff73561dfb580e8706bd108fa6768325b40578fb428f775",
+      "runtimeSha256": "d121a6a039a01b83c4d35a799fcaafed2e087300480777129da3ce32de072e20",
       "status": "passed",
       "templateKey": "iemm-van-ban-kem-quyet-dinh"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/05-cong-van-hanh-chinh.docx",
-      "runtimeSha256": "5bc60cc0c92a77cc7450801c333ac244aee6209ecd3fc540e13285133909bab7",
+      "runtimeSha256": "6a07f47a42a9c82012158429adbebfc08668143b472402d910e4b6c05a232383",
       "status": "passed",
       "templateKey": "iemm-cong-van"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/06-thong-bao-noi-bo-vien.docx",
-      "runtimeSha256": "6d3a6a34f4e483047b0e20ef17a3d9e30f11eae6fcf7912d2031f2c8af6bf0ab",
+      "runtimeSha256": "4a7954ae6f3ac35b92f828ff9e39ca0653f58b00272785b129f8478e81bb7226",
       "status": "passed",
       "templateKey": "iemm-thong-bao"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/07-to-trinh-cua-vien.docx",
-      "runtimeSha256": "f29c96533e212844549352444c420a5ec14dd844fb1bf798c8efb2b3c318be9c",
+      "runtimeSha256": "29779665ac5738ba066b57a214a1f04b4f20c9e5aecb16ed51083f839492feca",
       "status": "passed",
       "templateKey": "iemm-to-trinh-vien"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/08-to-trinh-cua-don-vi-gui-vien.docx",
-      "runtimeSha256": "a26888bc7187f00666178186266bdb3530ff0e4a94de2dc98f32500747f502c0",
+      "runtimeSha256": "1f90eccb1030152c8a2f69244d8e62c0474af09cad600b80f0150005ecc32c4b",
       "status": "passed",
       "templateKey": "iemm-to-trinh-don-vi"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/09-bien-ban.docx",
-      "runtimeSha256": "12127fbc2f7c07abc9bf41625348f0a1a8a584baf1a8619cc0e1d19dc3d3aedb",
+      "runtimeSha256": "aedbdec0003ea51c3a74601df1b4e4c25a023e853dbc965239e75cd7c45f8575",
       "status": "passed",
       "templateKey": "iemm-bien-ban"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/10-van-ban-co-ten-loai.docx",
-      "runtimeSha256": "81ec45e7329a43cae658e909369aeda5f1b6cfe0300a2e113f4bb764dd78527b",
+      "runtimeSha256": "5a901d080753e32c392725b5a6fc6e9e03fdac29ec6ee85761a32ad5abe08cf8",
       "status": "passed",
       "templateKey": "iemm-van-ban-co-ten-loai"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/11-ban-sao-van-ban.docx",
-      "runtimeSha256": "eac4d4f3d7f4d82c1d06e09ceec32336a69593f3e87b6363202414760da06ca4",
+      "runtimeSha256": "90c861c06d194d72a3d93833a505945f248bdf60df6559b5235a1b30ac57f1c0",
       "status": "passed",
       "templateKey": "iemm-ban-sao"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/12-thu-moi-hop.docx",
-      "runtimeSha256": "a04f200f84a5991b0d25d658d43c24869949056785052d59a339fb095185d775",
+      "runtimeSha256": "5bf7ddbe5fd9a6ff5437116f13079295c5e7cbccf42697933473041a4e05e2a1",
       "status": "passed",
       "templateKey": "iemm-thu-moi"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/13-thu-bao-hoan-hop.docx",
-      "runtimeSha256": "5285f5af910e19d67b909dfab0ca84feb12ac93b17e104b9e19ffa904a0fddd8",
+      "runtimeSha256": "7798f18538dfcd8e08e383cb2b10e3c4e86a69b90a9dea081fe5448387eb609a",
       "status": "passed",
       "templateKey": "iemm-thu-hoan-hop"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/14-cong-van-dinh-chinh.docx",
-      "runtimeSha256": "21d446596d3fe588e242e702db4a4169ee54715f73d1cedbccd306c7efaee86d",
+      "runtimeSha256": "1af665952398978f0ffe32c1d7d0aa0202a8c7f4df038eb73d4f1a7f7d956f85",
       "status": "passed",
       "templateKey": "iemm-cong-van-dinh-chinh"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/15-bao-cao.docx",
-      "runtimeSha256": "42b947227359e71797d9135cf026dc85d8c6fe5a7b55b7685bd213f67f74dfed",
+      "runtimeSha256": "7c02a063819c08eb5b098aa4927cc291c62b722f6ebc382839e884e9ca05422c",
       "status": "passed",
       "templateKey": "iemm-bao-cao"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/16-ke-hoach.docx",
-      "runtimeSha256": "96b6ca3a9c4fd01a16c00d881fea7410be1d9ba4c30cab7da37293b8aeeb649e",
+      "runtimeSha256": "8abc79b7b8a2d5c65034e8413942fcbcd4e5b78dc489f686f44bd7fd469e67b4",
       "status": "passed",
       "templateKey": "iemm-ke-hoach"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/17-don-xin-nghi-phep.docx",
-      "runtimeSha256": "30f46ceccd44dd9a913b1743e4b5e30ae55b4eca88bf54499f70e60e92f9ce22",
+      "runtimeSha256": "e017a906e9d9bb3915ac974421f6102360755431a779b709d4b136f48a5fee3c",
       "status": "passed",
       "templateKey": "iemm-don-xin-nghi-phep"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/18-chuong-trinh-cong-tac.docx",
-      "runtimeSha256": "e9a26b7ee51882a292d2c467000240f17049ac7080a38f6addd0960d01e2ecf2",
+      "runtimeSha256": "785a3c15acc336ea0cc9d8331ab58b686e9f9cb3f043559ced8259cd3e497a80",
       "status": "passed",
       "templateKey": "iemm-chuong-trinh"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/19-giay-gioi-thieu.docx",
-      "runtimeSha256": "8c5b1c38f7a9da6759d42350bd00153534db0c70eccebe0434791f8cafcc6ff6",
+      "runtimeSha256": "db02e2bba14900068697875e4c60bea63cbe0cf5df0f621cf677ff9ad5902e01",
       "status": "passed",
       "templateKey": "iemm-giay-gioi-thieu"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/20-ban-cam-ket.docx",
-      "runtimeSha256": "b882edd611cc9aa3c0715b8e5251a81080f48466598198c07bcad0c2b34f8fd8",
+      "runtimeSha256": "1a70abe214f190970822e3606a0b7ab6ec3a9d26e0a2154f1ac3ccfc18536a30",
       "status": "passed",
       "templateKey": "iemm-ban-cam-ket"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/tvci-cong-van-template.docx",
-      "runtimeSha256": "93614ca5c76f4fcc1f0517e9d72bd87af74c5433bb94c602abaf4fb9e7733023",
+      "runtimeSha256": "6cc35081261e7c80312d607ec08ffe1610fb171e6d29962ac2fdb5130df3f1ff",
       "status": "passed",
       "templateKey": "tvci-cong-van"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/tvci-thong-bao-template.docx",
-      "runtimeSha256": "226f1c21f98098d824b9ae91618c65afdc1bb08d0a6f8d72c378e603f8ea7e53",
+      "runtimeSha256": "06781467be806f67eaffd6c2c8be14346d956ae026e4246ebfcebf1ab9712c24",
       "status": "passed",
       "templateKey": "tvci-thong-bao"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/tkv-quyet-dinh-template.docx",
-      "runtimeSha256": "bc25297d2dca85b3012c680143abf067e87715829e2220a20c10ab8f6c0ccb1d",
+      "runtimeSha256": "116e9204e1eef7dc0aa4aa334f00f80e1bc19d47bf557555fe7566bfde112f13",
       "status": "passed",
       "templateKey": "tkv-quyet-dinh"
     }

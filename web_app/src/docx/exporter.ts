@@ -12,6 +12,7 @@ import {
   PageOrientation,
 } from 'docx';
 import type { JSONContent, DocxExportOptions } from './types';
+import { normalizeAdminRuleWidths } from '@/formatting/admin-rules';
 import {
   A4_PAGE_GEOMETRY,
   DEFAULT_FONT_FAMILY,
@@ -23,6 +24,7 @@ import {
   ptToTwip,
   ptToHalfPoints,
   spacingMultipleToTwip,
+  DOCX_TABLE_CELL_HORIZONTAL_MARGIN_DXA,
   getDocumentStyles,
 } from './styles';
 import { serializeTable } from './table-serializer';
@@ -226,9 +228,12 @@ export function serializeAdminRule(
   node: JSONContent,
   parentWidthDxa: number = 4210
 ): Paragraph {
-  const kind = node.attrs?.kind || 'AGENCY';
-  const percent = node.attrs?.widthPercent ?? (kind === 'MOTTO' ? 95 : 40);
-  const sideIndentDxa = Math.round(((100 - percent) / 200) * parentWidthDxa);
+  const requestedWidthPt = Number(node.attrs?.widthPt);
+  const widthDxa = Math.min(
+    parentWidthDxa,
+    Math.max(1, ptToTwip(Number.isFinite(requestedWidthPt) && requestedWidthPt > 0 ? requestedWidthPt : 1)),
+  );
+  const sideIndentDxa = Math.max(0, Math.floor((parentWidthDxa - widthDxa) / 2));
 
   return new Paragraph({
     alignment: AlignmentType.CENTER,
@@ -241,8 +246,8 @@ export function serializeAdminRule(
       },
     },
     indent: {
-      left: Math.max(0, sideIndentDxa),
-      right: Math.max(0, sideIndentDxa),
+      left: sideIndentDxa,
+      right: sideIndentDxa,
     },
     spacing: {
       before: ptToTwip(1),
@@ -271,7 +276,12 @@ export function serializeNodeToBlocks(
       return [serializeHeading(node)];
 
     case 'adminRule':
-      return [serializeAdminRule(node, parentWidthDxa)];
+      return [serializeAdminRule(
+        node,
+        isInsideTable
+          ? Math.max(1, parentWidthDxa - DOCX_TABLE_CELL_HORIZONTAL_MARGIN_DXA * 2)
+          : parentWidthDxa,
+      )];
 
     case 'table':
       return [
@@ -319,6 +329,7 @@ const EMPTY_NODE_PRESENTATION_ATTRIBUTES = new Set([
   'borderless',
   'columnRatio',
   'columnRatios',
+  'widthPt',
   'widthPercent',
 ]);
 
@@ -406,7 +417,8 @@ export function buildDocxDocument(
   doc: JSONContent,
   options: DocxExportOptions = {}
 ): Document {
-  assertDocumentContentIsSerializable(doc);
+  const normalizedDoc = normalizeAdminRuleWidths(doc);
+  assertDocumentContentIsSerializable(normalizedDoc);
 
   const topMargin = options.pageSetup?.margins?.topMm != null
     ? mmToTwip(options.pageSetup.margins.topMm)
@@ -431,7 +443,7 @@ export function buildDocxDocument(
 
   const usableWidth = A4_PAGE_GEOMETRY.width - leftMargin - rightMargin;
 
-  const contentNodes = doc.content || [];
+  const contentNodes = normalizedDoc.content || [];
   const bodyBlocks: (Paragraph | Table)[] = [];
 
   for (const node of contentNodes) {

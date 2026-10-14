@@ -12,6 +12,7 @@ import shutil
 import sys
 import tempfile
 import zipfile
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -27,7 +28,7 @@ from docx.oxml.ns import qn
 from docx.shared import Mm, Pt, RGBColor
 
 
-GENERATOR_VERSION = "1.0.1"
+GENERATOR_VERSION = "1.0.2"
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SPEC = ROOT / "templates" / "specs" / "administrative-templates.v1.json"
 DEFAULT_OUTPUT = ROOT / "canonical_templates" / "generated"
@@ -84,8 +85,92 @@ def _set_run_font(run, style: dict[str, Any], common: dict[str, Any]) -> None:
     language.set(qn("w:val"), "vi-VN")
 
 
-def _set_bottom_rule(paragraph, common: dict[str, Any]) -> None:
+def _glyph_width_units(character: str) -> float:
+    base = "".join(value for value in unicodedata.normalize("NFD", character) if not unicodedata.combining(value))
+    if character.isspace():
+        return 0.25
+    if base in {"i", "l", "I", "1", "!", ".", ",", ":", ";", "'", "|", "`"}:
+        return 0.25
+    if base in {"-", "–", "—"}:
+        return 0.32
+    if base in {"m", "w", "M", "W", "@", "%", "&"}:
+        return 0.78
+    if len(base) == 1 and base.isupper():
+        return 0.62
+    if len(base) == 1 and base.isdigit():
+        return 0.5
+    return 0.5
+
+
+def _estimate_text_width_points(text: str, font_pt: float, bold: bool = False) -> float:
+    weight = 1.02 if bold else 1.0
+    return sum(_glyph_width_units(character) for character in text) * font_pt * weight
+
+
+def _split_overlong_word(word: str, max_width_pt: float, font_pt: float, bold: bool) -> list[float]:
+    lines: list[float] = []
+    current = 0.0
+    for character in word:
+        width = _estimate_text_width_points(character, font_pt, bold)
+        if current > 0 and current + width > max_width_pt:
+            lines.append(current)
+            current = 0.0
+        current += width
+    if current > 0:
+        lines.append(current)
+    return lines
+
+
+def _measure_longest_wrapped_line(text: str, font_pt: float, max_width_pt: float, bold: bool) -> float:
+    widths: list[float] = []
+    for explicit_line in text.replace("\r", "\n").split("\n"):
+        words = explicit_line.split()
+        if not words:
+            widths.append(0.0)
+            continue
+        current = 0.0
+        for word in words:
+            word_width = _estimate_text_width_points(word, font_pt, bold)
+            space_width = _estimate_text_width_points(" ", font_pt, bold) if current > 0 else 0.0
+            if current + space_width + word_width <= max_width_pt:
+                current += space_width + word_width
+                continue
+            if current > 0:
+                widths.append(current)
+            if word_width <= max_width_pt:
+                current = word_width
+                continue
+            pieces = _split_overlong_word(word, max_width_pt, font_pt, bold)
+            widths.extend(pieces[:-1])
+            current = pieces[-1] if pieces else 0.0
+        widths.append(current)
+    return max(widths, default=0.0)
+
+
+def _content_width_points(common: dict[str, Any]) -> float:
+    page = common["page"]
+    margins = page["marginsMm"]
+    width_mm = page["widthMm"] - margins["left"] - margins["right"]
+    return width_mm * 72 / 25.4
+
+
+def _set_bottom_rule(
+    paragraph,
+    common: dict[str, Any],
+    style: dict[str, Any],
+    text: str,
+    available_width_pt: float,
+) -> None:
     rule = common["horizontalRule"]
+    font_pt = float(style.get("fontPt", common["font"]["bodyPt"]))
+    bold = bool(style.get("bold", False))
+    ratio = float(style.get("bottomRuleTextRatio", 1.0))
+    measured = _measure_longest_wrapped_line(text, font_pt, available_width_pt, bold)
+    width_pt = round(max(1.0, min(available_width_pt, measured * ratio)) * 10) / 10
+    side_indent_pt = max(0.0, (available_width_pt - width_pt) / 2)
+    paragraph.paragraph_format.left_indent = Pt(side_indent_pt)
+    paragraph.paragraph_format.right_indent = Pt(side_indent_pt)
+
     p_pr = paragraph._p.get_or_add_pPr()
     borders = p_pr.find(qn("w:pBdr"))
     if borders is None:
@@ -99,7 +184,13 @@ def _set_bottom_rule(paragraph, common: dict[str, Any]) -> None:
     borders.append(bottom)
 
 
-def _format_paragraph(paragraph, style: dict[str, Any], common: dict[str, Any]) -> None:
+def _format_paragraph(
+    paragraph,
+    style: dict[str, Any],
+    common: dict[str, Any],
+    rule_text: str = "",
+    available_width_pt: float | None = None,
+) -> None:
     paragraph.alignment = ALIGNMENTS[style.get("alignment", "left")]
     fmt = paragraph.paragraph_format
     fmt.space_before = Pt(style.get("spaceBeforePt", 0))
@@ -111,7 +202,13 @@ def _format_paragraph(paragraph, style: dict[str, Any], common: dict[str, Any]) 
     if style.get("keepWithNext"):
         fmt.keep_with_next = True
     if style.get("bottomRule"):
-        _set_bottom_rule(paragraph, common)
+        _set_bottom_rule(
+            paragraph,
+            common,
+            style,
+            rule_text,
+            available_width_pt if available_width_pt is not None else _content_width_points(common),
+        )
 
 
 def _add_text(paragraph, text: str, style: dict[str, Any], common: dict[str, Any]) -> None:
@@ -122,7 +219,7 @@ def _add_text(paragraph, text: str, style: dict[str, Any], common: dict[str, Any
 
 def _add_paragraph(container, text: str, style: dict[str, Any], common: dict[str, Any]):
     paragraph = container.add_paragraph()
-    _format_paragraph(paragraph, style, common)
+    _format_paragraph(paragraph, style, common, text, _content_width_points(common))
     _add_text(paragraph, text, style, common)
     return paragraph
 
@@ -179,7 +276,9 @@ def _cell_paragraph(cell, text: str, style: dict[str, Any], common: dict[str, An
     paragraph = cell.paragraphs[0] if first else cell.add_paragraph()
     if first:
         paragraph.clear()
-    _format_paragraph(paragraph, style, common)
+    margins = common["tableCellMarginsMm"]
+    cell_margins_pt = (margins["start"] + margins["end"]) * 72 / 25.4
+    _format_paragraph(paragraph, style, common, text, max(1.0, cell.width.pt - cell_margins_pt))
     if text:
         _add_text(paragraph, text, style, common)
     return paragraph
@@ -358,7 +457,7 @@ def _add_block(document, spec: dict[str, Any], template: dict[str, Any], block: 
         style = common[style_name]
         text = block.get("text", "")
         paragraph = document.add_paragraph()
-        _format_paragraph(paragraph, style, common)
+        _format_paragraph(paragraph, style, common, text, _content_width_points(common))
         _add_text(paragraph, text, style, common)
     elif kind == "recipient":
         _add_paragraph(document, "Kính gửi: {NOI_NHAN}", common["recipientLine"], common)

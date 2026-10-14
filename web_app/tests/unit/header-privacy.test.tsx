@@ -49,15 +49,17 @@ describe('privacy-correct header storage actions', () => {
     expect(screen.queryByText(/Lưu DB|SQLite|Kho tài liệu DB/i)).not.toBeInTheDocument();
   });
 
-  it('offers Drive save, open, and copy actions when connected', () => {
+  it('keeps Drive save visible and offers open and copy actions in the T?p menu', () => {
     const onSaveToDrive = vi.fn();
     const onSaveAsToDrive = vi.fn();
     const onOpenDrive = vi.fn();
     renderHeader({ driveConnected: true, onSaveToDrive, onSaveAsToDrive, onOpenDrive });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu vào Drive' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mở từ Drive' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu bản sao' }));
+    fireEvent.click(screen.getByTestId('header-save-to-drive'));
+    fireEvent.click(screen.getByTestId('header-file-menu-trigger'));
+    fireEvent.click(screen.getByTestId('header-open-drive'));
+    fireEvent.click(screen.getByTestId('header-file-menu-trigger'));
+    fireEvent.click(screen.getByTestId('header-save-as-drive'));
     expect(onSaveToDrive).toHaveBeenCalledOnce();
     expect(onOpenDrive).toHaveBeenCalledOnce();
     expect(onSaveAsToDrive).toHaveBeenCalledOnce();

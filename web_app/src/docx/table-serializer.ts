@@ -9,7 +9,11 @@ import {
   VerticalAlign,
 } from 'docx';
 import type { JSONContent } from './types';
-import { ADMIN_TABLE_DXA, A4_PAGE_GEOMETRY } from './styles';
+import {
+  ADMIN_TABLE_DXA,
+  A4_PAGE_GEOMETRY,
+  DOCX_TABLE_CELL_HORIZONTAL_MARGIN_DXA,
+} from './styles';
 
 // ==========================================
 // Border Presets
@@ -289,8 +293,8 @@ export function serializeTable(
         margins: {
           top: 60, // 3pt padding
           bottom: 60,
-          left: 100, // 5pt padding
-          right: 100,
+          left: DOCX_TABLE_CELL_HORIZONTAL_MARGIN_DXA,
+          right: DOCX_TABLE_CELL_HORIZONTAL_MARGIN_DXA,
         },
         children: cellParagraphs,
       });

@@ -476,7 +476,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     return () => { active = false; };
   }, []);
 
-  const { healthScore, issueCount, issues, activeProfile, setProfile, reevaluate } = useDocumentAudit({
+  const { healthScore, issueCount, issues, activeProfile, setProfile, reevaluate, lastEvaluatedAt } = useDocumentAudit({
     editor,
     debounceMs: 150,
     initialProfile: 'NĐ 30/2020 TVCI',
@@ -793,6 +793,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           onTabChange={setActiveTab}
           onClose={() => setSidebarOpen(false)}
           healthScore={healthScore}
+          lastEvaluatedAt={lastEvaluatedAt}
           issueCount={issueCount}
           issues={issues}
           onApplySafeFix={handleApplySafeFix}

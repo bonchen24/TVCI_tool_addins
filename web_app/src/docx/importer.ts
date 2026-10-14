@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import mammoth from 'mammoth';
 import type { JSONContent, DocxImportOptions, AdminRuleKind, DefaultDocumentOptions } from './types';
+import { calculateAdminRuleWidthPt, normalizeAdminRuleWidths } from '@/formatting/admin-rules';
 import {
   DEFAULT_FONT_FAMILY,
   DEFAULT_FONT_SIZE_PT,
@@ -295,6 +296,12 @@ function parseParagraph(
   context: { isInsideCell?: boolean; cellPosition?: 'left' | 'right' | 'body'; ruleKind?: AdminRuleKind } = {}
 ): JSONContent[] {
   const pPr = findChild(pEl, 'pPr');
+  const paragraphBorders = pPr ? findChild(pPr, 'pBdr') : null;
+  const bottomBorder = paragraphBorders ? findChild(paragraphBorders, 'bottom') : null;
+  const bottomBorderValue = bottomBorder ? getAttribute(bottomBorder, 'val') : null;
+  const hasVisibleBottomRule = Boolean(
+    bottomBorder && bottomBorderValue !== 'none' && bottomBorderValue !== 'nil'
+  );
 
   let alignment: 'left' | 'center' | 'right' | 'justify' =
     context.isInsideCell ? 'left' : 'justify';
@@ -412,9 +419,11 @@ function parseParagraph(
 
   // Children: runs, drawings, SDT
   const childNodes: JSONContent[] = [];
-  let containsRule = false;
+  let containsRule = hasVisibleBottomRule;
   let detectedRuleKind: AdminRuleKind =
-    context.ruleKind || (context.cellPosition === 'right' ? 'MOTTO' : 'AGENCY');
+    context.ruleKind || (context.cellPosition === 'right'
+      ? 'MOTTO'
+      : context.cellPosition === 'left' ? 'AGENCY' : 'ABSTRACT');
 
   for (let i = 0; i < pEl.children.length; i++) {
     const child = pEl.children[i];
@@ -467,8 +476,7 @@ function parseParagraph(
   // Check if paragraph is purely an AdminRule
   const fullText = childNodes.map((c) => c.text || '').join('').trim();
   if (containsRule && fullText.length === 0) {
-    const widthPercent = detectedRuleKind === 'MOTTO' ? 95 : 40;
-    return [{ type: 'adminRule', attrs: { kind: detectedRuleKind, widthPercent } }];
+    return [{ type: 'adminRule', attrs: { kind: detectedRuleKind } }];
   }
 
   const results: JSONContent[] = [];
@@ -505,10 +513,9 @@ function parseParagraph(
 
   // If text also had an embedded rule, emit rule after the paragraph
   if (containsRule && fullText.length > 0) {
-    const widthPercent = detectedRuleKind === 'MOTTO' ? 95 : 40;
     results.push({
       type: 'adminRule',
-      attrs: { kind: detectedRuleKind, widthPercent },
+      attrs: { kind: detectedRuleKind },
     });
   }
 
@@ -802,10 +809,10 @@ export async function parseDocxWithOpenXml(
     throw new Error('OpenXML parsing yielded zero content blocks');
   }
 
-  return {
+  return normalizeAdminRuleWidths({
     type: 'doc',
     content,
-  };
+  });
 }
 
 /**
@@ -888,7 +895,14 @@ export function createDefaultDocument(options: DefaultDocumentOptions = {}): JSO
                     },
                     {
                       type: 'adminRule',
-                      attrs: { kind: 'MOTTO', widthPercent: 95 },
+                      attrs: {
+                        kind: 'MOTTO',
+                        widthPt: calculateAdminRuleWidthPt('MOTTO', 'Độc lập - Tự do - Hạnh phúc', {
+                          fontSizePt: 13,
+                          bold: true,
+                          maxWidthPt: 280.5,
+                        }),
+                      },
                     },
                   ],
                 },
@@ -1124,10 +1138,10 @@ export async function parseDocxWithMammoth(
       }
     }
 
-    return {
+    return normalizeAdminRuleWidths({
       type: 'doc',
       content: content.length > 0 ? content : fallbackDoc().content,
-    };
+    });
   } catch {
     return fallbackDoc();
   }
@@ -1150,22 +1164,26 @@ export async function importDocx(
     const arrayBuffer = normalizeBuffer(input);
 
     if (arrayBuffer.byteLength === 0) {
-      return createDefaultDocument({ withAdministrativeLayout: options.fallbackToAdministrativeLayout });
+      return normalizeAdminRuleWidths(
+        createDefaultDocument({ withAdministrativeLayout: options.fallbackToAdministrativeLayout }),
+      );
     }
 
     if (!options.forceFallback) {
       try {
         const doc = await parseDocxWithOpenXml(arrayBuffer, options);
         if (doc && Array.isArray(doc.content) && doc.content.length > 0) {
-          return doc;
+          return normalizeAdminRuleWidths(doc);
         }
       } catch {
         // Primary OpenXML parsing failed, fallback gracefully to Mammoth
       }
     }
 
-    return await parseDocxWithMammoth(arrayBuffer, options);
+    return normalizeAdminRuleWidths(await parseDocxWithMammoth(arrayBuffer, options));
   } catch {
-    return createDefaultDocument({ withAdministrativeLayout: options.fallbackToAdministrativeLayout });
+    return normalizeAdminRuleWidths(
+      createDefaultDocument({ withAdministrativeLayout: options.fallbackToAdministrativeLayout }),
+    );
   }
 }

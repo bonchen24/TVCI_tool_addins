@@ -77,6 +77,7 @@ export function evaluateDocumentRules(
   const rawTexts = paragraphSnapshots.map((p) => p?.text ?? '');
   const detected = detectDocumentContext(rawTexts);
   const isCongVanOrToTrinh = /^(Công văn|Tờ trình|Giấy giới thiệu)/i.test(detected.documentType);
+  const supportsAddresseeValidation = isCongVanOrToTrinh || /^Báo cáo/i.test(detected.documentType);
   const isQuyetDinh = /^Quyết định/i.test(detected.documentType);
 
   // Classify components
@@ -518,7 +519,9 @@ export function evaluateDocumentRules(
   // --- 5. RECIPIENTS RULES (2 rules) ---
   // 5.1 Addressee (Kính gửi)
   const addresseeComp = componentByType.get('ADDRESSEE');
-  if (!addresseeComp) {
+  if (addresseeComp && !supportsAddresseeValidation) {
+    addResult('recipients.addressee', 'recipients', 'Kính gửi', 'NOT_APPLICABLE');
+  } else if (!addresseeComp) {
     if (isCongVanOrToTrinh) {
       const issue: ValidationIssue = {
         id: 'missing-addressee',

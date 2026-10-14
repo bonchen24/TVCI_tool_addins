@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
+import type { AdminRuleKind } from '@/formatting/admin-rules';
 
 export type { JSONContent };
 
@@ -66,9 +67,11 @@ export interface TableGeometry {
   isBorderless: boolean;
 }
 
-export type AdminRuleKind = 'AGENCY' | 'MOTTO' | 'ABSTRACT';
+export type { AdminRuleKind } from '@/formatting/admin-rules';
 
 export interface AdminRuleAttributes {
   kind: AdminRuleKind;
+  widthPt?: number;
+  /** Legacy width field. Converted to text-relative widthPt during import/export normalization. */
   widthPercent?: number;
 }

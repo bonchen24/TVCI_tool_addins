@@ -1,0 +1,53 @@
+.toolbarFrame {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  align-items: stretch;
+}
+
+.scrollViewport {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.scrollViewport::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollButton {
+  display: inline-flex;
+  min-height: 3rem;
+  width: 2.25rem;
+  flex: 0 0 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid #c7d2fe;
+  background: #eef2ff;
+  color: #3730a3;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.scrollButton:last-child {
+  border-right: 0;
+  border-left: 1px solid #c7d2fe;
+}
+
+.scrollButton:hover:not(:disabled) {
+  background: #e0e7ff;
+}
+
+.scrollButton:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.scrollButton:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid #4f46e5;
+  outline-offset: -3px;
+}

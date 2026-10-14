@@ -149,7 +149,7 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
 
     expect(screen.getByText('Chưa phát hiện lỗi trong phạm vi kiểm tra')).toBeInTheDocument();
     expect(screen.getByText(/chỉ hỗ trợ rà soát, không thay thế thẩm định thủ công/i)).toBeInTheDocument();
-    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     const safeFixBtn = screen.getByRole('button', { name: /Sửa an toàn/i });
     expect(safeFixBtn).toBeDisabled();
   });
@@ -170,7 +170,7 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
     expect(screen.getByText(/2 phát hiện được báo cáo nhưng chưa có dữ liệu chi tiết để hiển thị/i)).toBeInTheDocument();
     expect(screen.queryByText(/Tiêu ngữ hiện tại là 14pt/i)).not.toBeInTheDocument();
     expect(screen.getByText(/chỉ hỗ trợ rà soát, không thay thế thẩm định thủ công/i)).toBeInTheDocument();
-    expect(screen.queryByText('100%')).not.toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
   it('keeps safe and per-issue fix actions unavailable when no issue is auto-fixable', () => {

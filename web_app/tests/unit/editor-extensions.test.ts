@@ -11,6 +11,7 @@ import {
   AdminRule,
 } from '@/editor/extensions';
 import { TableRow, TableHeader } from '@tiptap/extension-table';
+import { defaultDocumentState } from '@/editor/schema';
 
 describe('Tiptap Administrative Extensions', () => {
   it('preserves undo and redo with the full editor extension set', () => {
@@ -128,14 +129,50 @@ describe('Tiptap Administrative Extensions', () => {
       content: '<p>Đoạn 1</p>',
     });
 
-    editor.commands.setAdminRule({ kind: 'MOTTO', widthPercent: 95 });
+    editor.commands.setAdminRule({ kind: 'MOTTO', widthPt: 96 });
     const json = editor.getJSON();
     const ruleNode = json.content?.find((node) => node.type === 'adminRule');
 
     expect(ruleNode).toBeDefined();
     expect(ruleNode?.attrs?.kind).toBe('MOTTO');
-    expect(ruleNode?.attrs?.widthPercent).toBe(95);
+    expect(ruleNode?.attrs?.widthPt).toBe(96);
+    expect(editor.getHTML()).toContain('width: 96pt');
+    expect(editor.getHTML()).toContain('max-width: 100%');
+    expect(editor.getHTML()).not.toContain('width: 95%');
 
+    editor.destroy();
+  });
+
+  it('uses absolute widths in the initial administrative editor schema', () => {
+    const rules: any[] = [];
+    const visit = (node: any) => {
+      if (node.type === 'adminRule') rules.push(node);
+      for (const child of node.content || []) visit(child);
+    };
+    visit(defaultDocumentState);
+
+    expect(rules.map((rule) => rule.attrs.kind)).toEqual(['AGENCY', 'MOTTO']);
+    expect(rules.every((rule) => Number.isFinite(rule.attrs.widthPt))).toBe(true);
+    expect(rules.some((rule) => 'widthPercent' in rule.attrs)).toBe(false);
+  });
+
+  it('migrates legacy percentage rules when old editor content is loaded', () => {
+    const editor = new Editor({
+      extensions: [Document, AdministrativeParagraph, Text, AdminRule],
+      content: '<p>Initial</p>',
+    });
+
+    editor.commands.setContent({
+      type: 'doc',
+      content: [
+        { type: 'paragraph', attrs: { fontSize: 12 }, content: [{ type: 'text', text: 'ISSUING AGENCY' }] },
+        { type: 'adminRule', attrs: { kind: 'AGENCY', widthPercent: 40 } },
+      ],
+    });
+
+    const ruleNode = editor.getJSON().content?.find((node) => node.type === 'adminRule');
+    expect(ruleNode?.attrs?.widthPt).toBeGreaterThan(0);
+    expect(ruleNode?.attrs?.widthPercent).toBeUndefined();
     editor.destroy();
   });
 

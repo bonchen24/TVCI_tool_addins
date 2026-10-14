@@ -54,6 +54,7 @@ export interface SidebarProps {
   onClose: () => void;
   issueCount?: number;
   healthScore?: number;
+  lastEvaluatedAt?: Date | null;
   issues?: ValidationIssue[];
   onApplySafeFix?: () => void;
   onFixIssue?: (issue: ValidationIssue) => void;
@@ -121,7 +122,8 @@ export function Sidebar({
   onTabChange,
   onClose,
   issueCount = 0,
-  healthScore = 100,
+  healthScore,
+  lastEvaluatedAt = null,
   issues = [],
   onApplySafeFix,
   onFixIssue,
@@ -182,6 +184,14 @@ export function Sidebar({
   }
 
   const effectiveIssueCount = issues.length > 0 ? issues.length : issueCount;
+  const hasValidHealthScore =
+    typeof healthScore === 'number' && Number.isFinite(healthScore) && healthScore >= 0 && healthScore <= 100;
+  const hasCompletedAudit = Boolean(lastEvaluatedAt) || hasValidHealthScore;
+  const displayedHealthScore = hasValidHealthScore
+    ? `${healthScore}%`
+    : lastEvaluatedAt
+      ? 'Chưa đủ dữ liệu'
+      : 'Chưa đánh giá';
   const canApplySafeFix = issues.some((issue) => issue.autoFixable) && Boolean(onApplySafeFix);
 
   // Filter templates list
@@ -312,6 +322,17 @@ export function Sidebar({
   const currentSchema = selectedTemplate ? getFormSchema(selectedTemplate.schemaId) : undefined;
 
   const tabOrder: SidebarTab[] = ['audit', 'spellcheck', 'personal', 'templates', 'ai'];
+  const tabDetails: Record<SidebarTab, {
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    issueCount?: number;
+  }> = {
+    audit: { label: 'Chuẩn hóa', icon: ShieldCheck, issueCount: effectiveIssueCount },
+    spellcheck: { label: 'Chính tả', icon: Languages, issueCount: spellcheckIssues.length },
+    personal: { label: 'Cá nhân', icon: HardDrive },
+    templates: { label: 'Biểu mẫu', icon: LayoutTemplate },
+    ai: { label: 'AI Trợ lý', icon: Sparkles },
+  };
   const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, tab: SidebarTab) => {
     let nextIndex = tabOrder.indexOf(tab);
 
@@ -343,119 +364,45 @@ export function Sidebar({
         className="fixed top-14 bottom-6 left-0 z-40 flex h-auto w-[min(88vw,360px)] min-w-0 shrink-0 flex-col overflow-x-hidden border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[336px] xl:shadow-none"
       >
       {/* 5-Tab Header Bar */}
-      <div className="flex h-12 min-w-0 shrink-0 items-center justify-between gap-1 border-b border-slate-200 bg-slate-50/70 px-2">
-        <div role="tablist" aria-label="Điều hướng công cụ" className="flex min-w-0 flex-1 items-center justify-between gap-0.5">
-          {/* Tab 1: Audit */}
-          <button
-            type="button"
-            id="workspace-tab-audit"
-            role="tab"
-            aria-label="Chuẩn hóa"
-            aria-selected={activeTab === 'audit'}
-            aria-controls="workspace-panel"
-            tabIndex={activeTab === 'audit' ? 0 : -1}
-            onKeyDown={(event) => handleTabKeyDown(event, 'audit')}
-            onClick={() => onTabChange('audit')}
-            className={cn(
-              'flex min-w-0 flex-1 items-center justify-center gap-1 px-1 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
-              activeTab === 'audit'
-                ? 'bg-white text-primary-600 shadow-sm border border-slate-200/80'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            )}
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-primary-500" />
-            <span className="min-w-0 break-words text-center leading-tight">Chuẩn hóa</span>
-            {effectiveIssueCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] bg-rose-100 text-rose-700 font-bold">
-                {effectiveIssueCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            id="workspace-tab-spellcheck"
-            role="tab"
-            aria-label="Chính tả"
-            aria-selected={activeTab === 'spellcheck'}
-            aria-controls="workspace-panel"
-            tabIndex={activeTab === 'spellcheck' ? 0 : -1}
-            onKeyDown={(event) => handleTabKeyDown(event, 'spellcheck')}
-            onClick={() => onTabChange('spellcheck')}
-            className={cn(
-              'flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-1 py-1.5 text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
-              activeTab === 'spellcheck' ? 'border border-slate-200/80 bg-white text-primary-600 shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            )}
-          >
-            <Languages className="h-3.5 w-3.5 text-primary-500" />
-            <span className="min-w-0 break-words text-center leading-tight">Chính tả</span>
-            {spellcheckIssues.length > 0 && <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">{spellcheckIssues.length}</span>}
-          </button>
-          <button
-            type="button"
-            id="workspace-tab-personal"
-            role="tab"
-            aria-label="Cá nhân"
-            aria-selected={activeTab === 'personal'}
-            aria-controls="workspace-panel"
-            tabIndex={activeTab === 'personal' ? 0 : -1}
-            onKeyDown={(event) => handleTabKeyDown(event, 'personal')}
-            onClick={() => onTabChange('personal')}
-            className={cn(
-              'flex min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-1 py-1.5 text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
-              activeTab === 'personal' ? 'border border-slate-200/80 bg-white text-primary-600 shadow-sm' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            )}
-          >
-            <HardDrive className="h-3.5 w-3.5 text-primary-500" />
-            <span className="min-w-0 break-words text-center leading-tight">Cá nhân</span>
-          </button>
+      <div className="relative h-[68px] min-w-0 shrink-0 border-b border-slate-200 bg-slate-50/70 px-2">
+        <div role="tablist" aria-label="Điều hướng công cụ" className="absolute inset-x-1 bottom-0 grid h-10 grid-cols-5">
+          {tabOrder.map((tab) => {
+            const { label, icon: Icon, issueCount: tabIssueCount } = tabDetails[tab];
+            const isActive = activeTab === tab;
 
-          {/* Tab 2: Templates */}
-          <button
-            type="button"
-            id="workspace-tab-templates"
-            role="tab"
-            aria-label="Biểu mẫu"
-            aria-selected={activeTab === 'templates'}
-            aria-controls="workspace-panel"
-            tabIndex={activeTab === 'templates' ? 0 : -1}
-            onKeyDown={(event) => handleTabKeyDown(event, 'templates')}
-            onClick={() => onTabChange('templates')}
-            className={cn(
-              'flex min-w-0 flex-1 items-center justify-center gap-1 px-1 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
-              activeTab === 'templates'
-                ? 'bg-white text-primary-600 shadow-sm border border-slate-200/80'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            )}
-          >
-            <LayoutTemplate className="w-3.5 h-3.5 text-primary-500" />
-            <span className="min-w-0 break-words text-center leading-tight">Biểu mẫu</span>
-          </button>
-
-          {/* Tab 3: AI Workspace */}
-          <button
-            type="button"
-            id="workspace-tab-ai"
-            role="tab"
-            aria-label="AI Trợ lý"
-            aria-selected={activeTab === 'ai'}
-            aria-controls="workspace-panel"
-            tabIndex={activeTab === 'ai' ? 0 : -1}
-            onKeyDown={(event) => handleTabKeyDown(event, 'ai')}
-            onClick={() => onTabChange('ai')}
-            className={cn(
-              'flex min-w-0 flex-1 items-center justify-center gap-1 px-1 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
-              activeTab === 'ai'
-                ? 'bg-white text-primary-600 shadow-sm border border-slate-200/80'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            )}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-primary-500" />
-            <span className="min-w-0 break-words text-center leading-tight">AI Trợ lý</span>
-          </button>
+            return (
+              <button
+                key={tab}
+                type="button"
+                id={`workspace-tab-${tab}`}
+                role="tab"
+                aria-label={label}
+                aria-selected={isActive}
+                aria-controls="workspace-panel"
+                tabIndex={isActive ? 0 : -1}
+                onKeyDown={(event) => handleTabKeyDown(event, tab)}
+                onClick={() => onTabChange(tab)}
+                className={cn(
+                  'relative flex h-10 min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0 text-[9px] font-semibold leading-none transition-colors sm:text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
+                  isActive
+                    ? 'bg-primary-50 text-primary-700 shadow-sm ring-1 ring-primary-200'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                )}
+              >
+                <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-primary-600' : 'text-slate-500')} />
+                <span className="whitespace-nowrap text-center leading-none">{label}</span>
+                {tabIssueCount !== undefined && tabIssueCount > 0 && (
+                  <span className="absolute right-0 top-0 z-10 -translate-y-1/4 rounded-full bg-rose-100 px-1 py-0.5 text-[9px] font-bold leading-none text-rose-700">
+                    {tabIssueCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Close Button */}
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Đóng bảng công cụ" title="Đóng bảng công cụ" className="shrink-0">
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Đóng bảng công cụ" title="Đóng bảng công cụ" className="absolute right-2 top-0 h-7 w-7 shrink-0">
           <ChevronLeft className="w-4 h-4 text-slate-500" />
         </Button>
       </div>
@@ -476,7 +423,7 @@ export function Sidebar({
             <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-200">
               <div>
                 <div className="text-xs text-slate-500 font-medium">Điểm chuẩn thể thức</div>
-                <div className="text-2xl font-bold text-slate-900">{issues.length > 0 ? `${healthScore}%` : '—'}</div>
+                <div className="text-2xl font-bold text-slate-900">{displayedHealthScore}</div>
               </div>
               <Button
                 variant="action"
@@ -504,10 +451,12 @@ export function Sidebar({
                 </div>
                 <div className="space-y-1">
                   <h4 className="text-sm font-semibold text-slate-800">
-                    Chưa phát hiện lỗi trong phạm vi kiểm tra
+                    {hasCompletedAudit ? 'Chưa phát hiện lỗi trong phạm vi kiểm tra' : 'Chưa có kết quả kiểm tra'}
                   </h4>
                   <p className="text-xs text-slate-500 max-w-xs mx-auto">
-                    Kết quả này chỉ phản ánh các nội dung đã kiểm tra và không xác nhận văn bản đạt chuẩn hoặc đủ điều kiện ban hành.
+                    {hasCompletedAudit
+                      ? 'Kết quả này chỉ phản ánh các nội dung đã kiểm tra và không xác nhận văn bản đạt chuẩn hoặc đủ điều kiện ban hành.'
+                      : 'Kết quả kiểm tra sẽ xuất hiện tại đây sau khi hoàn tất đánh giá tài liệu.'}
                   </p>
                 </div>
               </div>

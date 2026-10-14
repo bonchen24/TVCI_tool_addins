@@ -1,6 +1,24 @@
 import { describe, it, expect } from 'vitest';
 import type { JSONContent } from '@/docx';
 import { exportDocx, importDocx } from '@/docx';
+import { renderTemplateToTiptapDoc } from '@/templates/engine';
+
+function flattenText(node: JSONContent): string {
+  if (node.type === 'text') return node.text || '';
+  return (node.content || []).map(flattenText).join(' ').replace(/\s+/g, ' ').trim();
+}
+
+function findWhitespaceParagraphs(node: JSONContent): string[] {
+  if (node.type === 'paragraph') {
+    const text = flattenText(node);
+    return text.trim() ? [] : [text];
+  }
+  return (node.content || []).flatMap(findWhitespaceParagraphs);
+}
+
+function collectNodeTypes(node: JSONContent): string[] {
+  return [node.type || '', ...(node.content || []).flatMap(collectNodeTypes)];
+}
 
 describe('DOCX Roundtrip Interoperability (AST -> DOCX -> AST)', () => {
   const sourceAdministrativeDoc: JSONContent = {
@@ -117,6 +135,10 @@ describe('DOCX Roundtrip Interoperability (AST -> DOCX -> AST)', () => {
         ],
       },
       {
+        type: 'adminRule',
+        attrs: { kind: 'ABSTRACT', widthPercent: 35 },
+      },
+      {
         type: 'table',
         attrs: {
           tableType: 'admin-footer',
@@ -201,6 +223,15 @@ describe('DOCX Roundtrip Interoperability (AST -> DOCX -> AST)', () => {
     expect(rightText).toContain('Độc lập - Tự do - Hạnh phúc');
 
     // 4. Verify Heading & Body Paragraph
+    const roundtripRules: any[] = [];
+    const collectRules = (node: any) => {
+      if (node.type === 'adminRule') roundtripRules.push(node);
+      for (const child of node.content || []) collectRules(child);
+    };
+    collectRules(roundtripAst);
+    expect(roundtripRules.map((rule) => rule.attrs.kind)).toEqual(['AGENCY', 'MOTTO', 'ABSTRACT']);
+    expect(roundtripRules.every((rule) => Number.isFinite(rule.attrs.widthPt))).toBe(true);
+
     const headingBlock = blocks.find((b: any) => b.type === 'heading');
     expect(headingBlock).toBeDefined();
     expect(JSON.stringify(headingBlock)).toContain('QUYẾT ĐỊNH');
@@ -290,5 +321,29 @@ describe('DOCX Roundtrip Interoperability (AST -> DOCX -> AST)', () => {
     expect(ast2.content?.length).toBe(2);
     expect(JSON.stringify(ast2)).toContain('Bản thảo ban đầu.');
     expect(JSON.stringify(ast2)).toContain('Đoạn văn vừa bổ sung sau khi sửa.');
+  });
+
+  it('exports and reimports a generated Công văn with visible placeholders and no blank signature paragraphs', async () => {
+    const source = renderTemplateToTiptapDoc('tvci-cv', {
+      SO_KY_HIEU: '08/TVCI-VP',
+      NGAY_BAN_HANH: '2026-10-14',
+      place: 'Hà Nội',
+      TRICH_YEU: 'kiểm tra thiết bị',
+      KINH_GUI: 'Các đơn vị liên quan',
+      NOI_DUNG: 'Nội dung do người lập công văn xác nhận.',
+    });
+    const exported = await exportDocx(source, { outputType: 'buffer' });
+    const imported = await importDocx(new Uint8Array(exported as Buffer));
+    const text = flattenText(imported);
+    const nodeTypes = collectNodeTypes(imported);
+
+    expect(text).toContain('Số: 08/TVCI-VP');
+    expect(text).toContain('V/v kiểm tra thiết bị');
+    expect(text).toContain('Kính gửi: Các đơn vị liên quan');
+    expect(text).toContain('Nội dung do người lập công văn xác nhận.');
+    expect(text).toContain('[Họ và tên người có thẩm quyền ký]');
+    expect(text).not.toMatch(/CÔNG VĂN/);
+    expect(findWhitespaceParagraphs(imported)).toEqual([]);
+    expect(nodeTypes).not.toContain('hardBreak');
   });
 });

@@ -239,6 +239,11 @@ Tài liệu Word được kiểm soát thông qua các Content Control có `tag`
 - `NGUOI_KY`: Họ và tên người ký văn bản.
 - `NOI_NHAN`: Danh sách các đơn vị, cá nhân nhận văn bản lưu trữ.
 
+### 5.3 Administrative horizontal-rule AST contract
+- Administrative rules are separate AST nodes with `kind` equal to `AGENCY`, `MOTTO`, or `ABSTRACT` and `widthPt` stored as an absolute point value.
+- `AGENCY` and `ABSTRACT` rules use 0.4 of the longest visual text line; `MOTTO` uses the full longest visual line. Measurement wraps to the available cell or page width.
+- Legacy `widthPercent` data is accepted at import/export boundaries and normalized from its adjacent text. Rendering uses a separate centered solid line with a maximum width of the containing cell.
+
 ## 6. Kiến trúc Tài khoản, Quyền riêng tư & Lưu trữ
 
 ### 6.1. Tài khoản tối thiểu, không thu thập PII

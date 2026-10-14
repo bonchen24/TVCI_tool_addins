@@ -57,19 +57,6 @@ export function validateAddresseeBlock(
 
   const inlineRecipient = firstText.replace(/^Kính gửi\s*:?[\s]*/i, '').trim();
   if (inlineRecipient) {
-    if (/[;,.]+$/.test(inlineRecipient)) {
-      const clean = inlineRecipient.replace(/[;,.]+$/, '').trim();
-      const expected = `Kính gửi: ${clean}`;
-      issues.push(
-        textIssue(
-          first,
-          'text.addressee.noTrailingPunctuation',
-          '[Kính gửi] Trường hợp 1 nơi nhận không để dấu câu ở cuối',
-          expected,
-          expected
-        )
-      );
-    }
     return issues;
   }
 

@@ -191,6 +191,7 @@ describe('selected Drive context lifecycle in the editor workspace', () => {
     await waitFor(() => expect(checkbox).toBeChecked());
     switchToAi();
 
+    fireEvent.click(screen.getByTestId('header-file-menu-trigger'));
     fireEvent.click(screen.getByTestId('header-new-document'));
     fireEvent.change(screen.getByTestId('input-draft-prompt'), { target: { value: 'Draft a new document' } });
     fireEvent.click(screen.getByTestId('btn-run-drafting'));

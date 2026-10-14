@@ -50,6 +50,7 @@ describe('Workspace sidebar layout and interaction', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     renderWorkspace();
 
+    fireEvent.click(screen.getByTestId('header-file-menu-trigger'));
     fireEvent.click(screen.getByTestId('header-new-document'));
 
     const toast = screen.getByRole('status');
@@ -217,12 +218,13 @@ describe('Workspace sidebar layout and interaction', () => {
 
     expect(sidebar.className).toContain('min-w-0');
     expect(sidebar.className).toContain('overflow-x-hidden');
-    expect(tablist.className).toContain('flex-1');
+    expect(tablist.className).toContain('grid-cols-5');
     expect(tablist.className).not.toContain('overflow-x-auto');
     expect(tablist.querySelectorAll('[role="tab"]')).toHaveLength(5);
     tablist.querySelectorAll('[role="tab"]').forEach((tab) => {
       expect(tab.className).toContain('min-w-0');
-      expect(tab.className).toContain('flex-1');
+      expect(tab.className).toContain('min-h-10');
+      expect(tab.querySelector('span')).toHaveClass('whitespace-nowrap');
     });
     expect(panel.className).toContain('overflow-x-hidden');
   });

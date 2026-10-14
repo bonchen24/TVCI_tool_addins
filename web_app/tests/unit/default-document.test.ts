@@ -68,4 +68,27 @@ describe('Default Administrative Document Schema', () => {
 
     editor.destroy();
   });
+
+  it('uses a Công văn draft with visible placeholders instead of issued document details', () => {
+    const output = JSON.stringify(defaultDocumentState);
+    const paragraphTexts: string[] = [];
+    const visit = (node: any) => {
+      if (node.type === 'paragraph') {
+        paragraphTexts.push((node.content || []).map((child: any) => child.text || '').join(''));
+      }
+      for (const child of node.content || []) visit(child);
+    };
+    visit(defaultDocumentState);
+
+    expect(output).toContain('Số, ký hiệu do Văn thư cấp');
+    expect(output).toContain('[Địa danh], ngày');
+    expect(output).toContain('V/v [Nhập trích yếu nội dung công văn]');
+    expect(output).toContain('[Họ và tên người có thẩm quyền ký]');
+    expect(output).not.toContain('125/VCNM-TTTN');
+    expect(output).not.toContain('ngày 09 tháng 9 năm 2026');
+    expect(output).not.toContain('Phạm Hồng Thái');
+    expect(output).not.toContain('TUQ. VIỆN TRƯỞNG');
+    expect(output).not.toMatch(/CÔNG VĂN/);
+    expect(paragraphTexts.every((text) => text.trim().length > 0)).toBe(true);
+  });
 });
