@@ -8,7 +8,7 @@ import type {
   TemplateCategory,
   TemplateOrganization,
 } from './types';
-import { createBundledTemplateVerification, hasCompleteVerifiedProvenance } from '../../../src/templates/provenance.ts';
+import { createBundledTemplateVerification, hasCompleteVerifiedProvenance } from './provenance';
 
 export function normalizeVietnamese(str: string): string {
   if (!str) return '';

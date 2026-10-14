@@ -26,7 +26,6 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
 import type { ValidationIssue } from '@/rules/models';
 import {
-  ADMINISTRATIVE_TEMPLATES,
   isOfficialTemplateVerified,
   searchTemplates,
   getFormSchema,

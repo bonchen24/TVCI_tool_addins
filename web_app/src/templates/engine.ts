@@ -10,12 +10,10 @@ import type { JSONContent } from '@tiptap/core';
 import type {
   AdministrativeTemplate,
   DynamicFillReport,
-  TemplateCategory,
   TemplateFormValue,
   TemplateFormValues,
 } from './types';
 import { requireVerifiedTemplate } from './catalog';
-import { getFormSchema } from './form-schema';
 import { formatAdministrativeDate } from './form-validation';
 
 function textValue(value: TemplateFormValue): string | undefined {

@@ -4,7 +4,7 @@
  */
 
 import type { JSONContent } from '@tiptap/core';
-import type { TemplateVerification } from '../../../src/templates/provenance';
+import type { TemplateVerification } from './provenance';
 
 export type TemplateCategory =
   | 'cong_van'

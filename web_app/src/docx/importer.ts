@@ -103,7 +103,7 @@ function distributeEditorWidth(totalWidthPx: number, weights: number[]): number[
 
   const exactWidths = weights.map((weight) => (weight / totalWeight) * totalWidthPx);
   const widths = exactWidths.map(Math.floor);
-  let remainder = totalWidthPx - widths.reduce((sum, width) => sum + width, 0);
+  const remainder = totalWidthPx - widths.reduce((sum, width) => sum + width, 0);
   const fractionalWidths = exactWidths
     .map((width, index) => ({ index, fraction: width - widths[index] }))
     .sort((left, right) => right.fraction - left.fraction || left.index - right.index);

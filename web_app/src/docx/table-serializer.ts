@@ -92,7 +92,7 @@ function allocateColumnWidths(totalWidthDxa: number, sourceWeights: number[]): n
   const exactWidths = normalizedWeights.map((weight) => (weight / normalizedTotal) * totalWidth);
   const widths = exactWidths.map(Math.floor);
   const fractions = exactWidths.map((width, index) => ({ index, fraction: width - widths[index] }));
-  let remaining = totalWidth - widths.reduce((sum, width) => sum + width, 0);
+  const remaining = totalWidth - widths.reduce((sum, width) => sum + width, 0);
 
   fractions.sort((left, right) => right.fraction - left.fraction || left.index - right.index);
   for (let i = 0; i < remaining; i++) {
