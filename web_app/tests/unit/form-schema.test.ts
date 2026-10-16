@@ -58,6 +58,85 @@ describe('Unit: Form Schemas & Administrative Validation', () => {
     expect(getFormSchema('hop_dong')?.name).toBe('Hợp đồng');
   });
 
+  it('registers the three IEMM-specific schemas with independent canonical fields', () => {
+    const cases = [
+      {
+        id: 'chuong_trinh_cong_tac',
+        alias: 'CHUONG_TRINH_CONG_TAC',
+        name: 'Chương trình công tác',
+        fields: [
+          'SO_VAN_BAN', 'KY_HIEU', 'DIA_DANH', 'NGAY_THANG', 'TRICH_YEU', 'NOI_DUNG',
+          'THOI_GIAN', 'DIA_DIEM', 'DON_VI_CHU_TRI', 'NOI_NHAN', 'CHUC_VU_NGUOI_KY', 'HO_TEN_NGUOI_KY',
+        ],
+      },
+      {
+        id: 'giay_gioi_thieu',
+        alias: 'GIAY_GIOI_THIEU',
+        name: 'Giấy giới thiệu',
+        fields: [
+          'SO_VAN_BAN', 'KY_HIEU', 'DIA_DANH', 'NGAY_THANG', 'NOI_NHAN', 'HO_TEN_NGUOI_KY',
+          'CHUC_VU_NGUOI_KY', 'DON_VI_CHU_TRI', 'TRICH_YEU', 'NGAY_KET_THUC',
+        ],
+      },
+      {
+        id: 'ban_cam_ket',
+        alias: 'BAN_CAM_KET',
+        name: 'Bản cam kết',
+        fields: [
+          'DIA_DANH', 'NGAY_THANG', 'TRICH_YEU', 'HO_TEN_NGUOI_CAM_KET', 'DON_VI_CAM_KET',
+          'NOI_DUNG', 'NGAY_KET_THUC', 'HO_TEN_NGUOI_XAC_NHAN',
+        ],
+      },
+    ];
+
+    for (const item of cases) {
+      const schema = getFormSchema(item.id);
+      expect(schema?.id).toBe(item.id);
+      expect(getFormSchema(item.alias)?.id).toBe(item.id);
+      expect(getFormSchema(item.name)?.id).toBe(item.id);
+      expect(schema?.fields.map((field) => field.id)).toEqual(item.fields);
+
+      const tags = schema!.fields.map((field) => field.tag ?? field.id);
+      expect(tags).toEqual(item.fields);
+      expect(new Set(tags).size).toBe(tags.length);
+    }
+  });
+
+  it('provides blank defaults and separate commitment signer fields', () => {
+    for (const schemaId of ['chuong_trinh_cong_tac', 'giay_gioi_thieu', 'ban_cam_ket']) {
+      const schema = getFormSchema(schemaId)!;
+      const defaults = getDefaultValuesForSchema(schemaId);
+
+      for (const field of schema.fields) {
+        const expected = field.type === 'repeatable' ? [] : '';
+        expect(defaults[field.id]).toEqual(expected);
+        if (field.tag && field.tag !== field.id) {
+          expect(defaults[field.tag]).toEqual(expected);
+        }
+        for (const alias of field.aliases ?? []) {
+          expect(defaults[alias]).toEqual(expected);
+        }
+      }
+    }
+
+    const commitmentDefaults = getDefaultValuesForSchema('ban_cam_ket');
+    expect(commitmentDefaults.HO_TEN_NGUOI_CAM_KET).toBe('');
+    expect(commitmentDefaults.HO_TEN_NGUOI_XAC_NHAN).toBe('');
+  });
+
+  it('assigns date and long-text controls to the fields that need them', () => {
+    const workProgram = getFormSchema('chuong_trinh_cong_tac')!;
+    const introduction = getFormSchema('giay_gioi_thieu')!;
+    const commitment = getFormSchema('ban_cam_ket')!;
+
+    expect(workProgram.fields.find((field) => field.id === 'NGAY_THANG')?.type).toBe('date');
+    expect(workProgram.fields.find((field) => field.id === 'NOI_DUNG')?.type).toBe('textarea');
+    expect(workProgram.fields.find((field) => field.id === 'THOI_GIAN')?.type).toBe('text');
+    expect(introduction.fields.find((field) => field.id === 'NGAY_KET_THUC')?.type).toBe('date');
+    expect(commitment.fields.find((field) => field.id === 'NOI_DUNG')?.type).toBe('textarea');
+    expect(commitment.fields.find((field) => field.id === 'NGAY_KET_THUC')?.type).toBe('date');
+  });
+
   it('throws an informative error when document type is not in registry', () => {
     expect(() => getTemplateFormSchemaByDocumentType('non_existent_type')).toThrow(
       'Mẫu biểu không tồn tại trong hệ thống: non_existent_type'

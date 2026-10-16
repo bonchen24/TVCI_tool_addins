@@ -809,8 +809,224 @@ export const INTERNAL_SCHEMAS: DocumentFormSchema[] = [
   },
 ];
 
+/** IEMM-specific forms that have dedicated canonical document layouts. */
+export const SPECIALIZED_SCHEMAS: DocumentFormSchema[] = [
+  {
+    id: 'chuong_trinh_cong_tac',
+    name: 'Chương trình công tác',
+    category: 'noi_bo',
+    defaultProfile: 'IEMM',
+    description: 'Chương trình công tác với mục đích, thời gian, nội dung và phân công riêng.',
+    aliases: ['CHUONG_TRINH_CONG_TAC', 'chuongtrinhcongtac'],
+    fields: [
+      createTextField('SO_VAN_BAN', 'Số văn bản', {
+        tag: 'SO_VAN_BAN',
+        aliases: ['documentNumber', 'soVanBan'],
+        required: true,
+        placeholder: 'Nhập số văn bản do văn thư cấp',
+      }),
+      createTextField('KY_HIEU', 'Ký hiệu', {
+        tag: 'KY_HIEU',
+        aliases: ['documentSymbol', 'kyHieu'],
+        required: true,
+        placeholder: 'Nhập ký hiệu theo văn bản đã được cấp',
+      }),
+      createTextField('DIA_DANH', 'Địa danh', {
+        tag: 'DIA_DANH',
+        aliases: ['place', 'diaDanh'],
+        required: true,
+        placeholder: 'Nhập địa danh ban hành',
+      }),
+      createDateField('NGAY_THANG', 'Ngày ban hành', {
+        tag: 'NGAY_THANG',
+        aliases: ['issueDate', 'ngayThang'],
+        required: true,
+        placeholder: 'Nhập ngày ban hành thực tế',
+      }),
+      createTextField('TRICH_YEU', 'Về việc / nội dung chương trình', {
+        tag: 'TRICH_YEU',
+        aliases: ['subject', 'trichYeu'],
+        required: true,
+        placeholder: 'Nhập trích yếu chương trình công tác',
+      }),
+      createTextareaField('NOI_DUNG', 'Mục đích, nội dung và phân công', {
+        tag: 'NOI_DUNG',
+        aliases: ['programContent', 'noiDung'],
+        required: true,
+        placeholder: 'Nhập nội dung chương trình công tác',
+        helpText: 'Mẫu hiện tại dùng chung trường này ở các mục Mục đích, Nội dung chương trình và Phân công.',
+      }),
+      createTextField('THOI_GIAN', 'Thời gian thực hiện', {
+        tag: 'THOI_GIAN',
+        aliases: ['schedule', 'thoiGian'],
+        required: true,
+        placeholder: 'Nhập thời gian hoặc khoảng thời gian thực hiện',
+      }),
+      createTextField('DIA_DIEM', 'Địa điểm thực hiện', {
+        tag: 'DIA_DIEM',
+        aliases: ['location', 'diaDiem'],
+        required: true,
+        placeholder: 'Nhập địa điểm thực hiện',
+      }),
+      createTextField('DON_VI_CHU_TRI', 'Đơn vị chủ trì', {
+        tag: 'DON_VI_CHU_TRI',
+        aliases: ['leadUnit', 'donViChuTri'],
+        required: true,
+        placeholder: 'Nhập đơn vị chủ trì',
+      }),
+      createRepeatableField('NOI_NHAN', 'Nơi nhận', {
+        tag: 'NOI_NHAN',
+        aliases: ['recipients', 'noiNhan'],
+        placeholder: 'Nhập nơi nhận; mỗi dòng một cơ quan, tổ chức hoặc cá nhân',
+      }),
+      createTextField('CHUC_VU_NGUOI_KY', 'Chức vụ người ký', {
+        tag: 'CHUC_VU_NGUOI_KY',
+        aliases: ['signerRole', 'chucVuNguoiKy'],
+        required: true,
+        placeholder: 'Nhập chức danh, chức vụ theo thẩm quyền ký',
+      }),
+      createTextField('HO_TEN_NGUOI_KY', 'Họ tên người ký', {
+        tag: 'HO_TEN_NGUOI_KY',
+        aliases: ['signerName', 'hoTenNguoiKy'],
+        required: true,
+        placeholder: 'Nhập họ tên người ký thực tế',
+      }),
+    ],
+  },
+  {
+    id: 'giay_gioi_thieu',
+    name: 'Giấy giới thiệu',
+    category: 'noi_bo',
+    defaultProfile: 'IEMM',
+    description: 'Giấy giới thiệu với người được cử, đơn vị, nội dung liên hệ và thời hạn.',
+    aliases: ['GIAY_GIOI_THIEU', 'giaygioithieu'],
+    fields: [
+      createTextField('SO_VAN_BAN', 'Số văn bản', {
+        tag: 'SO_VAN_BAN',
+        aliases: ['documentNumber', 'soVanBan'],
+        required: true,
+        placeholder: 'Nhập số văn bản do văn thư cấp',
+      }),
+      createTextField('KY_HIEU', 'Ký hiệu', {
+        tag: 'KY_HIEU',
+        aliases: ['documentSymbol', 'kyHieu'],
+        required: true,
+        placeholder: 'Nhập ký hiệu theo văn bản đã được cấp',
+      }),
+      createTextField('DIA_DANH', 'Địa danh', {
+        tag: 'DIA_DANH',
+        aliases: ['place', 'diaDanh'],
+        required: true,
+        placeholder: 'Nhập địa danh ban hành',
+      }),
+      createDateField('NGAY_THANG', 'Ngày ban hành', {
+        tag: 'NGAY_THANG',
+        aliases: ['issueDate', 'ngayThang'],
+        required: true,
+        placeholder: 'Nhập ngày ban hành thực tế',
+      }),
+      createTextField('NOI_NHAN', 'Kính gửi', {
+        tag: 'NOI_NHAN',
+        aliases: ['recipient', 'noiNhan'],
+        required: true,
+        placeholder: 'Nhập cơ quan, tổ chức hoặc cá nhân được giới thiệu đến',
+      }),
+      createTextField('HO_TEN_NGUOI_KY', 'Họ tên người được giới thiệu / người ký theo mẫu', {
+        tag: 'HO_TEN_NGUOI_KY',
+        aliases: ['introducedPersonName', 'signerName', 'hoTenNguoiKy'],
+        required: true,
+        placeholder: 'Nhập họ tên theo mẫu',
+        helpText: 'Mẫu hiện tại dùng chung tag này cho người được giới thiệu và người ký.',
+      }),
+      createTextField('CHUC_VU_NGUOI_KY', 'Chức vụ người được giới thiệu / người ký theo mẫu', {
+        tag: 'CHUC_VU_NGUOI_KY',
+        aliases: ['introducedPersonRole', 'signerRole', 'chucVuNguoiKy'],
+        required: true,
+        placeholder: 'Nhập chức vụ theo mẫu',
+        helpText: 'Mẫu hiện tại dùng chung tag này cho chức vụ người được giới thiệu và chức vụ người ký.',
+      }),
+      createTextField('DON_VI_CHU_TRI', 'Đơn vị công tác của người được giới thiệu', {
+        tag: 'DON_VI_CHU_TRI',
+        aliases: ['introducedPersonUnit', 'donViChuTri'],
+        required: true,
+        placeholder: 'Nhập đơn vị công tác thực tế',
+      }),
+      createTextField('TRICH_YEU', 'Nội dung cần liên hệ', {
+        tag: 'TRICH_YEU',
+        aliases: ['subject', 'trichYeu'],
+        required: true,
+        placeholder: 'Nhập nội dung công việc cần liên hệ',
+      }),
+      createDateField('NGAY_KET_THUC', 'Có giá trị đến ngày', {
+        tag: 'NGAY_KET_THUC',
+        aliases: ['validUntil', 'ngayKetThuc'],
+        required: true,
+        placeholder: 'Nhập ngày hết hiệu lực ghi trên giấy giới thiệu',
+      }),
+    ],
+  },
+  {
+    id: 'ban_cam_ket',
+    name: 'Bản cam kết',
+    category: 'noi_bo',
+    defaultProfile: 'IEMM',
+    description: 'Bản cam kết có nội dung do người dùng cung cấp và hai người ký riêng biệt.',
+    aliases: ['BAN_CAM_KET', 'bancamket'],
+    fields: [
+      createTextField('DIA_DANH', 'Địa danh', {
+        tag: 'DIA_DANH',
+        aliases: ['place', 'diaDanh'],
+        required: true,
+        placeholder: 'Nhập địa danh lập bản cam kết',
+      }),
+      createDateField('NGAY_THANG', 'Ngày lập bản cam kết', {
+        tag: 'NGAY_THANG',
+        aliases: ['issueDate', 'ngayThang'],
+        required: true,
+        placeholder: 'Nhập ngày lập thực tế',
+      }),
+      createTextField('TRICH_YEU', 'Về việc', {
+        tag: 'TRICH_YEU',
+        aliases: ['subject', 'trichYeu'],
+        required: true,
+        placeholder: 'Nhập nội dung khái quát của cam kết',
+      }),
+      createTextField('HO_TEN_NGUOI_CAM_KET', 'Họ tên người cam kết', {
+        tag: 'HO_TEN_NGUOI_CAM_KET',
+        aliases: ['committingPersonName', 'hoTenNguoiCamKet'],
+        required: true,
+        placeholder: 'Nhập họ tên người cam kết',
+      }),
+      createTextField('DON_VI_CAM_KET', 'Đơn vị người cam kết', {
+        tag: 'DON_VI_CAM_KET',
+        aliases: ['committingUnit', 'donViCamKet'],
+        required: true,
+        placeholder: 'Nhập đơn vị của người cam kết',
+      }),
+      createTextareaField('NOI_DUNG', 'Nội dung cam kết', {
+        tag: 'NOI_DUNG',
+        aliases: ['commitmentContent', 'noiDung'],
+        required: true,
+        placeholder: 'Nhập nội dung cam kết',
+      }),
+      createDateField('NGAY_KET_THUC', 'Thời hạn thực hiện đến ngày', {
+        tag: 'NGAY_KET_THUC',
+        aliases: ['validUntil', 'ngayKetThuc'],
+        required: true,
+        placeholder: 'Nhập ngày kết thúc thời hạn thực hiện',
+      }),
+      createTextField('HO_TEN_NGUOI_XAC_NHAN', 'Họ tên người xác nhận của đơn vị', {
+        tag: 'HO_TEN_NGUOI_XAC_NHAN',
+        aliases: ['confirmingPersonName', 'hoTenNguoiXacNhan'],
+        required: true,
+        placeholder: 'Nhập họ tên người xác nhận thực tế',
+      }),
+    ],
+  },
+];
+
 /** Complete list of all registered schemas */
-export const ALL_SCHEMAS: DocumentFormSchema[] = [...FORM_SCHEMAS, ...INTERNAL_SCHEMAS];
+export const ALL_SCHEMAS: DocumentFormSchema[] = [...FORM_SCHEMAS, ...INTERNAL_SCHEMAS, ...SPECIALIZED_SCHEMAS];
 
 /** Compatibility alias */
 export const CANONICAL_SCHEMAS = ALL_SCHEMAS;
