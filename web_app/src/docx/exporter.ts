@@ -57,8 +57,10 @@ export function serializeRuns(
   const isItalic = hasMark('italic');
   const isUnderline = hasMark('underline');
   const isStrike = hasMark('strike');
+  const textStyleAttrs = marks.find((mark) => mark.type === 'textStyle')?.attrs;
 
   const fontFamilyValue =
+    textStyleAttrs?.fontFamily ||
     childNode.attrs?.fontFamily ||
     parentAttrs.fontFamily ||
     parentAttrs.fontName ||

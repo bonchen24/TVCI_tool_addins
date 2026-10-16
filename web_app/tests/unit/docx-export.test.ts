@@ -338,6 +338,32 @@ describe('DOCX Exporter Engine', () => {
       expect(documentXml).toContain('Độc lập - Tự do - Hạnh phúc');
     });
 
+    it('preserves inline Tiptap textStyle fontFamily marks in DOCX XML', async () => {
+      const doc: JSONContent = {
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              {
+                type: 'text',
+                text: 'Inline font',
+                marks: [{ type: 'textStyle', attrs: { fontFamily: 'Arial' } }],
+              },
+            ],
+          },
+        ],
+      };
+
+      const buffer = (await exportDocx(doc, { outputType: 'buffer' })) as Buffer;
+      const zip = await JSZip.loadAsync(buffer);
+      const documentXml = await zip.file('word/document.xml')!.async('string');
+      const textRun = [...documentXml.matchAll(/<w:r(?:\s[^>]*)?>([\s\S]*?)<\/w:r>/g)]
+        .find((match) => match[1].includes('Inline font'))?.[1];
+
+      expect(textRun).toContain('w:ascii="Arial"');
+    });
+
     it('serializes administrative tables with borderless configuration and DXA column widths', async () => {
       const buffer = (await exportDocx(sampleDoc, { outputType: 'buffer' })) as Buffer;
       const zip = await JSZip.loadAsync(buffer);
