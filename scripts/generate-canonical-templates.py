@@ -39,6 +39,15 @@ ALIGNMENTS = {
     "right": WD_ALIGN_PARAGRAPH.RIGHT,
     "justify": WD_ALIGN_PARAGRAPH.JUSTIFY,
 }
+NAMED_SIGNATURE_PLACEHOLDERS = {
+    "CHỦ TRÌ": "{HO_TEN_CHU_TRI}",
+    "THƯ KÝ": "{HO_TEN_THU_KY}",
+    "NGƯỜI LÀM ĐƠN": "{HO_TEN_NGUOI_LAM_DON}",
+    "TRƯỞNG ĐƠN VỊ": "{HO_TEN_TRUONG_DON_VI}",
+    "LÃNH ĐẠO PHÊ DUYỆT": "{HO_TEN_LANH_DAO_PHE_DUYET}",
+    "NGƯỜI CAM KẾT": "{HO_TEN_NGUOI_CAM_KET}",
+    "XÁC NHẬN CỦA ĐƠN VỊ": "{HO_TEN_NGUOI_XAC_NHAN}",
+}
 
 
 def sha256_bytes(value: bytes) -> str:
@@ -427,7 +436,11 @@ def _add_named_signatures(document, spec: dict[str, Any], roles: list[str]) -> N
     table = _layout_table(document, common, columns=len(roles))
     _set_table_widths(table, [width / len(roles)] * len(roles))
     for cell, role in zip(table.rows[0].cells, roles):
-        _add_signature_cell(cell, role, "{HO_TEN_NGUOI_KY}", spec)
+        try:
+            name_placeholder = NAMED_SIGNATURE_PLACEHOLDERS[role]
+        except KeyError as exc:
+            raise ValueError(f"No name placeholder configured for signature role {role!r}.") from exc
+        _add_signature_cell(cell, role, name_placeholder, spec)
 
 
 def _add_copy_certification(document, spec: dict[str, Any]) -> None:

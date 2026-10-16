@@ -161,6 +161,13 @@
     "{NOI_DUNG}",
     "{CHUC_VU_NGUOI_KY}",
     "{HO_TEN_NGUOI_KY}",
+    "{HO_TEN_CHU_TRI}",
+    "{HO_TEN_THU_KY}",
+    "{HO_TEN_NGUOI_LAM_DON}",
+    "{HO_TEN_TRUONG_DON_VI}",
+    "{HO_TEN_LANH_DAO_PHE_DUYET}",
+    "{HO_TEN_NGUOI_CAM_KET}",
+    "{HO_TEN_NGUOI_XAC_NHAN}",
     "{NOI_NHAN}",
     "{CAN_CU_1}",
     "{CAN_CU_2}",
@@ -1294,7 +1301,7 @@
         },
         {
           "kind": "paragraph",
-          "text": "Họ và tên: {HO_TEN_NGUOI_KY}    Đơn vị: {DON_VI_CHU_TRI}",
+          "text": "Họ và tên: {HO_TEN_NGUOI_LAM_DON}    Đơn vị: {DON_VI_CHU_TRI}",
           "style": "bodyParagraph"
         },
         {
@@ -1449,7 +1456,7 @@
         },
         {
           "kind": "paragraph",
-          "text": "Người cam kết: {HO_TEN_NGUOI_KY} — {DON_VI_CAM_KET}",
+          "text": "Người cam kết: {HO_TEN_NGUOI_CAM_KET} — {DON_VI_CAM_KET}",
           "style": "bodyParagraph"
         },
         {
