@@ -8,6 +8,7 @@ import {
   searchTemplates,
   normalizeVietnamese,
 } from '@/templates/catalog';
+import { getFormSchema } from '@/templates/form-schema';
 
 describe('Unit: Template Catalog (22 templates)', () => {
   it('returns generated verified production templates for official use', () => {
@@ -86,6 +87,39 @@ describe('Unit: Template Catalog (22 templates)', () => {
 
   it('maps the IEMM Kế hoạch catalog entry to the Kế hoạch form schema', () => {
     expect(getTemplateById('iemm-08')?.schemaId).toBe('ke_hoach');
+  });
+
+  it('resolves IEMM specialized form catalog IDs without generic schema fallbacks', () => {
+    const mappings = [
+      {
+        templateId: 'iemm-09',
+        schemaId: 'chuong_trinh_cong_tac',
+        distinguishingFields: ['THOI_GIAN', 'DON_VI_CHU_TRI'],
+      },
+      {
+        templateId: 'iemm-11',
+        schemaId: 'giay_gioi_thieu',
+        distinguishingFields: ['NGAY_KET_THUC'],
+      },
+      {
+        templateId: 'iemm-13',
+        schemaId: 'ban_cam_ket',
+        distinguishingFields: ['HO_TEN_NGUOI_CAM_KET', 'HO_TEN_NGUOI_XAC_NHAN'],
+      },
+    ] as const;
+
+    for (const { templateId, schemaId, distinguishingFields } of mappings) {
+      const template = CATALOG.find((candidate) => candidate.id === templateId);
+      expect(template?.id).toBe(templateId);
+      expect(template?.schemaId).toBe(schemaId);
+      expect(['bao_cao', 'cong_van']).not.toContain(template?.schemaId);
+
+      const schema = getFormSchema(template?.schemaId ?? '');
+      expect(schema?.id).toBe(schemaId);
+      for (const fieldId of distinguishingFields) {
+        expect(schema?.fields.some((field) => field.id === fieldId)).toBe(true);
+      }
+    }
   });
 
   it('returns only generated verified candidates by ID', () => {

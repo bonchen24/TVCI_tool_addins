@@ -393,7 +393,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     organization: 'IEMM',
     fileName: 'iemm/18-chuong-trinh-cong-tac.docx',
     description: 'Chương trình phối hợp công tác khoa học kỹ thuật giữa Viện IEMM và các đơn vị bạn.',
-    schemaId: 'bao_cao',
+    schemaId: 'chuong_trinh_cong_tac',
     defaultProfile: 'IEMM',
     keywords: ['chương trình', 'công tác', 'phối hợp', 'hợp tác'],
     headerSetup: {
@@ -453,7 +453,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     organization: 'IEMM',
     fileName: 'iemm/19-giay-gioi-thieu.docx',
     description: 'Giấy giới thiệu cán bộ kỹ thuật và chuyên viên đến công tác, thử nghiệm tại hiện trường mỏ.',
-    schemaId: 'cong_van',
+    schemaId: 'giay_gioi_thieu',
     defaultProfile: 'IEMM',
     keywords: ['giấy giới thiệu', 'công tác', 'hiện trường', 'liên hệ'],
     headerSetup: {
@@ -513,7 +513,7 @@ const CATALOG_RECORDS: Omit<AdministrativeTemplate, 'verification'>[] = [
     organization: 'IEMM',
     fileName: 'iemm/20-ban-cam-ket.docx',
     description: 'Bản cam kết an toàn lao động, bảo mật bí mật công nghệ và bảo vệ dữ liệu khách hàng.',
-    schemaId: 'cong_van',
+    schemaId: 'ban_cam_ket',
     defaultProfile: 'IEMM',
     keywords: ['cam kết', 'an toàn', 'bảo mật', 'lao động'],
     headerSetup: {
