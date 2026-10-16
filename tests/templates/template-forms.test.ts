@@ -163,6 +163,50 @@ test("date fields use dd/mm/yyyy in the UI and full administrative date in Word"
   }).NGAY_BAN_HANH).toBe("Hà Nội, ngày 22 tháng 9 năm 2026");
 });
 
+test("form preview keeps minutes chair, secretary, and their signer names separate", () => {
+  const template = TEMPLATE_CATALOG.find((item) => item.id === "iemm-bb-001")!;
+  const schema = getTemplateFormSchema(template)!;
+  const preview = buildTemplateFormPreview(template, schema, {
+    CHU_TRI: "Nguyen Van A",
+    THU_KY: "Tran Thi B",
+    NGUOI_KY: "Le Van C",
+    HO_TEN_CHU_TRI: "Pham Van D",
+    HO_TEN_THU_KY: "Hoang Thi E",
+  });
+
+  expect(preview.chairName).toBe("Nguyen Van A");
+  expect(preview.secretaryName).toBe("Tran Thi B");
+  expect(preview.chairSignerName).toBe("Pham Van D");
+  expect(preview.secretarySignerName).toBe("Hoang Thi E");
+  expect(preview.signerName).toBe("Le Van C");
+});
+
+test("form preview keeps Công văn Kính gửi and Nơi nhận values separate", () => {
+  const template = TEMPLATE_CATALOG.find((item) => item.id === "tvci-cv-001")!;
+  const schema = getTemplateFormSchema(template)!;
+  const preview = buildTemplateFormPreview(template, schema, {
+    KINH_GUI: "Ministry of Industry",
+    NOI_NHAN: "Engineering Department",
+  });
+
+  expect(preview.kinhGui).toBe("Ministry of Industry");
+  expect(preview.addressee).toBe("Kính gửi: Ministry of Industry");
+  expect(preview.noiNhan).toBe("Engineering Department");
+  expect(preview.recipients).toBe("Engineering Department");
+});
+
+test("form preview leaves absent meeting role names empty", () => {
+  const template = TEMPLATE_CATALOG.find((item) => item.id === "iemm-bb-001")!;
+  const schema = getTemplateFormSchema(template)!;
+  const preview = buildTemplateFormPreview(template, schema, {});
+
+  expect(preview.chairName).toBeUndefined();
+  expect(preview.secretaryName).toBeUndefined();
+  expect(preview.chairSignerName).toBeUndefined();
+  expect(preview.secretarySignerName).toBeUndefined();
+  expect(preview.signerName).toBe("");
+});
+
 test("form preview shows the same source values that Word insertion receives", () => {
   const template = TEMPLATE_CATALOG.find((item) => item.id === "tvci-cv-001")!;
   const schema = getTemplateFormSchema(template)!;

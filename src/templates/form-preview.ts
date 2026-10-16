@@ -31,6 +31,12 @@ export interface TemplateFormPreview {
   documentType: string;
   signerTitle: string;
   signerName: string;
+  kinhGui?: string;
+  noiNhan?: string;
+  chairName?: string;
+  secretaryName?: string;
+  chairSignerName?: string;
+  secretarySignerName?: string;
   legalBases: string[];
   articles: string[];
   reason: string;
@@ -54,6 +60,7 @@ export function buildTemplateFormPreview(
 ): TemplateFormPreview {
   const normalized = normalizeTemplateFormValues(schema, values);
   const rawAddressee = text(normalized.KINH_GUI || normalized.NOI_NHAN_TRUC_TIEP).trim();
+  const rawRecipients = text(normalized.NOI_NHAN).trim();
   const rawSubject = text(normalized.TRICH_YEU).trim();
   const rawDate = text(normalized.NGAY_BAN_HANH).trim();
   const rawBody = text(normalized.NOI_DUNG || normalized.NOI_DUNG_CHUNG).trim();
@@ -97,6 +104,12 @@ export function buildTemplateFormPreview(
     documentType: template.documentType || schema.documentType || "Văn bản",
     signerTitle: rawSignerTitle || defaultSignerTitle,
     signerName: text(normalized.NGUOI_KY || normalized.NGUOI_DUYET || values.NGUOI_KY || values.NGUOI_DUYET).trim(),
+    kinhGui: rawAddressee || undefined,
+    noiNhan: rawRecipients || undefined,
+    chairName: text(normalized.CHU_TRI || values.CHU_TRI).trim() || undefined,
+    secretaryName: text(normalized.THU_KY || values.THU_KY).trim() || undefined,
+    chairSignerName: text(normalized.HO_TEN_CHU_TRI || values.HO_TEN_CHU_TRI).trim() || undefined,
+    secretarySignerName: text(normalized.HO_TEN_THU_KY || values.HO_TEN_THU_KY).trim() || undefined,
     legalBases,
     articles,
     reason: text(normalized.LY_DO || values.LY_DO).trim(),
