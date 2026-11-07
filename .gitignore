@@ -26,6 +26,7 @@ debug.log
 # Cache & Temporary
 .tmp/
 .codex/
+graphify-out/
 __pycache__/
 .vscode/
 .idea/
@@ -36,6 +37,11 @@ certs/
 temp-format-audit/
 *.pdf
 *.png
+# Official icons required by the project-scoped OpenAI skills.
+!.agents/skills/doc/assets/doc.png
+!.agents/skills/pdf/assets/pdf.png
+!.agent/skills/doc/assets/doc.png
+!.agent/skills/pdf/assets/pdf.png
 *.xml
 !manifest/manifest.xml
 test_*.docx
