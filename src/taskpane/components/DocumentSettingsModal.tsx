@@ -6,6 +6,14 @@ import {
   loadSavedSettings,
   validateDocumentSettings,
 } from "../../models/document-settings";
+import { SearchableSelect } from "./SearchableSelect";
+import {
+  DOCUMENT_TYPE_OPTIONS,
+  SYMBOL_PREFIX_OPTIONS,
+  VIETNAMESE_PROVINCE_OPTIONS,
+  SIGNER_ROLE_OPTIONS,
+  STANDARD_RECIPIENT_OPTIONS,
+} from "../../templates/administrative-catalogs";
 
 export interface DocumentSettingsModalProps {
   isOpen: boolean;
@@ -270,22 +278,14 @@ export function DocumentSettingsModal({
                   <label className="docSettingsLabel" style={{ fontSize: 11, fontWeight: 600, color: "#334155", display: "block", marginBottom: 3 }}>
                     Loại văn bản
                   </label>
-                  <select
-                    className="docSettingsSelect"
-                    style={{ height: 28, fontSize: 11.5, padding: "0 8px", width: "100%", borderRadius: 4, border: "1px solid #cbd5e1" }}
+                  <SearchableSelect
+                    id="docSettings-docType"
                     value={settings.docType || "Công văn"}
-                    onChange={(e) => setSettings({ ...settings, docType: e.target.value })}
-                  >
-                    <option value="Công văn">Công văn</option>
-                    <option value="Quyết định">Quyết định</option>
-                    <option value="Thông báo">Thông báo</option>
-                    <option value="Tờ trình">Tờ trình</option>
-                    <option value="Báo cáo">Báo cáo</option>
-                    <option value="Kế hoạch">Kế hoạch</option>
-                    <option value="Biên bản">Biên bản</option>
-                    <option value="Giấy mời">Giấy mời</option>
-                    <option value="Phiếu">Phiếu yêu cầu / thử nghiệm</option>
-                  </select>
+                    onChange={(val) => setSettings({ ...settings, docType: val })}
+                    options={DOCUMENT_TYPE_OPTIONS}
+                    allowCustomValue={true}
+                    placeholder="Chọn hoặc nhập loại văn bản..."
+                  />
                 </div>
                 <div className="docSettingsField">
                   <label className="docSettingsLabel" style={{ fontSize: 11, fontWeight: 600, color: "#334155", display: "block", marginBottom: 3 }}>
@@ -294,7 +294,7 @@ export function DocumentSettingsModal({
                   <input
                     type="text"
                     className="docSettingsInput"
-                    style={{ height: 28, fontSize: 11.5, padding: "0 8px", width: "100%", borderRadius: 4, border: "1px solid #cbd5e1" }}
+                    style={{ height: 32, fontSize: 11.5, padding: "0 8px", width: "100%", borderRadius: 4, border: "1px solid #cbd5e1", boxSizing: "border-box" }}
                     placeholder="VD: 125"
                     value={settings.symbol?.number || ""}
                     onChange={(e) => setSettings({ ...settings, symbol: { ...settings.symbol, number: e.target.value } })}
@@ -307,35 +307,27 @@ export function DocumentSettingsModal({
                   <label className="docSettingsLabel" style={{ fontSize: 11, fontWeight: 600, color: "#334155", display: "block", marginBottom: 3 }}>
                     Ký hiệu viết tắt
                   </label>
-                  <select
-                    className="docSettingsSelect"
-                    style={{ height: 28, fontSize: 11.5, padding: "0 8px", width: "100%", borderRadius: 4, border: "1px solid #cbd5e1" }}
+                  <SearchableSelect
+                    id="docSettings-symbolPrefix"
                     value={settings.symbol?.prefix || "TVCI"}
-                    onChange={(e) => setSettings({ ...settings, symbol: { ...settings.symbol, prefix: e.target.value } })}
-                  >
-                    <option value="TVCI">TVCI (Trung tâm)</option>
-                    <option value="IEMM">IEMM (Viện)</option>
-                    <option value="CV-TVCI">CV-TVCI</option>
-                    <option value="QĐ-TVCI">QĐ-TVCI</option>
-                    <option value="TB-TVCI">TB-TVCI</option>
-                    <option value="TTr-TVCI">TTr-TVCI</option>
-                  </select>
+                    onChange={(val) => setSettings({ ...settings, symbol: { ...settings.symbol, prefix: val } })}
+                    options={SYMBOL_PREFIX_OPTIONS}
+                    allowCustomValue={true}
+                    placeholder="Chọn hoặc nhập ký hiệu..."
+                  />
                 </div>
                 <div className="docSettingsField">
                   <label className="docSettingsLabel" style={{ fontSize: 11, fontWeight: 600, color: "#334155", display: "block", marginBottom: 3 }}>
                     Địa danh ban hành
                   </label>
-                  <select
-                    className="docSettingsSelect"
-                    style={{ height: 28, fontSize: 11.5, padding: "0 8px", width: "100%", borderRadius: 4, border: "1px solid #cbd5e1" }}
+                  <SearchableSelect
+                    id="docSettings-location"
                     value={settings.symbol?.location || "Hà Nội"}
-                    onChange={(e) => setSettings({ ...settings, symbol: { ...settings.symbol, location: e.target.value } })}
-                  >
-                    <option value="Hà Nội">Hà Nội</option>
-                    <option value="Quảng Ninh">Quảng Ninh</option>
-                    <option value="Cẩm Phả">Cẩm Phả</option>
-                    <option value="Hạ Long">Hạ Long</option>
-                  </select>
+                    onChange={(val) => setSettings({ ...settings, symbol: { ...settings.symbol, location: val } })}
+                    options={VIETNAMESE_PROVINCE_OPTIONS}
+                    allowCustomValue={true}
+                    placeholder="Chọn hoặc tìm kiếm 63 tỉnh/thành..."
+                  />
                 </div>
               </div>
 
@@ -476,25 +468,21 @@ export function DocumentSettingsModal({
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
                 <div className="docSettingsField">
                   <label className="docSettingsLabel" style={{ fontSize: 11, fontWeight: 600, color: "#334155", display: "block", marginBottom: 3 }}>Chức vụ người ký</label>
-                  <select
-                    className="docSettingsSelect"
-                    style={{ height: 28, fontSize: 11.5, padding: "0 8px", width: "100%", borderRadius: 4, border: "1px solid #cbd5e1" }}
+                  <SearchableSelect
+                    id="docSettings-signerTitle"
                     value={settings.signer?.title || "GIÁM ĐỐC"}
-                    onChange={(e) => setSettings({ ...settings, signer: { ...settings.signer, title: e.target.value } })}
-                  >
-                    <option value="GIÁM ĐỐC">GIÁM ĐỐC</option>
-                    <option value="PHÓ GIÁM ĐỐC">PHÓ GIÁM ĐỐC</option>
-                    <option value="KT. GIÁM ĐỐC / PHÓ GIÁM ĐỐC">KT. GIÁM ĐỐC / PHÓ GIÁM ĐỐC</option>
-                    <option value="VIỆN TRƯỞNG">VIỆN TRƯỞNG</option>
-                    <option value="PHÓ VIỆN TRƯỞNG">PHÓ VIỆN TRƯỞNG</option>
-                  </select>
+                    onChange={(val) => setSettings({ ...settings, signer: { ...settings.signer, title: val } })}
+                    options={SIGNER_ROLE_OPTIONS}
+                    allowCustomValue={true}
+                    placeholder="Chọn hoặc nhập chức vụ..."
+                  />
                 </div>
                 <div className="docSettingsField">
                   <label className="docSettingsLabel" style={{ fontSize: 11, fontWeight: 600, color: "#334155", display: "block", marginBottom: 3 }}>Họ và tên người ký</label>
                   <input
                     type="text"
                     className="docSettingsInput"
-                    style={{ height: 28, fontSize: 11.5, padding: "0 8px", width: "100%", borderRadius: 4, border: "1px solid #cbd5e1" }}
+                    style={{ height: 32, fontSize: 11.5, padding: "0 8px", width: "100%", borderRadius: 4, border: "1px solid #cbd5e1", boxSizing: "border-box" }}
                     placeholder="Họ và tên..."
                     value={settings.signer?.fullName || ""}
                     onChange={(e) => setSettings({ ...settings, signer: { ...settings.signer, fullName: e.target.value } })}
@@ -503,9 +491,36 @@ export function DocumentSettingsModal({
               </div>
 
               <div className="docSettingsField">
-                <label className="docSettingsLabel" style={{ fontSize: 11, fontWeight: 600, color: "#334155", display: "block", marginBottom: 3 }}>
-                  Danh sách nơi nhận (mỗi dòng một nơi nhận)
-                </label>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 3 }}>
+                  <label className="docSettingsLabel" style={{ fontSize: 11, fontWeight: 600, color: "#334155" }}>
+                    Danh sách nơi nhận (mỗi dòng một nơi nhận)
+                  </label>
+                  <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                    {["- Như trên;", "- Như Điều 3;", "- Lưu: VT, TVCI."].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => {
+                          const cur = Array.isArray(settings.recipients) ? [...settings.recipients] : [];
+                          if (!cur.includes(preset)) {
+                            setSettings({ ...settings, recipients: [...cur, preset] });
+                          }
+                        }}
+                        style={{
+                          fontSize: "10px",
+                          padding: "1px 6px",
+                          background: "#f1f5f9",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: 3,
+                          cursor: "pointer",
+                          color: "#334155",
+                        }}
+                      >
+                        + {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <textarea
                   className="docSettingsInput"
                   rows={3}

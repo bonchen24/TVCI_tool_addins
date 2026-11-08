@@ -21,6 +21,12 @@ import type { ResourceEntry } from '@/drive/resources';
 import { buildSelectedAiContext } from '@/drive/client-context';
 import { runSpellcheckPreflight } from '@/spellcheck/preflight';
 import type { SpellcheckIssue } from '@/spellcheck/types';
+import {
+  loadTemplateDraftState,
+  saveTemplateDraftState,
+} from '@/templates/form-draft-store';
+import { getTemplateById } from '@/templates/catalog';
+import type { AdministrativeTemplate, TemplateFormValues } from '@/templates';
 
 type WorkspaceUser = { username: string; role: 'user' | 'superadmin' };
 const DEFAULT_DOCUMENT_TITLE = 'Văn_bản_TVCI_mới.docx';
@@ -44,6 +50,27 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const [driveConnected, setDriveConnected] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<SidebarTab>('audit');
+
+  // Lifted Template Form State
+  const initialDraftRef = useRef(loadTemplateDraftState());
+  const [selectedTemplate, setSelectedTemplate] = useState<AdministrativeTemplate | null>(() => {
+    const id = initialDraftRef.current.activeTemplateId;
+    return id ? getTemplateById(id) || null : null;
+  });
+  const [templateFormValues, setTemplateFormValues] = useState<TemplateFormValues>(
+    () => initialDraftRef.current.activeFormValues || {}
+  );
+  const [draftsByTemplate, setDraftsByTemplate] = useState<Record<string, TemplateFormValues>>(
+    () => initialDraftRef.current.draftsByTemplate || {}
+  );
+
+  useEffect(() => {
+    saveTemplateDraftState({
+      activeTemplateId: selectedTemplate?.id || null,
+      activeFormValues: templateFormValues,
+      draftsByTemplate,
+    });
+  }, [selectedTemplate, templateFormValues, draftsByTemplate]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [selectedAiResources, setSelectedAiResources] = useState<ResourceEntry[]>([]);
   const [spellcheckIssues, setSpellcheckIssues] = useState<SpellcheckIssue[]>([]);
@@ -505,7 +532,14 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     const file = event.target.files?.[0];
     if (!file || !editor) return;
     try {
+      if (!confirmDraftReplacement()) return;
+      const requestedSessionGeneration = documentSessionGenerationRef.current;
+      const requestedDraftRevision = draftChangeRevisionRef.current;
       const importedJson = await importDocx(await file.arrayBuffer());
+      if (
+        documentSessionGenerationRef.current !== requestedSessionGeneration ||
+        draftChangeRevisionRef.current !== requestedDraftRevision
+      ) return;
       flushRecoverySnapshot();
       beginLocalDocument();
       setEditorContentWithoutTracking(editor, importedJson);
@@ -514,7 +548,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       recoverySourceDriveFileIdRef.current = undefined;
       updateTitle(file.name);
       markDraftChanged();
-      setIsSaved(false);
+      setIsSaved(false)
       setSelectedAiResources([]);
       showToast(`Đã nhập tài liệu "${file.name}"`);
     } catch (error) {
@@ -792,6 +826,12 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           onClose={() => setSidebarOpen(false)}
+          selectedTemplate={selectedTemplate}
+          onSelectTemplate={setSelectedTemplate}
+          formValues={templateFormValues}
+          onFormValuesChange={setTemplateFormValues}
+          draftsByTemplate={draftsByTemplate}
+          onDraftsByTemplateChange={setDraftsByTemplate}
           healthScore={healthScore}
           lastEvaluatedAt={lastEvaluatedAt}
           issueCount={issueCount}

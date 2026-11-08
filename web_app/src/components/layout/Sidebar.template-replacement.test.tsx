@@ -97,3 +97,54 @@ describe('Sidebar full-template replacement confirmation', () => {
     expect(screen.getByText(/Đã chèn toàn bộ biểu mẫu/)).toBeInTheDocument();
   });
 });
+
+describe('Sidebar template issue date', () => {
+  it('keeps an untouched date empty and inserts the existing date placeholder', () => {
+    const setContent = vi.fn();
+    const editor = { isEmpty: true, commands: { setContent } } as unknown as Editor;
+    const onApplyTemplate = vi.fn();
+    const { container } = renderTemplateSidebar(editor, onApplyTemplate);
+
+    selectOfficialTemplate();
+
+    const dateInput = container.querySelector<HTMLInputElement>('input[type="date"]');
+    expect(dateInput).not.toBeNull();
+    expect(dateInput).toHaveValue('');
+    expect(screen.getByText(/Xem trước:/).textContent).toContain('ngày ... tháng ... năm ...');
+
+    fireEvent.click(screen.getByRole('button', { name: /Tier 1/ }));
+
+    expect(onApplyTemplate).toHaveBeenCalledWith(
+      'tvci-cv',
+      expect.objectContaining({ NGAY_BAN_HANH: '' }),
+      'insert',
+    );
+    expect(JSON.stringify(setContent.mock.calls[0][0])).toContain('[Địa danh], ngày ... tháng ... năm ...');
+    expect(JSON.stringify(setContent.mock.calls[0][0])).not.toContain('2026-09-29');
+  });
+
+  it('previews and inserts the exact date selected by the user', () => {
+    const setContent = vi.fn();
+    const editor = { isEmpty: true, commands: { setContent } } as unknown as Editor;
+    const onApplyTemplate = vi.fn();
+    const { container } = renderTemplateSidebar(editor, onApplyTemplate);
+
+    selectOfficialTemplate();
+
+    const dateInput = container.querySelector<HTMLInputElement>('input[type="date"]');
+    expect(dateInput).not.toBeNull();
+    fireEvent.change(dateInput!, { target: { value: '2025-04-09' } });
+
+    expect(dateInput).toHaveValue('2025-04-09');
+    expect(screen.getByText(/Xem trước:/).textContent).toContain('[Địa danh], ngày 09 tháng 4 năm 2025');
+
+    fireEvent.click(screen.getByRole('button', { name: /Tier 1/ }));
+
+    expect(onApplyTemplate).toHaveBeenCalledWith(
+      'tvci-cv',
+      expect.objectContaining({ NGAY_BAN_HANH: '2025-04-09' }),
+      'insert',
+    );
+    expect(JSON.stringify(setContent.mock.calls[0][0])).toContain('[Địa danh], ngày 09 tháng 4 năm 2025');
+  });
+});

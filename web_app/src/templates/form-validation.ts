@@ -176,15 +176,73 @@ export function normalizeDateInputValue(value: string): string {
   return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
 }
 
-export function validateDocumentNumber(value: string): { valid: boolean; message?: string } {
-  const trimmed = (value || '').trim();
+/**
+ * Làm sạch và chuẩn hóa số ký hiệu văn bản:
+ * 1. Tự động bóc tách tiền tố "Số:" thừa (kể cả lặp nhiều lần "Số: Số:").
+ * 2. Khử lặp hậu tố ký hiệu (vd: "12/VCNM-TTTN/VCNM-TTTN" -> "12/VCNM-TTTN").
+ */
+export function cleanDocumentNumber(value: string | null | undefined): string {
+  if (!value) return "";
+  let clean = String(value).trim();
+  clean = clean.replace(/^(?:\s*Số\s*:?\s*)+/iu, "").trim();
+  clean = clean.replace(/((?:\/[^\s/]+){1,2})\1+$/iu, "$1");
+  clean = clean.replace(/(-[^\s/-]+)\/([^\s/-]+)$/iu, (match, p1, p2) => {
+    return p1.slice(1).toUpperCase() === p2.toUpperCase() ? p1 : match;
+  });
+  return clean;
+}
+
+/**
+ * Đảm bảo dòng đầu tiên của Nơi nhận trong Công văn luôn có "- Như trên;" khi có Kính gửi
+ */
+export function ensureCongVanRecipientLead(
+  addressee: string | undefined,
+  recipients: string | string[] | undefined
+): string {
+  const cleanAddressee = String(addressee || "").trim();
+  if (!cleanAddressee) {
+    return Array.isArray(recipients) ? recipients.join("\n") : String(recipients || "");
+  }
+  const raw = Array.isArray(recipients) ? recipients.join("\n") : String(recipients || "");
+  const trimmed = raw.trim();
   if (!trimmed) {
+    return "- Như trên;\n- Lưu: VT.";
+  }
+  if (!/[-–—]?\s*Như trên/iu.test(trimmed)) {
+    return `- Như trên;\n${trimmed}`;
+  }
+  return trimmed;
+}
+
+/**
+ * Phiên bản mảng chuỗi dùng cho Web App
+ */
+export function ensureCongVanRecipientLeadArray(
+  addressee: string | undefined,
+  recipients: string[] | undefined
+): string[] {
+  const cleanAddressee = String(addressee || "").trim();
+  if (!cleanAddressee) return recipients || [];
+  const list = recipients && recipients.length > 0 ? [...recipients] : [];
+  if (list.length === 0) {
+    return ["- Như trên;", "- Lưu: VT, TTTN."];
+  }
+  const hasNhuTren = list.some((item) => /[-–—]?\s*Như trên/iu.test(item));
+  if (!hasNhuTren) {
+    return ["- Như trên;", ...list];
+  }
+  return list;
+}
+
+export function validateDocumentNumber(value: string): { valid: boolean; message?: string } {
+  const cleaned = cleanDocumentNumber(value);
+  if (!cleaned) {
     return { valid: false, message: 'Số ký hiệu không được để trống' };
   }
-  if (!DOCUMENT_NUMBER_REGEX.test(trimmed)) {
+  if (!DOCUMENT_NUMBER_REGEX.test(cleaned)) {
     return {
       valid: false,
-      message: `Số ký hiệu "${trimmed}" không đúng định dạng quy định (vd: 123/QĐ-TVCI hoặc 102/TVCI-VP)`,
+      message: `Số ký hiệu "${cleaned}" không đúng định dạng quy định (vd: 123/QĐ-TVCI hoặc 102/TVCI-VP)`,
     };
   }
   return { valid: true };
@@ -297,7 +355,7 @@ export function normalizeTemplateFormValues(
   values: TemplateFormValues
 ): TemplateFormValues {
   const normalized: TemplateFormValues = { ...values };
-  const suppliedPlace = values.place ?? values.diaDanh;
+  const suppliedPlace = values.place ?? values.diaDanh ?? values.DIA_DANH;
   const place = typeof suppliedPlace === 'string' && suppliedPlace.trim()
     ? suppliedPlace.trim()
     : '[Địa danh]';
@@ -310,7 +368,14 @@ export function normalizeTemplateFormValues(
       const str = String(val).trim();
       const dup = /^((?:v\/v|về việc)(?:\s*:\s*|\s+))(?:v\/v|về việc)(?:\s*:\s*|\s+)([\s\S]+)$/iu.exec(str);
       normalized[field.id] = dup ? `${dup[1]}${dup[2]}` : str;
-    } else if (field.type === 'date' || field.id === 'NGAY_BAN_HANH') {
+    } else if (field.id === 'place' || field.tag === 'place') {
+      normalized[field.id] = place;
+      normalized.place = place;
+      normalized.diaDanh = place;
+      normalized.DIA_DANH = place;
+    } else if (field.id === 'SO_KY_HIEU' || field.tag === 'SO_KY_HIEU') {
+      normalized[field.id] = cleanDocumentNumber(String(val));
+    } else if (field.type === 'date' || field.id === 'NGAY_BAN_HANH' || field.id === 'NGAY_THANG') {
       normalized[field.id] = formatAdministrativeDate(
         place,
         String(val)
@@ -324,6 +389,24 @@ export function normalizeTemplateFormValues(
             .filter(Boolean);
     } else {
       normalized[field.id] = typeof val === 'string' ? val.trim() : val;
+    }
+  }
+
+  // Cross-field auto-sync for Biên bản:
+  if (schema.id === 'bien_ban' || schema.name === 'Biên bản') {
+    if (!normalized.HO_TEN_CHU_TRI && normalized.CHU_TRI) {
+      normalized.HO_TEN_CHU_TRI = String(normalized.CHU_TRI).trim();
+    }
+    if (!normalized.HO_TEN_THU_KY && normalized.THU_KY) {
+      normalized.HO_TEN_THU_KY = String(normalized.THU_KY).trim();
+    }
+  }
+
+  // Auto-lead for Công văn if recipients empty:
+  if (schema.id === 'cong_van' || schema.name === 'Công văn') {
+    const hasAddressee = Boolean(normalized.KINH_GUI || normalized.directRecipients || normalized.NOI_NHAN_TRUC_TIEP);
+    if (!normalized.NOI_NHAN && hasAddressee) {
+      normalized.NOI_NHAN = "- Như trên;\n- Lưu: VT.";
     }
   }
 

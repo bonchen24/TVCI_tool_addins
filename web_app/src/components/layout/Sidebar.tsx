@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import type { Editor } from '@tiptap/core';
 import {
   ShieldCheck,
@@ -39,11 +39,15 @@ import {
   type TemplateFormValues,
   type TemplateFormValue,
 } from '@/templates';
+import { migrateFormValuesAcrossTemplates } from '@/templates/form-draft-store';
 import { AiWorkspacePanel } from '@/components/ai/AiWorkspacePanel';
 import { PersonalStoragePanel } from '@/components/drive/PersonalStoragePanel';
 import type { ResourceEntry } from '@/drive/resources';
 import { SpellcheckPanel } from '@/components/editor/SpellcheckPanel';
 import type { SpellcheckIssue } from '@/spellcheck/types';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
+import { VietnameseDatePicker } from '@/components/ui/VietnameseDatePicker';
+import { getCatalogOptionsForField } from '@/templates/administrative-catalogs';
 
 export type SidebarTab = 'audit' | 'spellcheck' | 'templates' | 'ai' | 'personal';
 
@@ -79,6 +83,12 @@ export interface SidebarProps {
   onIgnoreSpellcheckIssue?: (issue: SpellcheckIssue) => void;
   onAddSpellcheckTerm?: (issue: SpellcheckIssue) => void;
   onRemoveSpellcheckTerm?: (term: string) => void;
+  selectedTemplate?: AdministrativeTemplate | null;
+  onSelectTemplate?: (template: AdministrativeTemplate | null) => void;
+  formValues?: TemplateFormValues;
+  onFormValuesChange?: (values: TemplateFormValues | ((prev: TemplateFormValues) => TemplateFormValues)) => void;
+  draftsByTemplate?: Record<string, TemplateFormValues>;
+  onDraftsByTemplateChange?: (drafts: Record<string, TemplateFormValues>) => void;
 }
 
 export function resolveElementType(issue: ValidationIssue): string {
@@ -148,13 +158,45 @@ export function Sidebar({
   onIgnoreSpellcheckIssue,
   onAddSpellcheckTerm,
   onRemoveSpellcheckTerm,
+  selectedTemplate: selectedTemplateProp,
+  onSelectTemplate: onSelectTemplateProp,
+  formValues: formValuesProp,
+  onFormValuesChange: onFormValuesChangeProp,
+  draftsByTemplate: draftsByTemplateProp,
+  onDraftsByTemplateChange: onDraftsByTemplateChangeProp,
 }: SidebarProps) {
   // Template tab internal state
   const [templateSearch, setTemplateSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedOrg, setSelectedOrg] = useState<string>('all');
-  const [selectedTemplate, setSelectedTemplate] = useState<AdministrativeTemplate | null>(null);
-  const [formValues, setFormValues] = useState<TemplateFormValues>({});
+
+  // Internal fallback state for isolated testing
+  const [internalSelectedTemplate, setInternalSelectedTemplate] = useState<AdministrativeTemplate | null>(null);
+  const [internalFormValues, setInternalFormValues] = useState<TemplateFormValues>({});
+  const [internalDrafts, setInternalDrafts] = useState<Record<string, TemplateFormValues>>({});
+
+  const selectedTemplate = selectedTemplateProp !== undefined ? selectedTemplateProp : internalSelectedTemplate;
+  const formValues = formValuesProp !== undefined ? formValuesProp : internalFormValues;
+  const draftsByTemplate = draftsByTemplateProp !== undefined ? draftsByTemplateProp : internalDrafts;
+
+  const setSelectedTemplate = useCallback((template: AdministrativeTemplate | null) => {
+    if (onSelectTemplateProp) onSelectTemplateProp(template);
+    if (selectedTemplateProp === undefined) setInternalSelectedTemplate(template);
+  }, [onSelectTemplateProp, selectedTemplateProp]);
+
+  const setFormValues = useCallback((updater: TemplateFormValues | ((prev: TemplateFormValues) => TemplateFormValues)) => {
+    if (onFormValuesChangeProp) {
+      if (typeof updater === 'function') {
+        onFormValuesChangeProp(updater(formValues));
+      } else {
+        onFormValuesChangeProp(updater);
+      }
+    }
+    if (formValuesProp === undefined) {
+      setInternalFormValues(updater);
+    }
+  }, [formValues, formValuesProp, onFormValuesChangeProp]);
+
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   useEffect(() => {
@@ -202,26 +244,42 @@ export function Sidebar({
 
   const handleSelectTemplate = (template: AdministrativeTemplate) => {
     if (!isOfficialTemplateVerified(template)) return;
+
+    // 1. Save current template draft if active
+    if (selectedTemplate) {
+      const updatedDrafts = { ...draftsByTemplate, [selectedTemplate.id]: formValues };
+      if (onDraftsByTemplateChangeProp) onDraftsByTemplateChangeProp(updatedDrafts);
+      else setInternalDrafts(updatedDrafts);
+    }
+
+    // 2. Migrate form values from previous template to next template
+    const nextValues = migrateFormValuesAcrossTemplates(
+      formValues,
+      template,
+      draftsByTemplate[template.id]
+    );
+
     setSelectedTemplate(template);
-    const defaults = getDefaultValuesForSchema(template.schemaId);
-    setFormValues({
-      ...defaults,
-      place: template.headerSetup.defaultLocation || 'Hà Nội',
-      agencyName: template.headerSetup.agencyLower,
-      parentAgencyName: template.headerSetup.agencyUpper,
-      SO_KY_HIEU: defaults.SO_KY_HIEU || template.headerSetup.documentSymbolPrefix.replace('Số: ', ''),
-      signerRole: template.footerSetup.signerPosition,
-      NGUOI_KY: template.footerSetup.signerName,
-      NOI_NHAN: template.footerSetup.defaultRecipients,
-    });
+    setFormValues(nextValues);
     setFeedback(null);
   };
 
   const handleFieldChange = (fieldId: string, value: TemplateFormValue) => {
-    setFormValues((prev) => ({
-      ...prev,
-      [fieldId]: value,
-    }));
+    setFormValues((prev) => {
+      const next = { ...prev, [fieldId]: value };
+      if (fieldId === 'place' || fieldId === 'diaDanh' || fieldId === 'DIA_DANH' || fieldId === 'DIA_DIEM') {
+        next.place = value;
+        next.diaDanh = value;
+        next.DIA_DANH = value;
+        next.DIA_DIEM = value;
+      }
+      if (fieldId === 'NGAY_BAN_HANH' || fieldId === 'NGAY_THANG' || fieldId === 'THOI_GIAN') {
+        next.NGAY_BAN_HANH = value;
+        next.NGAY_THANG = value;
+        next.THOI_GIAN = value;
+      }
+      return next;
+    });
   };
 
   const handleRepeatableChange = (fieldId: string, index: number, value: string) => {
@@ -364,8 +422,8 @@ export function Sidebar({
         className="fixed top-14 bottom-6 left-0 z-40 flex h-auto w-[min(88vw,360px)] min-w-0 shrink-0 flex-col overflow-x-hidden border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[336px] xl:shadow-none"
       >
       {/* 5-Tab Header Bar */}
-      <div className="relative h-[68px] min-w-0 shrink-0 border-b border-slate-200 bg-slate-50/70 px-2">
-        <div role="tablist" aria-label="Điều hướng công cụ" className="absolute inset-x-1 bottom-0 grid h-10 grid-cols-5">
+      <div className="relative h-[76px] min-w-0 shrink-0 border-b border-slate-200 bg-slate-50/70 px-2">
+        <div role="tablist" aria-label="Điều hướng công cụ" className="absolute inset-x-1 bottom-0 grid h-12 grid-cols-5">
           {tabOrder.map((tab) => {
             const { label, icon: Icon, issueCount: tabIssueCount } = tabDetails[tab];
             const isActive = activeTab === tab;
@@ -383,13 +441,13 @@ export function Sidebar({
                 onKeyDown={(event) => handleTabKeyDown(event, tab)}
                 onClick={() => onTabChange(tab)}
                 className={cn(
-                  'relative flex h-10 min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0 text-[9px] font-semibold leading-none transition-colors sm:text-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
+                  'relative flex h-12 min-h-10 sm:min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0 text-[11px] font-semibold leading-none transition-colors sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
                   isActive
                     ? 'bg-primary-50 text-primary-700 shadow-sm ring-1 ring-primary-200'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                 )}
               >
-                <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-primary-600' : 'text-slate-500')} />
+                <Icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-primary-600' : 'text-slate-500')} />
                 <span className="whitespace-nowrap text-center leading-none">{label}</span>
                 {tabIssueCount !== undefined && tabIssueCount > 0 && (
                   <span className="absolute right-0 top-0 z-10 -translate-y-1/4 rounded-full bg-rose-100 px-1 py-0.5 text-[9px] font-bold leading-none text-rose-700">
@@ -777,42 +835,42 @@ export function Sidebar({
                     const val = formValues[field.id] ?? '';
 
                     if (field.type === 'date') {
+                      const dateValue = typeof val === 'string' ? val : '';
+                      const placeValue = String(
+                        formValues.place ||
+                        formValues.diaDanh ||
+                        formValues.DIA_DANH ||
+                        selectedTemplate?.headerSetup.defaultLocation ||
+                        'Hà Nội'
+                      );
+                      const isAdministrativeIssueDate = field.id === 'NGAY_BAN_HANH' || field.id === 'NGAY_THANG';
+
                       return (
                         <div key={field.id} className="space-y-1.5 p-2.5 bg-slate-50/70 border border-slate-200 rounded-lg">
                           <label className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
                             <span>{field.label} {field.required && <span className="text-rose-500">*</span>}</span>
-                            <span className="text-[10px] text-slate-400 font-normal">Nghị định 30/2020</span>
+                            {isAdministrativeIssueDate && <span className="text-[10px] text-slate-400 font-normal">Nghị định 30/2020</span>}
                           </label>
 
-                          <div className="grid grid-cols-2 gap-2">
-                            <div>
-                              <span className="text-[10px] text-slate-500">Địa danh</span>
-                              <input
-                                type="text"
-                                value={formValues.place || 'Hà Nội'}
-                                onChange={(e) => handleFieldChange('place', e.target.value)}
-                                placeholder="Hà Nội"
-                                className="w-full mt-0.5 px-2 py-1 text-xs border border-slate-200 rounded bg-white"
-                              />
-                            </div>
-                            <div>
-                              <span className="text-[10px] text-slate-500">Ngày chọn</span>
-                              <input
-                                type="date"
-                                value={typeof val === 'string' && val.length === 10 ? val : '2026-09-29'}
-                                onChange={(e) => handleFieldChange(field.id, e.target.value)}
-                                className="w-full mt-0.5 px-2 py-1 text-xs border border-slate-200 rounded bg-white"
-                              />
-                            </div>
+                          <div>
+                            <VietnameseDatePicker
+                              id={`sidebar-field-${field.id}`}
+                              value={dateValue}
+                              onChange={(newVal) => handleFieldChange(field.id, newVal)}
+                              place={placeValue}
+                              placeholder="dd/mm/yyyy"
+                            />
                           </div>
 
-                          {/* Live Date Preview */}
-                          <div className="text-[11px] p-2 bg-white border border-slate-200/80 rounded text-slate-700 italic flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-primary-500 shrink-0" />
-                            <span>
-                              Xem trước: <strong>{formatAdministrativeDate(typeof formValues.place === 'string' ? formValues.place : 'Hà Nội', typeof val === 'string' ? val : new Date())}</strong>
-                            </span>
-                          </div>
+                          {/* Live Date Preview - only for administrative issue date */}
+                          {isAdministrativeIssueDate && (
+                            <div className="text-[11px] p-2 bg-white border border-slate-200/80 rounded text-slate-700 italic flex items-center gap-1.5">
+                              <Calendar className="w-3.5 h-3.5 text-primary-500 shrink-0" />
+                              <span>
+                                Xem trước: <strong>{dateValue ? formatAdministrativeDate(placeValue, dateValue) : `${placeValue}, ngày ... tháng ... năm ...`}</strong>
+                              </span>
+                            </div>
+                          )}
                         </div>
                       );
                     }
@@ -873,6 +931,33 @@ export function Sidebar({
                               </div>
                             ))}
                           </div>
+                        </div>
+                      );
+                    }
+
+                    const catalogOptions = getCatalogOptionsForField(
+                      field.id,
+                      (field as any).tag,
+                      (field as any).options
+                    );
+
+                    if (field.type === 'select' || catalogOptions) {
+                      return (
+                        <div key={field.id} className="space-y-1">
+                          <label className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
+                            <span>{field.label} {field.required && <span className="text-rose-500">*</span>}</span>
+                          </label>
+                          <SearchableSelect
+                            id={`sidebar-select-${field.id}`}
+                            value={String(val)}
+                            onChange={(selected) => handleFieldChange(field.id, selected)}
+                            options={catalogOptions || (Array.isArray((field as any).options) ? (field as any).options : [])}
+                            allowCustomValue={true}
+                            placeholder={field.placeholder || `Chọn hoặc nhập ${field.label.toLowerCase()}...`}
+                          />
+                          {(field as any).helpText && (
+                            <small className="text-[10px] text-slate-500 block">{(field as any).helpText}</small>
+                          )}
                         </div>
                       );
                     }

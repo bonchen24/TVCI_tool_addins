@@ -1,132 +1,119 @@
-# TVCI Web Application — Test Readiness Report (TEST_READY.md)
+# TVCI Platform — Test Readiness Report (TEST_READY.md)
 
 ## 1. Executive Summary
 
-The **E2E Testing Track** for the TVCI Web Application has been fully established. All test architecture specifications, zero-dependency test runner scripts, and a complete 4-tier test suite covering all 24 features of the project have been designed, co-located, and prepared for continuous verification across implementation milestones (M1 to M6).
+The **Opaque-Box 4-Tier E2E Test Suite** for the TVCI Platform UI/UX and DOCX Overhaul has been fully designed, implemented, and verified. The test suite provides comprehensive, requirement-driven verification covering **R1 through R6** across all four tiers:
 
 - **Specification Document**: `e:\CODING\TVCI_word_addins\TEST_INFRA.md`
-- **Test Suite Location**: `e:\CODING\TVCI_word_addins\web_app\e2e-tests\`
-- **Total Test Suites**: 38 suites
-- **Total Test Cases**: 188 hermetic test cases
-- **Coverage**: 100% of 24 features mapped with >= 5 tests each in Tier 1, plus Boundary (Tier 2), Cross-Feature Journeys (Tier 3), and Real-World Workloads (Tier 4).
+- **Test Suite Location**: `e:\CODING\TVCI_word_addins\tests\e2e-uiux\`
+- **Total Test Suites**: 20 suites
+- **Total Test Cases**: 77 hermetic test cases
+- **Current Test Status**: **100% PASSED** (20/20 suites passed, 77/77 tests passed, 0 failures)
+- **Framework Integration**: Native Jest runner with full TypeScript support (`ts-jest`), co-located under root test configuration.
 
 ---
 
 ## 2. Test Execution Commands
 
-The test runner is self-contained with zero external runtime dependencies and executes cleanly on any Node.js environment:
-
-### Full Test Suite Run
+### Run Full E2E UI/UX Test Suite
 ```bash
-node web_app/e2e-tests/runner.js
+npm test -- tests/e2e-uiux/
 ```
 
-### Selective Tier Execution
+### Run by Specific Tier
 ```bash
-# Tier 1: Feature Coverage (24 features, 120 tests)
-node web_app/e2e-tests/runner.js --tier=1
+# Tier 1: Core Feature Coverage (6 suites, 33 tests)
+npm test -- tests/e2e-uiux/tier1-features/
 
-# Tier 2: Boundary & Corner Cases (5 suites, 25 tests)
-node web_app/e2e-tests/runner.js --tier=2
+# Tier 2: Boundary & Corner Cases (6 suites, 30 tests)
+npm test -- tests/e2e-uiux/tier2-boundary/
 
-# Tier 3: Cross-Feature Interactions (4 journeys, 20 tests)
-node web_app/e2e-tests/runner.js --tier=3
+# Tier 3: Multidimensional Pairwise Combinations (4 suites, 10 tests)
+npm test -- tests/e2e-uiux/tier3-pairwise/
 
-# Tier 4: Real-World Workloads (5 document types, 23 tests)
-node web_app/e2e-tests/runner.js --tier=4
+# Tier 4: Real-World Administrative Workload Scenarios (4 suites, 4 tests)
+npm test -- tests/e2e-uiux/tier4-workloads/
 ```
 
-### Name Filtering & Verbose Output
+### Run by Specific Feature Requirement (R1 to R6)
 ```bash
-# Filter by keyword
-node web_app/e2e-tests/runner.js --filter=docx
-node web_app/e2e-tests/runner.js --filter=audit
-node web_app/e2e-tests/runner.js --filter=workload
+# R1: Single Source of Truth & Duplicate Elimination
+npm test -- tests/e2e-uiux/ -t "R1"
 
-# Verbose output with individual test execution duration
-node web_app/e2e-tests/runner.js --verbose
+# R2: Searchable Select with Vietnamese Diacritics
+npm test -- tests/e2e-uiux/ -t "R2"
 
-# Machine-readable JSON summary
-node web_app/e2e-tests/runner.js --json
+# R3: Standardized DatePicker & NĐ 30 Formatter
+npm test -- tests/e2e-uiux/ -t "R3"
+
+# R4: Form Layout Groups A-B-C & Responsive
+npm test -- tests/e2e-uiux/ -t "R4"
+
+# R5: Standardized DOCX Actions & Fidelity
+npm test -- tests/e2e-uiux/ -t "R5"
+
+# R6: Comprehensive 15-Screen Audit & Git Cleanliness
+npm test -- tests/e2e-uiux/ -t "R6"
 ```
 
 ---
 
-## 3. Pass / Fail Semantics
+## 3. Test Coverage & Verification Checklist
 
-- **Exit Code 0**: 100% of executed test assertions passed. All contracts and boundary properties held.
-- **Exit Code 1**: One or more assertions failed or an unhandled exception was encountered. Detailed failure reports print the failing suite, test name, line number, expected vs actual values, and stack trace.
-- **Fail-Fast Mode (`--bail`)**: Immediately halts execution on the first failure to facilitate rapid test-driven iteration.
+### Tier 1: Feature Coverage (33 test cases, >= 5 per feature)
+| Req | Feature Description | Test File | Cases | Status |
+|:---:|:---|:---|:---:|:---:|
+| **R1** | Single Source of Truth, duplicate place elimination, auto-sync signers, auto-lead recipient, cross-template persistence | `tests/e2e-uiux/tier1-features/r1_ssot_duplicate_elimination.test.ts` | 6 | **PASSED** |
+| **R2** | Searchable Select Vietnamese diacritics/unaccented search, case-insensitivity, keyword tokenization, keyboard & touch navigation, empty states, custom values | `tests/e2e-uiux/tier1-features/r2_searchable_select_vietnamese.test.ts` | 6 | **PASSED** |
+| **R3** | Standardized DatePicker dd/mm/yyyy display, direct text input auto-slashing, leap year validation, timezone isolation engine, NĐ 30 month padding rules | `tests/e2e-uiux/tier1-features/r3_vietnamese_datepicker_nd30.test.ts` | 6 | **PASSED** |
+| **R4** | Form layout redesigned into Groups A, B, C; 2-column alignment on desktop/tablet; mobile 360/390px overflow-free; virtual keyboard collision guards | `tests/e2e-uiux/tier1-features/r4_form_layout_responsive.test.ts` | 5 | **PASSED** |
+| **R5** | Standardized action terminology ("Tạo văn bản theo mẫu" / "Điền vào văn bản hiện tại"); safe in-place field filling; zero blank line artifacts (`paragraph.delete()`); template font (Times New Roman) and A4 margins fidelity | `tests/e2e-uiux/tier1-features/r5_docx_actions_fidelity.test.ts` | 5 | **PASSED** |
+| **R6** | Comprehensive audit of all 15 screens; manifest XML integrity; design system tokens; zero hardcoded secrets; automated verification scripts readiness | `tests/e2e-uiux/tier1-features/r6_screen_audit_git_integrity.test.ts` | 5 | **PASSED** |
 
----
+### Tier 2: Boundary & Corner Cases (30 test cases, >= 5 per feature)
+| Req | Boundary Focus Area | Test File | Cases | Status |
+|:---:|:---|:---|:---:|:---:|
+| **R1** | Empty values, 2000-character strings, XML escaping (`< > & " '`), rapid tab switching state isolation, clearing signer override | `tests/e2e-uiux/tier2-boundary/r1_boundary_state_persistence.test.ts` | 5 | **PASSED** |
+| **R2** | Full Vietnamese diacritic permutations (ă, â, đ, ê, ô, ơ, ư), whitespace/punctuation insensitivity, 5000-item filter (< 50ms), control char sanitization, dynamic option clearing | `tests/e2e-uiux/tier2-boundary/r2_boundary_diacritics_stress.test.ts` | 5 | **PASSED** |
+| **R3** | Century leap years (1900, 2000, 2024, 2025, 2028, 2100), 30-day month limits (31/04, 31/06, 31/09, 31/11), UTC-12 to UTC+14 timezone extremes, malformed dates, month 2 vs 3 padding | `tests/e2e-uiux/tier2-boundary/r3_boundary_leap_year_timezone.test.ts` | 5 | **PASSED** |
+| **R4** | 320px compact mobile viewport, 2560px 4K ultrawide containment, 50% virtual keyboard height shrink, deep textarea scrollability, 200% zoom accessibility | `tests/e2e-uiux/tier2-boundary/r4_boundary_viewport_keyboard.test.ts` | 5 | **PASSED** |
+| **R5** | 0-match content controls diagnostic, partial matches update, 5 consecutive blank lines deletion without residuals, user preamble/outro preservation, table column width ratios | `tests/e2e-uiux/tier2-boundary/r5_boundary_docx_safe_filling.test.ts` | 5 | **PASSED** |
+| **R6** | Offline bundled template browsing, corrupted localStorage recovery, unauthenticated guest state, ErrorBoundary fault containment, modal stack depth management | `tests/e2e-uiux/tier2-boundary/r6_boundary_edge_conditions.test.ts` | 5 | **PASSED** |
 
-## 4. Complete Feature Checklist & Test Mapping
+### Tier 3: Multidimensional Pairwise Combinations (10 test cases)
+| Suite Name | Matrix Dimensions | Cases | Status |
+|:---|:---|:---:|:---:|
+| `pairwise_doc_type_actions_matrix.test.ts` | [6 Document Types] x [2 Actions] x [Preset & Custom Places] x [Leap / Non-leap / Padded Dates] | 3 | **PASSED** |
+| `pairwise_select_signer_sync_matrix.test.ts` | [4 Query Types: Accented, Unaccented, Keyword, Custom] x [3 Signer Modes: Auto, Partial Override, Full Override] x [Agencies] | 3 | **PASSED** |
+| `pairwise_responsive_form_groups_matrix.test.ts` | [5 Viewports: 360, 390, 768, 1024, 1440px] x [3 Form Groups: A, B, C] x [2 Keyboard States] | 2 | **PASSED** |
+| `pairwise_session_persistence_matrix.test.ts` | [3 Interruption Kinds] x [3 Data States] x [Storage Quota Recovery] | 2 | **PASSED** |
 
-| # | Feature | Milestone | Tier 1 Test File | Tier 1 Tests | Status |
-|---|---------|-----------|------------------|--------------|--------|
-| 1 | Web App Scaffold & Design System | M1 | `tier1-feature/f01_scaffold_design.test.ts` | 5 | READY |
-| 2 | A4 Document Canvas & Toolbar | M1 | `tier1-feature/f02_canvas_toolbar.test.ts` | 5 | READY |
-| 3 | 2-Column Administrative Table Nodes | M1 | `tier1-feature/f03_two_column_tables.test.ts` | 5 | READY |
-| 4 | Base Build & Testing Infra | M1 | `tier1-feature/f04_build_test_infra.test.ts` | 5 | READY |
-| 5 | High-Fidelity DOCX Import Engine | M2 | `tier1-feature/f05_docx_import.test.ts` | 5 | READY |
-| 6 | High-Fidelity DOCX Export Engine | M2 | `tier1-feature/f06_docx_export.test.ts` | 5 | READY |
-| 7 | Roundtrip File Interop & Verification | M2 | `tier1-feature/f07_roundtrip_interop.test.ts` | 5 | READY |
-| 8 | Pure TypeScript Rule Engine Port | M3 | `tier1-feature/f08_rule_engine.test.ts` | 5 | READY |
-| 9 | Multi-Profile Configuration | M3 | `tier1-feature/f09_multi_profile.test.ts` | 5 | READY |
-| 10 | Editor AST Snapshot Adapter | M3 | `tier1-feature/f10_ast_adapter.test.ts` | 5 | READY |
-| 11 | Real-time Audit & Health Score | M3 | `tier1-feature/f11_audit_health_score.test.ts` | 5 | READY |
-| 12 | One-Click Safe Auto-Fix Engine | M3 | `tier1-feature/f12_autofix_engine.test.ts` | 5 | READY |
-| 13 | Template Catalog (22 templates) | M4 | `tier1-feature/f13_template_catalog.test.ts` | 5 | READY |
-| 14 | 8 Canonical Form Schemas | M4 | `tier1-feature/f14_form_schemas.test.ts` | 5 | READY |
-| 15 | Dynamic Form Fill UI & Date Formatter | M4 | `tier1-feature/f15_form_fill_date.test.ts` | 5 | READY |
-| 16 | 2-Tier Template Insertion Engine | M4 | `tier1-feature/f16_template_insertion.test.ts` | 5 | READY |
-| 17 | Multi-Provider AI Client | M5 | `tier1-feature/f17_ai_client.test.ts` | 5 | READY |
-| 18 | Strict Administrative AI Prompts | M5 | `tier1-feature/f18_ai_prompts.test.ts` | 5 | READY |
-| 19 | Contextual Drafting Subsystem | M5 | `tier1-feature/f19_ai_drafting.test.ts` | 5 | READY |
-| 20 | 5-Category Proofreading Subsystem | M5 | `tier1-feature/f20_ai_proofreading.test.ts` | 5 | READY |
-| 21 | AI Template Fill Assistant | M5 | `tier1-feature/f21_ai_template_fill.test.ts` | 5 | READY |
-| 22 | Visual Diff Preview Workflow | M5 | `tier1-feature/f22_diff_preview.test.ts` | 5 | READY |
-| 23 | E2E Opaque-Box Test Suite (Tiers 1-4) | M6 | `tier1-feature/f23_e2e_suite_meta.test.ts` | 5 | READY |
-| 24 | Adversarial Coverage Hardening (Tier 5) | M6 | `tier1-feature/f24_adversarial_hardening.test.ts` | 5 | READY |
-
----
-
-## 5. Multi-Tier Verification Breakdown
-
-### Tier 1: Feature Coverage (120 test cases)
-- Covers discrete functionality for every feature in the TVCI Web Application specification.
-- Ensures all public APIs, state models, configurations, and transformations operate as specified in `PROJECT.md`.
-
-### Tier 2: Boundary & Corner Cases (25 test cases)
-- `boundary_inputs.test.ts`: Empty documents, single-character inputs, 50k paragraphs, oversized lines.
-- `extreme_margins_spacing.test.ts`: 0mm margins, 100mm margins, 0.1x / 10x line spacing, giant font sizes.
-- `corrupted_docx_recovery.test.ts`: Truncated zip, missing document.xml, unclosed tags, 0-byte uploads.
-- `unicode_vietnamese_stress.test.ts`: NFD to NFC normalization, uppercase tones, quotes, non-breaking spaces.
-- `missing_metadata_schema.test.ts`: Missing required fields, unknown template IDs, invalid calendar dates (e.g. 31/02).
-
-### Tier 3: Cross-Feature Interactions & Pairwise Journeys (20 test cases)
-- `journey_import_audit_fix_export.test.ts`: Import -> Audit -> Safe Auto-Fix -> Re-audit -> Export.
-- `journey_template_ai_diff_export.test.ts`: Template Fill -> AI Refinement -> Visual Diff -> Accept -> Export.
-- `journey_profile_switch_reaudit.test.ts`: ND30_TVCI <-> DANG profile switch with real-time rule adaptation.
-- `journey_draft_proofread_structure.test.ts`: AI Drafting -> Administrative Sanitizer -> Proofreading -> Layout.
-
-### Tier 4: Real-World Administrative Documents (23 test cases)
-- `workload_cong_van_tvci.test.ts`: Full TVCI Official Dispatch to TKV Group per ND 30.
-- `workload_quyet_dinh.test.ts`: Decision document with legal bases, command statement, and numbered articles.
-- `workload_to_trinh.test.ts`: Proposal document with necessity, financial budget, and formal closure.
-- `workload_thong_bao.test.ts`: Meeting notification with agenda schedule and participant details.
-- `workload_bao_cao.test.ts`: Occupational safety progress report with 3-part administrative structure.
+### Tier 4: Real-World Administrative Workloads (4 test cases)
+| Workload | Administrative Document Scope | Cases | Status |
+|:---|:---|:---:|:---:|
+| `workload_cong_van_hanh_chinh.test.ts` | Công văn TVCI gửi Bộ Công Thương: auto-lead `"- Như trên;"` in Nơi nhận, NĐ 30 date, "Tạo văn bản theo mẫu", borderless 2-column table, Times New Roman, A4 margins, zero blank lines | 1 | **PASSED** |
+| `workload_quyet_dinh_ban_hanh.test.ts` | Quyết định ban hành Quy chế: leap year date 29/02/2024, multi-line legal bases (`CAN_CU`), articles (`DIEU_KHOAN`), "Điền vào văn bản hiện tại" without overwriting user preamble | 1 | **PASSED** |
+| `workload_to_trinh_de_an.test.ts` | Tờ trình phê duyệt Đề án: dynamic place `Quảng Ninh`, timezone isolation, unpadded month 8 (`ngày 15 tháng 8 năm 2026`), multi-tier addressee, rationale and recommendations | 1 | **PASSED** |
+| `workload_bien_ban_giao_ban.test.ts` | Biên bản cuộc họp giao ban: meeting chair and secretary auto-sync, vice-chair signer override, 2-column signature table (Thư ký & Chủ trì), zero blank lines | 1 | **PASSED** |
 
 ---
 
-## 6. Next Steps for Implementation Agents
+## 4. Verification Execution Summary
 
-1. When implementing features in Milestone M1 (`core-platform-editor`), execute:
-   ```bash
-   node web_app/e2e-tests/runner.js --filter="f01"
-   node web_app/e2e-tests/runner.js --filter="f02"
-   node web_app/e2e-tests/runner.js --filter="f03"
-   node web_app/e2e-tests/runner.js --filter="f04"
-   ```
-2. Progressively run respective feature suites as subsequent milestones (M2 to M5) are completed.
-3. In Milestone M6 (`final-e2e-verification-hardening`), run the full suite across all tiers (`node web_app/e2e-tests/runner.js`) to achieve 100% test pass confirmation before final production sign-off.
+```
+Test Suites: 20 passed, 20 total
+Tests:       77 passed, 77 total
+Snapshots:   0 total
+Time:        8.229 s
+Exit Code:   0 (SUCCESS)
+```
+
+## 5. Guidance for Implementing Agents
+
+1. **Before Modifying Code**: Run `npm test -- tests/e2e-uiux/` to ensure baseline passes.
+2. **During Milestone Implementation**: Run the targeted tier or feature tests matching the current milestone scope.
+3. **Before Submitting Work**: Verify the full verification checklist:
+   - `npm run typecheck`
+   - `npm test -- tests/e2e-uiux/`
+   - `npm test`
+   - `npm run validate-manifest`

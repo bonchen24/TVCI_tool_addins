@@ -1,130 +1,113 @@
-# TVCI Web Application — Test Infrastructure Specification (TEST_INFRA.md)
+# TVCI Platform — End-to-End Test Infrastructure Specification (TEST_INFRA.md)
 
-## 1. Test Philosophy
+## 1. Test Architecture & Verification Philosophy
 
-The TVCI Web Application Test Track follows an **opaque-box, requirement-driven, contract-based verification model** directly derived from `ORIGINAL_REQUEST.md` (Requirements R1–R5) and the 24-feature architecture defined in `PROJECT.md`.
+The TVCI Document & Institution Platform test infrastructure implements an **opaque-box, requirement-driven, contract-based verification model** strictly derived from:
+1. `ORIGINAL_REQUEST.md` (Requirements R1 through R6).
+2. `PROJECT.md` (Features F1 through F23, interface contracts, and milestone dependencies).
+3. **Nghị định số 30/2020/NĐ-CP** của Chính phủ (về công tác văn thư, Phụ lục I - Quy cách và thể thức văn bản hành chính).
+4. Standard OpenXML specification (ISO/IEC 29500) for DOCX layout, fonts, and clean paragraph deletion.
 
 ### Core Principles
-1. **Opaque-Box Verification**: Tests validate system behavior through external contracts, AST snapshots, OpenXML binary structures, validation results, and UI interaction states without coupling to internal private methods.
-2. **Authoritative Specification Source**: All expected formatting values, typographic rules, and structural schemas derive from:
-   - **Nghị định 30/2020/NĐ-CP** (Standard Vietnamese Administrative Documents).
-   - **Hướng dẫn 05-HD/VPTW 2026** (Party Document Profile).
-   - **TVCI & IEMM & TKV Technical Standards** (`templates/` and `src/rules/`).
-3. **Progressive Testability & Isolation**: Every test case is hermetic and self-contained, setting up its own state and fixtures, with zero inter-test execution order dependence.
-4. **Adversarial & Boundary Rigor**: Tests verify resilience against malformed OpenXML, Unicode diacritic collisions, oversized payloads, missing metadata, and extreme typography parameters.
+- **Opaque-Box Verification**: Tests exercise public interfaces, form schemas, validation pipelines, responsive layouts, and OpenXML output structures without inspecting internal private state.
+- **Authoritative Expected Output Derivation**: Every test assertion is derived from the legislative specifications of NĐ 30/2020/NĐ-CP or explicit project contracts in `PROJECT.md`.
+- **Progressive Testability & Isolation**: Tests are self-contained, idempotent, and execute cleanly in any sequence without shared state bleed.
+- **Adversarial & Boundary Rigor**: Includes extreme viewports (320px–2560px), virtual keyboard occlusion (50% viewport drop), complex Vietnamese diacritic combinations (ă, â, đ, ê, ô, ơ, ư with tone marks), century leap-year boundaries (1900, 2000, 2024, 2025, 2028, 2100), and XML meta-character escaping (`< > & " '`).
 
 ---
 
-## 2. Feature Inventory Coverage Mapping
+## 2. Requirement Coverage Matrix (R1 to R6)
 
-| # | Feature | Milestone | Scope / Contract | Target Test File | Tier 1 Cases | Key Verification Criteria |
-|---|---------|-----------|------------------|------------------|--------------|---------------------------|
-| 1 | Web App Scaffold & Design System | M1 | Next.js App Router, Tailwind layout, Indigo `#6366F1` & Emerald `#10B981` palette, collapsible panels | `f01_scaffold_design.test.ts` | 5 | Brand theme tokens, responsive panels, navigation state, sidebar tabs |
-| 2 | A4 Document Canvas & Toolbar | M1 | A4 aspect ratio (210x297mm), page margins, typography controls, line spacing | `f02_canvas_toolbar.test.ts` | 5 | Margin controls, font size mutations, line spacing presets (1.0-1.5), text alignment |
-| 3 | 2-Column Administrative Table Nodes | M1 | Header table (Agency + Motto) & Footer table (Recipients + Signer) with invisible borders | `f03_two_column_tables.test.ts` | 5 | Table node creation, cell ratio splits, borderless attributes, cell alignment |
-| 4 | Base Build & Testing Infra | M1 | Next.js build config, test harness execution, environment isolation | `f04_build_test_infra.test.ts` | 5 | Config validation, env variables, test harness reporter, runner exit codes |
-| 5 | High-Fidelity DOCX Import Engine | M2 | OpenXML parser (`jszip`) + fallback extractor, paragraph & style extraction | `f05_docx_import.test.ts` | 5 | Paragraph extraction, run bold/italic, table preservation, heading styles |
-| 6 | High-Fidelity DOCX Export Engine | M2 | OpenXML generator (`docx`), NĐ30 page margins, Times New Roman, valid docx zip | `f06_docx_export.test.ts` | 5 | Zip integrity, `word/document.xml` generation, page setup XML, font declarations |
-| 7 | Roundtrip File Interop & Verification | M2 | Import existing sample DOCX -> editor model -> export DOCX without corruption | `f07_roundtrip_interop.test.ts` | 5 | Structural roundtrip fidelity, text preservation, table structure, XML compliance |
-| 8 | Pure TypeScript Rule Engine Port | M3 | 25+ administrative rules across 7 categories (`page`, `header`, `symbol_date`, etc.) | `f08_rule_engine.test.ts` | 5 | Rule registry, font size evaluation, alignment check, margin rule evaluation |
-| 9 | Multi-Profile Configuration | M3 | NĐ30_TVCI, TKV, IEMM, DANG_05_HD_VPTW_2026 profiles | `f09_multi_profile.test.ts` | 5 | Profile switching, profile-specific motto/emblem rules, legal basis punctuation |
-| 10 | Editor AST Snapshot Adapter | M3 | Editor AST -> `ParagraphSnapshot[]` & `PageSetupSnapshot` | `f10_ast_adapter.test.ts` | 5 | Node attribute extraction, paragraph classification, table cell flattening, metrics |
-| 11 | Real-time Audit & Health Score | M3 | `evaluateDocumentRules`, `ValidationIssue[]`, `healthScore = (passed/applicable)*100` | `f11_audit_health_score.test.ts` | 5 | Issue detection, severity assignment, health score math, category breakdown |
-| 12 | One-Click Safe Auto-Fix Engine | M3 | Transform issues to `FormattingPatch` & apply atomic fixes | `f12_autofix_engine.test.ts` | 5 | Patch generation, safe fix filtering, font/size fix, line spacing & margin fix |
-| 13 | Template Catalog (22 templates) | M4 | 22-template registry across TVCI, IEMM, TKV, DANG | `f13_template_catalog.test.ts` | 5 | Catalog listing, category filtering, search query matching, template metadata |
-| 14 | 8 Canonical Form Schemas | M4 | Schemas for Công văn, Quyết định, Thông báo, Tờ trình, Báo cáo, Biên bản, Thư mời, Đơn nghỉ phép | `f14_form_schemas.test.ts` | 5 | Schema registry, field type validation, required fields, default values |
-| 15 | Dynamic Form Fill UI & Date Formatter | M4 | Field input model, `formatAdministrativeDate` padding rules | `f15_form_fill_date.test.ts` | 5 | Date formatting (day/month padding), field binding, validation errors |
-| 16 | 2-Tier Template Insertion Engine | M4 | Direct AST generation + regex fallback tag replacement | `f16_template_insertion.test.ts` | 5 | Structured AST insertion, regex placeholder replacement, missing tag tolerance |
-| 17 | Multi-Provider AI Client | M5 | OpenAI `gpt-4o-mini` & Google Gemini `gemini-2.0-flash` client contract | `f17_ai_client.test.ts` | 5 | Provider abstraction, timeout handling, retry logic, error status normalization |
-| 18 | Strict Administrative AI Prompts | M5 | `ADMINISTRATIVE_AI_RULES` (no hallucinations, no markdown, no emoji, concise) | `f18_ai_prompts.test.ts` | 5 | Anti-hallucination prompt guard, output sanitization, markdown stripping |
-| 19 | Contextual Drafting Subsystem | M5 | Section generation based on prompt, doc type, and context | `f19_ai_drafting.test.ts` | 5 | Drafting prompt construction, administrative tone enforcement, context injection |
-| 20 | 5-Category Proofreading Subsystem | M5 | Spelling, grammar, capitalization, punctuation, administrative style | `f20_ai_proofreading.test.ts` | 5 | 5-category taxonomy, suggestion payload parsing, issue location indexing |
-| 21 | AI Template Fill Assistant | M5 | Field value extraction from rough user notes into template schema | `f21_ai_template_fill.test.ts` | 5 | Extraction mapping, schema alignment, partial data handling, confidence output |
-| 22 | Visual Diff Preview Workflow | M5 | Word-level diff (`diffWordsWithSpace`) with Accept/Reject controls | `f22_diff_preview.test.ts` | 5 | Word diff calculation, addition/deletion spans, partial accept, full reject |
-| 23 | E2E Opaque-Box Test Suite (Tiers 1-4) | M6 | Test runner execution, tier partitioning, reporting | `f23_e2e_suite_meta.test.ts` | 5 | Runner execution, tier selection, report format, failure isolation |
-| 24 | Adversarial Coverage Hardening (Tier 5) | M6 | Boundary stress, malformed input recovery, fuzzing contracts | `f24_adversarial_hardening.test.ts` | 5 | Fuzz payload tolerance, boundary values, memory limits, recovery paths |
+| Req | Requirement Name | Scope / Interface Contract | Target Test Files | Tier 1 | Tier 2 | Tier 3 | Tier 4 |
+|:---:|:---|:---|:---|:---:|:---:|:---:|:---:|
+| **R1** | Loại bỏ trường trùng lặp & đồng bộ trạng thái | `DocumentMetadataValues`, unified place/date, signer auto-sync (`CHU_TRI`/`THU_KY`), Công văn recipient auto-lead (`"- Như trên;"`), session persistence | `tier1-features/r1_ssot_duplicate_elimination.test.ts`<br>`tier2-boundary/r1_boundary_state_persistence.test.ts` | 6 | 5 | 3 | 4 |
+| **R2** | Dropdown tìm kiếm tiếng Việt (Searchable Select) | `searchVietnamese`, keyword tokenization, unaccented matching (`ha noi` -> `Hà Nội`), keyboard navigation, touch targets >= 40px, custom unlisted values | `tier1-features/r2_searchable_select_vietnamese.test.ts`<br>`tier2-boundary/r2_boundary_diacritics_stress.test.ts` | 6 | 5 | 3 | 4 |
+| **R3** | Chuẩn hóa DatePicker & Ngày tháng NĐ 30 | `formatAdministrativeDate`, `formatDateForUi`, dd/mm/yyyy display, auto-slashing, leap year math, timezone isolation engine, month padding (`tháng 01/02` vs `tháng 3..12`) | `tier1-features/r3_vietnamese_datepicker_nd30.test.ts`<br>`tier2-boundary/r3_boundary_leap_year_timezone.test.ts` | 6 | 5 | 3 | 4 |
+| **R4** | Thiết kế Form Groups & Tối ưu Responsive | Groups A (Thông tin văn bản), B (Nội dung), C (Ký và phát hành); breakpoints 360px/390px/768px/1024px/1440px; scroll margins for virtual keyboard; touch targets | `tier1-features/r4_form_layout_responsive.test.ts`<br>`tier2-boundary/r4_boundary_viewport_keyboard.test.ts` | 5 | 5 | 2 | 4 |
+| **R5** | Chuẩn hóa hành động DOCX & Độ chuẩn xác | "Tạo văn bản theo mẫu" vs "Điền vào văn bản hiện tại"; safe in-place field update; zero blank line artifacts (`paragraph.delete()`); Times New Roman, standard A4 margins | `tier1-features/r5_docx_actions_fidelity.test.ts`<br>`tier2-boundary/r5_boundary_docx_safe_filling.test.ts` | 5 | 5 | 3 | 4 |
+| **R6** | Rà soát 15 màn hình & Kiểm soát Git | 15 screens audit; manifest XML integrity; design system tokens; zero leaked secrets; automated verification scripts pass | `tier1-features/r6_screen_audit_git_integrity.test.ts`<br>`tier2-boundary/r6_boundary_edge_conditions.test.ts` | 5 | 5 | 1 | 4 |
 
 ---
 
-## 3. 4-Tier Test Architecture
+## 3. 4-Tier Test Architecture Layout
+
+The complete E2E UI/UX test suite is co-located in `tests/e2e-uiux/` under root Jest configuration:
 
 ```
-web_app/e2e-tests/
-├── runner.ts                     # Standalone CLI Test Runner & Orchestrator
-├── framework/                    # Lightweight Zero-Dependency Test Harness
-│   ├── testHarness.ts            # describe, it, runAllSuites, timeout handling
-│   ├── assertions.ts             # expect(), toEqual(), toMatch(), toBeCloseTo()
-│   └── types.ts                  # TestCase, TestSuite, TestResult, Reporter
-├── fixtures/                     # Authoritative Test Payloads & Models
-│   ├── documentFixtures.ts       # AST document models for standard administrative types
-│   ├── ruleSnapshots.ts          # Sample ParagraphSnapshot & PageSetup fixtures
-│   └── templateFixtures.ts       # Sample form input data & expected strings
-├── tier1-feature/                # Tier 1: 24 Features Coverage (>= 120 test cases)
-│   ├── f01_scaffold_design.test.ts
-│   ├── f02_canvas_toolbar.test.ts
-│   ├── f03_two_column_tables.test.ts
-│   ├── f04_build_test_infra.test.ts
-│   ├── f05_docx_import.test.ts
-│   ├── f06_docx_export.test.ts
-│   ├── f07_roundtrip_interop.test.ts
-│   ├── f08_rule_engine.test.ts
-│   ├── f09_multi_profile.test.ts
-│   ├── f10_ast_adapter.test.ts
-│   ├── f11_audit_health_score.test.ts
-│   ├── f12_autofix_engine.test.ts
-│   ├── f13_template_catalog.test.ts
-│   ├── f14_form_schemas.test.ts
-│   ├── f15_form_fill_date.test.ts
-│   ├── f16_template_insertion.test.ts
-│   ├── f17_ai_client.test.ts
-│   ├── f18_ai_prompts.test.ts
-│   ├── f19_ai_drafting.test.ts
-│   ├── f20_ai_proofreading.test.ts
-│   ├── f21_ai_template_fill.test.ts
-│   ├── f22_diff_preview.test.ts
-│   ├── f23_e2e_suite_meta.test.ts
-│   └── f24_adversarial_hardening.test.ts
-├── tier2-boundary/               # Tier 2: Boundary & Corner Cases (>= 25 test cases)
-│   ├── boundary_inputs.test.ts
-│   ├── extreme_margins_spacing.test.ts
-│   ├── corrupted_docx_recovery.test.ts
-│   ├── unicode_vietnamese_stress.test.ts
-│   └── missing_metadata_schema.test.ts
-├── tier3-pairwise/               # Tier 3: Cross-Feature Interactions (>= 20 test cases)
-│   ├── journey_import_audit_fix_export.test.ts
-│   ├── journey_template_ai_diff_export.test.ts
-│   ├── journey_profile_switch_reaudit.test.ts
-│   └── journey_draft_proofread_structure.test.ts
-└── tier4-workloads/              # Tier 4: Real-World Administrative Documents (>= 20 test cases)
-    ├── workload_cong_van_tvci.test.ts
-    ├── workload_quyet_dinh.test.ts
-    ├── workload_to_trinh.test.ts
-    ├── workload_thong_bao.test.ts
-    └── workload_bao_cao.test.ts
+tests/e2e-uiux/
+├── test-helpers.ts                           # Shared testing oracles, ND 30 calendar math, XML validators
+├── tier1-features/                           # Tier 1: Core Feature Coverage (>= 5 tests per feature, 33 total)
+│   ├── r1_ssot_duplicate_elimination.test.ts # R1: SSOT metadata, eliminate duplicate place, signer auto-sync
+│   ├── r2_searchable_select_vietnamese.test.ts# R2: Vietnamese search, unaccented matching, keyboard & touch
+│   ├── r3_vietnamese_datepicker_nd30.test.ts # R3: dd/mm/yyyy, auto-slashing, timezone isolation, ND 30 rules
+│   ├── r4_form_layout_responsive.test.ts     # R4: Groups A-B-C, responsive 360/390/768/1024/1440px
+│   ├── r5_docx_actions_fidelity.test.ts      # R5: Standard action naming, safe in-place fill, zero blank lines
+│   └── r6_screen_audit_git_integrity.test.ts # R6: 15-screen audit, manifest XML, design tokens, git cleanliness
+├── tier2-boundary/                           # Tier 2: Boundary & Corner Cases (>= 5 tests per feature, 30 total)
+│   ├── r1_boundary_state_persistence.test.ts # Empty form values, 2000-char strings, XML escaping, rapid tabs
+│   ├── r2_boundary_diacritics_stress.test.ts # Diacritic permutations (Đắk Lắk), 5000-item filter, control chars
+│   ├── r3_boundary_leap_year_timezone.test.ts# Century leap years (1900/2000/2100), month ends, UTC-12/UTC+14
+│   ├── r4_boundary_viewport_keyboard.test.ts # 320px compact mobile, 2560px 4K, 50% virtual keyboard shrink
+│   ├── r5_boundary_docx_safe_filling.test.ts # 0-match controls, partial matches, consecutive blank lines
+│   └── r6_boundary_edge_conditions.test.ts   # Offline fallback, corrupted localStorage, modal stack safety
+├── tier3-pairwise/                           # Tier 3: Multidimensional Pairwise Combinations (10 tests)
+│   ├── pairwise_doc_type_actions_matrix.test.ts      # [Doc Types] x [Actions] x [Place / Date types]
+│   ├── pairwise_select_signer_sync_matrix.test.ts    # [Search Query types] x [Signer Sync / Override modes]
+│   ├── pairwise_responsive_form_groups_matrix.test.ts# [Breakpoints 360-1440px] x [Groups A-B-C] x [Keyboards]
+│   └── pairwise_session_persistence_matrix.test.ts   # [Interruption types] x [Data states] x [Storage limits]
+└── tier4-workloads/                          # Tier 4: Real-World Administrative Workload Scenarios (4 tests)
+    ├── workload_cong_van_hanh_chinh.test.ts  # End-to-end Official Dispatch (Công văn) with auto '- Như trên;'
+    ├── workload_quyet_dinh_ban_hanh.test.ts  # End-to-end Decision (Quyết định) with safe in-place filling
+    ├── workload_to_trinh_de_an.test.ts       # End-to-end Proposal (Tờ trình) with timezone isolation & ND 30
+    └── workload_bien_ban_giao_ban.test.ts    # End-to-end Meeting Minutes (Biên bản) with chair/secretary sync
 ```
 
 ---
 
-## 4. Execution Commands & Pass/Fail Semantics
+## 4. Test Execution & Verification Commands
 
-### Commands
-1. **Run All Tiers**:
-   ```bash
-   node web_app/e2e-tests/runner.ts
-   ```
-2. **Run Specific Tier**:
-   ```bash
-   node web_app/e2e-tests/runner.ts --tier=1
-   node web_app/e2e-tests/runner.ts --tier=2
-   node web_app/e2e-tests/runner.ts --tier=3
-   node web_app/e2e-tests/runner.ts --tier=4
-   ```
-3. **Filter Test Suites**:
-   ```bash
-   node web_app/e2e-tests/runner.ts --filter=docx
-   node web_app/e2e-tests/runner.ts --filter=workload
-   ```
+### Standard Jest Runner
+```bash
+# Run the entire 4-tier E2E UI/UX test suite (20 suites, 77 tests)
+npm test -- tests/e2e-uiux/
 
-### Pass/Fail Semantics
-- **Exit Code 0**: 100% of executed test assertions passed. Zero unhandled rejections.
-- **Exit Code 1**: One or more assertions failed or unexpected runtime exceptions thrown. Summary prints failing suites, file paths, line numbers, and exact vs actual output diffs.
+# Run Tier 1 only (Core Feature Coverage)
+npm test -- tests/e2e-uiux/tier1-features/
+
+# Run Tier 2 only (Boundary & Corner Cases)
+npm test -- tests/e2e-uiux/tier2-boundary/
+
+# Run Tier 3 only (Pairwise Interaction Matrix)
+npm test -- tests/e2e-uiux/tier3-pairwise/
+
+# Run Tier 4 only (Real-World Workloads)
+npm test -- tests/e2e-uiux/tier4-workloads/
+```
+
+### Full Repository Verification Suite
+```bash
+# 1. Type check
+npm run typecheck
+
+# 2. Complete unit, integration, and E2E tests
+npm test
+
+# 3. Web App typecheck
+npm --prefix web_app run typecheck
+
+# 4. Web App standalone E2E runner
+node web_app/e2e-tests/runner.js
+
+# 5. Manifest schema validation
+npm run validate-manifest
+
+# 6. Production build check
+npm run build
+```
+
+---
+
+## 5. Pass / Fail Semantics
+
+- **Exit Code 0**: 100% of test assertions passed cleanly. Zero unhandled rejections or unhandled exceptions.
+- **Exit Code 1**: One or more assertions failed. Jest outputs the exact failing suite, file path, line number, expected vs actual diff, and execution time.

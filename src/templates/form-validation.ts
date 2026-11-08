@@ -1,5 +1,11 @@
 import type { TemplateOrganization } from "./library";
-import type { TemplateFormField, TemplateFormSchema, TemplateFormValue, TemplateFormValues } from "./form-schema";
+import {
+  getTemplateFormSchemaByDocumentType,
+  type TemplateFormField,
+  type TemplateFormSchema,
+  type TemplateFormValue,
+  type TemplateFormValues,
+} from "./form-schema";
 import { sanitizeAiTextOutput } from "../ai/text-cleanup";
 
 export interface TemplateFormValidationError {
@@ -31,7 +37,7 @@ function dateNumber(value: string): number {
   return parts ? Date.UTC(parts.year, parts.month - 1, parts.day) : Number.NaN;
 }
 
-interface DateParts {
+export interface DateParts {
   year: number;
   month: number;
   day: number;
@@ -52,12 +58,18 @@ function error(field: TemplateFormField, code: TemplateFormValidationError["code
   return { tag: field.tag, label: field.label, code, message };
 }
 
-export function validateTemplateForm(schema: TemplateFormSchema, values: TemplateFormValues): TemplateFormValidationError[] {
+export function validateTemplateForm(
+  schemaOrType: TemplateFormSchema | string,
+  values: TemplateFormValues
+): TemplateFormValidationError[] {
+  const schema = typeof schemaOrType === "string" ? getTemplateFormSchemaByDocumentType(schemaOrType) : schemaOrType;
   const errors: TemplateFormValidationError[] = [];
   for (const field of schema.fields) {
     const value = values[field.tag];
     const text = stringValue(value);
     const items = valuesOf(value);
+    if (field.tag === "HO_TEN_CHU_TRI" && !text && stringValue(values.CHU_TRI)) continue;
+    if (field.tag === "HO_TEN_THU_KY" && !text && stringValue(values.THU_KY)) continue;
     if (field.required && !text) errors.push(error(field, "required", `Trường bắt buộc “${field.label}” chưa được nhập.`));
     if (!text) continue;
     if (field.type === "date" && !isValidDate(text)) errors.push(error(field, "date", `“${field.label}” phải là ngày hợp lệ.`));
@@ -86,13 +98,96 @@ function normalizeRecipients(value: TemplateFormValue): string {
   return stringValue(value);
 }
 
-export function formatAdministrativeDate(value: string): string {
-  const parts = parseDateParts(value);
-  if (!parts) return value;
+/**
+ * Làm sạch và chuẩn hóa số ký hiệu văn bản:
+ * 1. Tự động bóc tách tiền tố "Số:" thừa (kể cả lặp nhiều lần "Số: Số:").
+ * 2. Khử lặp hậu tố ký hiệu (vd: "12/VCNM-TTTN/VCNM-TTTN" -> "12/VCNM-TTTN").
+ */
+export function cleanDocumentNumber(value: string | null | undefined): string {
+  if (!value) return "";
+  let clean = String(value).trim();
+  clean = clean.replace(/^(?:\s*Số\s*:?\s*)+/iu, "").trim();
+  clean = clean.replace(/((?:\/[^\s/]+){1,2})\1+$/iu, "$1");
+  clean = clean.replace(/(-[^\s/-]+)\/([^\s/-]+)$/iu, (match, p1, p2) => {
+    return p1.slice(1).toUpperCase() === p2.toUpperCase() ? p1 : match;
+  });
+  return clean;
+}
+
+/**
+ * Đảm bảo dòng đầu tiên của Nơi nhận trong Công văn luôn có "- Như trên;" khi có Kính gửi
+ */
+export function ensureCongVanRecipientLead(
+  addressee: string | undefined,
+  recipients: string | string[] | undefined
+): string {
+  const cleanAddressee = String(addressee || "").trim();
+  if (!cleanAddressee) {
+    return Array.isArray(recipients) ? recipients.join("\n") : String(recipients || "");
+  }
+  const raw = Array.isArray(recipients) ? recipients.join("\n") : String(recipients || "");
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return "- Như trên;\n- Lưu: VT.";
+  }
+  if (!/[-–—]?\s*Như trên/iu.test(trimmed)) {
+    return `- Như trên;\n${trimmed}`;
+  }
+  return trimmed;
+}
+
+/**
+ * Format administrative date strictly per Nghị định 30/2020/NĐ-CP (Phụ lục I):
+ * Output: "[place], ngày dd tháng mm/m năm yyyy"
+ * Supports polymorphic signatures:
+ *   formatAdministrativeDate(date, place?)
+ *   formatAdministrativeDate(place, date)
+ */
+export function formatAdministrativeDate(
+  valueOrPlace: string | Date | DateParts,
+  placeOrDate?: string | Date | DateParts
+): string {
+  let targetDate: string | Date | DateParts = valueOrPlace;
+  let targetPlace: string | undefined = typeof placeOrDate === "string" ? placeOrDate : undefined;
+
+  // Support reverse order (place, date) if first argument is not a valid date string
+  if (typeof valueOrPlace === "string" && !parseDateParts(valueOrPlace) && placeOrDate) {
+    targetPlace = valueOrPlace;
+    targetDate = placeOrDate;
+  }
+
+  let parts: DateParts | null = null;
+  let raw = "";
+
+  if (targetDate instanceof Date) {
+    parts = { day: targetDate.getDate(), month: targetDate.getMonth() + 1, year: targetDate.getFullYear() };
+  } else if (typeof targetDate === "string") {
+    raw = targetDate.trim();
+    parts = parseDateParts(raw);
+    if (!parts || !isValidDate(raw)) return targetDate;
+  } else if (targetDate && typeof targetDate === "object" && "day" in targetDate && "month" in targetDate && "year" in targetDate) {
+    parts = targetDate;
+    const candidate = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+    const valid = candidate.getUTCFullYear() === parts.year && candidate.getUTCMonth() === parts.month - 1 && candidate.getUTCDate() === parts.day;
+    if (!valid) return "";
+  } else {
+    return String(targetDate ?? "");
+  }
+
+  let resolvedPlace = targetPlace?.trim();
+  if (!resolvedPlace) {
+    if (raw) {
+      const existingPlaceMatch = /^([^,]+),\s*ngày\b/iu.exec(raw);
+      resolvedPlace = existingPlaceMatch ? existingPlaceMatch[1].trim() : "Hà Nội";
+    } else {
+      resolvedPlace = "Hà Nội";
+    }
+  }
+
   const { day, month, year } = parts;
-  if (!isValidDate(value.trim())) return value;
-  const displayedMonth = month <= 2 ? String(month).padStart(2, "0") : String(month);
-  return `Hà Nội, ngày ${String(day).padStart(2, "0")} tháng ${displayedMonth} năm ${year}`;
+  const dayStr = day < 10 ? `0${day}` : `${day}`;
+  const displayedMonth = month <= 2 ? `0${month}` : `${month}`;
+  return `${resolvedPlace}, ngày ${dayStr} tháng ${displayedMonth} năm ${year}`;
 }
 
 /** Value shown in date fields. The UI contract is always dd/mm/yyyy. */
@@ -119,7 +214,12 @@ export function normalizeAdministrativeBody(value: string): string {
   return value;
 }
 
-export function normalizeTemplateFormValues(schema: TemplateFormSchema, values: TemplateFormValues, organization?: TemplateOrganization): TemplateFormValues {
+export function normalizeTemplateFormValues(
+  schemaOrType: TemplateFormSchema | string,
+  values: TemplateFormValues,
+  organization?: TemplateOrganization
+): TemplateFormValues {
+  const schema = typeof schemaOrType === "string" ? getTemplateFormSchemaByDocumentType(schemaOrType) : schemaOrType;
   const cleanedValues = Object.fromEntries(Object.entries(values).map(([tag, value]) => [
     tag,
     Array.isArray(value)
@@ -140,7 +240,29 @@ export function normalizeTemplateFormValues(schema: TemplateFormSchema, values: 
     } else if (field.type === "repeatable") normalized[field.tag] = valuesOf(value);
   }
   for (const tag of ["NOI_DUNG", "NOI_DUNG_CHUNG"]) if (cleanedValues[tag]) normalized[tag] = normalizeAdministrativeBody(stringValue(cleanedValues[tag]));
-  if (cleanedValues.NGAY_BAN_HANH) normalized.NGAY_BAN_HANH = formatAdministrativeDate(stringValue(cleanedValues.NGAY_BAN_HANH));
+  if (cleanedValues.SO_KY_HIEU) {
+    normalized.SO_KY_HIEU = cleanDocumentNumber(stringValue(cleanedValues.SO_KY_HIEU));
+  }
+  if (cleanedValues.NGAY_BAN_HANH) {
+    const place = stringValue(cleanedValues.DIA_DANH) || "Hà Nội";
+    normalized.NGAY_BAN_HANH = formatAdministrativeDate(stringValue(cleanedValues.NGAY_BAN_HANH), place);
+  }
+  if (schema.fields.some((f) => f.tag === "DIA_DANH") && !cleanedValues.DIA_DANH) {
+    normalized.DIA_DANH = "Hà Nội";
+  }
+  if (schema.documentType === "Biên bản" || schema.label === "Biên bản") {
+    if (!normalized.HO_TEN_CHU_TRI && normalized.CHU_TRI) {
+      normalized.HO_TEN_CHU_TRI = stringValue(normalized.CHU_TRI);
+    }
+    if (!normalized.HO_TEN_THU_KY && normalized.THU_KY) {
+      normalized.HO_TEN_THU_KY = stringValue(normalized.THU_KY);
+    }
+  }
+  if (schema.documentType === "Công văn" || schema.label === "Công văn") {
+    if (!cleanedValues.NOI_NHAN && (cleanedValues.KINH_GUI || cleanedValues.NOI_NHAN_TRUC_TIEP)) {
+      normalized.NOI_NHAN = "Như trên\nLưu: VT.";
+    }
+  }
   if (cleanedValues.KINH_GUI && !schema.fields.some((field) => field.tag === "KINH_GUI")) normalized.KINH_GUI = normalizeRecipients(cleanedValues.KINH_GUI);
   return normalized;
 }

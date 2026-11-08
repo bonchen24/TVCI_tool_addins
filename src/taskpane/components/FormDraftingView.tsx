@@ -13,8 +13,19 @@ import { templateFormInputToValue, templateFormInputValue } from "../template-fo
 import { formatDateForUi, normalizeDateInputValue } from "../../templates/form-validation";
 import { A4DocumentPreview } from "./A4DocumentPreview";
 import { FORM_WORKFLOW_STEPS, getFormWorkflowStatus } from "../form-workflow";
+import { SearchableSelect } from "./SearchableSelect";
+import { VietnameseDatePicker } from "./VietnameseDatePicker";
+import {
+  getCatalogOptionsForField,
+  VIETNAMESE_PROVINCES,
+} from "../../templates/administrative-catalogs";
 
 const PRESET_OPTIONS: Record<string, string[]> = {
+  CO_QUAN_CHU_QUAN: [
+    "VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ - VINACOMIN",
+    "TẬP ĐOÀN CÔNG NGHIỆP THAN - KHOÁNG SẢN VIỆT NAM",
+    "BỘ CÔNG THƯƠNG",
+  ],
   CO_QUAN_BAN_HANH: [
     "VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ - VINACOMIN",
     "TRUNG TÂM THỬ NGHIỆM - KIỂM ĐỊNH CÔNG NGHIỆP",
@@ -25,7 +36,16 @@ const PRESET_OPTIONS: Record<string, string[]> = {
     "PHÒNG THỬ NGHIỆM & ĐO LƯỜNG CHẤT LƯỢNG",
     "PHÒNG KIỂM ĐỊNH AN TOÀN THIẾT BỊ",
   ],
-  DIA_DANH: ["Hà Nội", "Quảng Ninh", "Thái Nguyên", "Lào Cai"],
+  DIA_DANH: [
+    "Hà Nội",
+    "Quảng Ninh",
+    "Cẩm Phả",
+    "Hạ Long",
+    "Uông Bí",
+    "Thái Nguyên",
+    "Lào Cai",
+    ...VIETNAMESE_PROVINCES.map((p) => p.name),
+  ],
   CHUC_VU_NGUOI_KY: [
     "GIÁM ĐỐC",
     "PHÓ GIÁM ĐỐC",
@@ -79,19 +99,43 @@ export interface FormDraftingViewProps {
   onAiValueChange: (tag: string, value: string) => void;
 }
 
-function fieldControl(field: TemplateFormField, value: string, onChange: (value: string) => void): React.ReactNode {
-  if (field.type === "select") {
+function fieldControl(
+  field: TemplateFormField,
+  value: string,
+  onChange: (value: string) => void,
+  place?: string
+): React.ReactNode {
+  if (field.type === "date") {
     return (
-      <select value={value} onChange={(event) => onChange(event.target.value)}>
-        <option value="">-- Chọn một giá trị --</option>
-        {field.options?.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <VietnameseDatePicker
+        id={`form-date-${field.tag}`}
+        value={value}
+        onChange={(newVal) => onChange(newVal)}
+        place={place || "Hà Nội"}
+        placeholder="dd/mm/yyyy"
+      />
     );
   }
+
+  const catalogOptions = getCatalogOptionsForField(
+    field.tag,
+    field.tag,
+    field.options
+  );
+
+  if (field.type === "select" || catalogOptions) {
+    return (
+      <SearchableSelect
+        id={`form-select-${field.tag}`}
+        value={value}
+        onChange={(newVal) => onChange(newVal)}
+        options={catalogOptions || (field.options as any) || []}
+        allowCustomValue={true}
+        placeholder={field.placeholder || "Chọn hoặc nhập giá trị..."}
+      />
+    );
+  }
+
   if (field.type === "textarea" || field.type === "multi-line" || field.type === "repeatable") {
     return (
       <textarea
@@ -102,18 +146,13 @@ function fieldControl(field: TemplateFormField, value: string, onChange: (value:
       />
     );
   }
-  const isDate = field.type === "date";
+
   return (
     <input
       type="text"
-      inputMode={isDate ? "numeric" : undefined}
-      maxLength={isDate ? 10 : undefined}
-      value={isDate ? formatDateForUi(value) : value}
-      onChange={(event) => onChange(isDate ? normalizeDateInputValue(event.target.value) : event.target.value)}
-      onBlur={(event) => {
-        if (isDate) onChange(normalizeDateInputValue(event.target.value));
-      }}
-      placeholder={isDate ? "dd/mm/yyyy" : field.placeholder}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      placeholder={field.placeholder}
     />
   );
 }
@@ -156,6 +195,42 @@ export function FormDraftingView({
       : "Văn bản Đảng";
   const breadcrumbDept = template.department || "Văn bản chung";
   const breadcrumbType = template.documentType;
+
+  const isMinutes = schema.documentType === "Biên bản" || schema.label === "Biên bản";
+  const [overrideSigners, setOverrideSigners] = React.useState<boolean>(() => {
+    const customChair = Boolean(values.HO_TEN_CHU_TRI && values.CHU_TRI && values.HO_TEN_CHU_TRI !== values.CHU_TRI);
+    const customSec = Boolean(values.HO_TEN_THU_KY && values.THU_KY && values.HO_TEN_THU_KY !== values.THU_KY);
+    return customChair || customSec;
+  });
+
+  const handleFieldChange = (field: TemplateFormField, input: string) => {
+    const converted = templateFormInputToValue(field, input);
+    onChange(field.tag, converted);
+
+    if (isMinutes) {
+      if (field.tag === "HO_TEN_CHU_TRI" || field.tag === "HO_TEN_THU_KY") {
+        setOverrideSigners(true);
+      } else if (!overrideSigners) {
+        if (field.tag === "CHU_TRI") {
+          onChange("HO_TEN_CHU_TRI", converted);
+        } else if (field.tag === "THU_KY") {
+          onChange("HO_TEN_THU_KY", converted);
+        }
+      }
+    }
+
+    if ((schema.documentType === "Công văn" || schema.label === "Công văn") && (field.tag === "KINH_GUI" || field.tag === "NOI_NHAN_TRUC_TIEP")) {
+      const cleanKinhGui = input.trim();
+      if (cleanKinhGui) {
+        const currentNoiNhan = templateFormInputValue(values.NOI_NHAN);
+        if (!currentNoiNhan.trim()) {
+          onChange("NOI_NHAN", "- Như trên;\n- Lưu: VT.");
+        } else if (!/[-–—]?\s*Như trên/iu.test(currentNoiNhan)) {
+          onChange("NOI_NHAN", `- Như trên;\n${currentNoiNhan}`);
+        }
+      }
+    }
+  };
 
   return (
     <section className="formDraftingView" aria-label={`Soạn thảo biểu mẫu: ${schema.label}`}>
@@ -241,39 +316,74 @@ export function FormDraftingView({
 
           <div className="formFieldsList">
             {schema.fields.map((field) => {
-              const value = templateFormInputValue(values[field.tag]);
+              let value = templateFormInputValue(values[field.tag]);
+              if (isMinutes && !overrideSigners) {
+                if (field.tag === "HO_TEN_CHU_TRI" && !value && values.CHU_TRI) {
+                  value = templateFormInputValue(values.CHU_TRI);
+                } else if (field.tag === "HO_TEN_THU_KY" && !value && values.THU_KY) {
+                  value = templateFormInputValue(values.THU_KY);
+                }
+              }
               const isMain = isMainContentField(field);
+              const showOverrideToggle = isMinutes && field.tag === "HO_TEN_CHU_TRI";
+
               return (
-                <div key={field.tag} className={`templateFormField ${isMain ? "templateFormFieldFull" : "templateFormFieldHalf"}`}>
-                  <div className="fieldLabelRow">
-                    <label className="fieldLabel">
-                      {field.label}{field.required ? <span className="reqStar"> *</span> : ""}
-                      <span className="fieldTagBadge">({field.tag})</span>
-                    </label>
-                    {PRESET_OPTIONS[field.tag] && (
-                      <select
-                        className="fieldQuickPreset"
-                        value=""
-                        title={`Chọn nhanh mẫu cho ${field.label}`}
-                        onChange={(e) => {
-                          const selected = e.target.value;
-                          if (!selected) return;
-                          if (field.type === "repeatable" || field.type === "multi-line" || field.tag === "CAN_CU" || field.tag === "NOI_NHAN") {
-                            const next = value.trim() ? `${value.trim()}\n${selected}` : selected;
-                            onChange(field.tag, templateFormInputToValue(field, next));
-                          } else {
-                            onChange(field.tag, templateFormInputToValue(field, selected));
-                          }
-                        }}
-                      >
-                        <option value="">⚡ Chọn nhanh</option>
-                        {PRESET_OPTIONS[field.tag].map((opt) => <option key={opt} value={opt}>{opt.length > 32 ? `${opt.slice(0, 32)}...` : opt}</option>)}
-                      </select>
-                    )}
+                <React.Fragment key={field.tag}>
+                  {showOverrideToggle && (
+                    <div className="templateFormField templateFormFieldFull" style={{ background: "#f8fafc", padding: "8px 12px", borderRadius: "6px", border: "1px solid #e2e8f0", margin: "4px 0" }}>
+                      <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", cursor: "pointer", fontWeight: 500 }}>
+                        <input
+                          type="checkbox"
+                          checked={overrideSigners}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            setOverrideSigners(checked);
+                            if (!checked) {
+                              if (values.CHU_TRI) onChange("HO_TEN_CHU_TRI", values.CHU_TRI);
+                              if (values.THU_KY) onChange("HO_TEN_THU_KY", values.THU_KY);
+                            }
+                          }}
+                        />
+                        <span>Người ký biên bản khác người chủ trì / thư ký cuộc họp</span>
+                      </label>
+                      {!overrideSigners && (
+                        <small style={{ color: "#64748b", display: "block", marginTop: "2px", marginLeft: "24px" }}>
+                          ✓ Tự động đồng bộ tên người ký từ "Chủ trì" và "Thư ký"
+                        </small>
+                      )}
+                    </div>
+                  )}
+                  <div className={`templateFormField ${isMain ? "templateFormFieldFull" : "templateFormFieldHalf"}`}>
+                    <div className="fieldLabelRow">
+                      <label className="fieldLabel">
+                        {field.label}{field.required ? <span className="reqStar"> *</span> : ""}
+                        <span className="fieldTagBadge">({field.tag})</span>
+                      </label>
+                      {PRESET_OPTIONS[field.tag] && (
+                        <select
+                          className="fieldQuickPreset"
+                          value=""
+                          title={`Chọn nhanh mẫu cho ${field.label}`}
+                          onChange={(e) => {
+                            const selected = e.target.value;
+                            if (!selected) return;
+                            if (field.type === "repeatable" || field.type === "multi-line" || field.tag === "CAN_CU" || field.tag === "NOI_NHAN") {
+                              const next = value.trim() ? `${value.trim()}\n${selected}` : selected;
+                              handleFieldChange(field, next);
+                            } else {
+                              handleFieldChange(field, selected);
+                            }
+                          }}
+                        >
+                          <option value="">⚡ Chọn nhanh</option>
+                          {PRESET_OPTIONS[field.tag].map((opt) => <option key={opt} value={opt}>{opt.length > 32 ? `${opt.slice(0, 32)}...` : opt}</option>)}
+                        </select>
+                      )}
+                    </div>
+                    {fieldControl(field, value, (input) => handleFieldChange(field, input), String(values.DIA_DANH || "Hà Nội"))}
+                    {field.helpText && <small className="fieldHelp">{field.helpText}</small>}
                   </div>
-                  {fieldControl(field, value, (input) => onChange(field.tag, templateFormInputToValue(field, input)))}
-                  {field.helpText && <small className="fieldHelp">{field.helpText}</small>}
-                </div>
+                </React.Fragment>
               );
             })}
           </div>

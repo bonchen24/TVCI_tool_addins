@@ -557,6 +557,18 @@ export const FORM_SCHEMAS: DocumentFormSchema[] = [
         required: false,
         placeholder: "Nhập họ tên người ký thực tế",
       }),
+      createTextField('HO_TEN_CHU_TRI', 'Họ tên ký (Chủ trì)', {
+        tag: 'HO_TEN_CHU_TRI',
+        aliases: ['chairSignerName', 'hoTenChuTri'],
+        required: false,
+        placeholder: "Tự động đồng bộ từ Chủ trì cuộc họp",
+      }),
+      createTextField('HO_TEN_THU_KY', 'Họ tên ký (Thư ký)', {
+        tag: 'HO_TEN_THU_KY',
+        aliases: ['secretarySignerName', 'hoTenThuKy'],
+        required: false,
+        placeholder: "Tự động đồng bộ từ Thư ký ghi biên bản",
+      }),
     ],
   },
   {
@@ -833,7 +845,7 @@ export const SPECIALIZED_SCHEMAS: DocumentFormSchema[] = [
       }),
       createTextField('DIA_DANH', 'Địa danh', {
         tag: 'DIA_DANH',
-        aliases: ['place', 'diaDanh'],
+        aliases: ['place', 'diaDanh', 'location'],
         required: true,
         placeholder: 'Nhập địa danh ban hành',
       }),
@@ -915,7 +927,7 @@ export const SPECIALIZED_SCHEMAS: DocumentFormSchema[] = [
       }),
       createTextField('DIA_DANH', 'Địa danh', {
         tag: 'DIA_DANH',
-        aliases: ['place', 'diaDanh'],
+        aliases: ['place', 'diaDanh', 'location'],
         required: true,
         placeholder: 'Nhập địa danh ban hành',
       }),
@@ -975,7 +987,7 @@ export const SPECIALIZED_SCHEMAS: DocumentFormSchema[] = [
     fields: [
       createTextField('DIA_DANH', 'Địa danh', {
         tag: 'DIA_DANH',
-        aliases: ['place', 'diaDanh'],
+        aliases: ['place', 'diaDanh', 'location'],
         required: true,
         placeholder: 'Nhập địa danh lập bản cam kết',
       }),
@@ -1068,6 +1080,12 @@ export function getDefaultValuesForSchema(typeOrId: string): TemplateFormValues 
 
     if (field.tag && field.tag !== field.id) {
       values[field.tag] = defaultVal;
+    }
+
+    if (field.id === 'place' || field.tag === 'place') {
+      values['place'] = defaultVal;
+      values['diaDanh'] = defaultVal;
+      values['DIA_DANH'] = defaultVal;
     }
 
     if (field.aliases) {

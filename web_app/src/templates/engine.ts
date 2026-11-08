@@ -14,7 +14,7 @@ import type {
   TemplateFormValues,
 } from './types';
 import { requireVerifiedTemplate } from './catalog';
-import { formatAdministrativeDate } from './form-validation';
+import { formatAdministrativeDate, cleanDocumentNumber } from './form-validation';
 import {
   ADMIN_EDITOR_CELL_HORIZONTAL_PADDING_PT,
   calculateAdminRuleWidthPt,
@@ -357,8 +357,9 @@ function buildHeaderTable(
   ));
 
   // Document Number
+  const cleanDocNum = cleanDocumentNumber(docNumber);
   leftCellContent.push(
-    makeParagraph(`Số: ${docNumber}`, {
+    makeParagraph(`Số: ${cleanDocNum}`, {
       textAlign: 'center',
       fontSize: 13,
       lineSpacing: 1.2,
@@ -589,7 +590,7 @@ export function renderTemplateToTiptapDoc(
 ): JSONContent {
   const template = requireVerifiedTemplate(templateOrId);
 
-  const place = firstTextValue(values, 'place', 'diaDanh') || '[Địa danh]';
+  const place = firstTextValue(values, 'place', 'diaDanh', 'DIA_DANH', 'location') || '[Địa danh]';
   const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'date');
   const suppliedDateStr = firstTextValue(values, 'dateStr');
   const dateStr = suppliedDateStr || (rawDate
@@ -715,7 +716,7 @@ export function fillTemplateFieldsInDoc(
   let replacedPlaceholders = 0;
   const unfilledPlaceholders: string[] = [];
 
-  const place = firstTextValue(values, 'place', 'diaDanh') || '[Địa danh]';
+  const place = firstTextValue(values, 'place', 'diaDanh', 'DIA_DANH', 'location') || '[Địa danh]';
   const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'date');
   const newDateStr = rawDate ? formatAdministrativeDate(place, rawDate) : null;
   const newDocNumber = firstTextValue(values, 'SO_KY_HIEU', 'documentNumber') || null;
@@ -735,7 +736,8 @@ export function fillTemplateFieldsInDoc(
         if (node.content && (newDocNumber || newSubject)) {
           for (const p of node.content) {
             if (newDocNumber && p.content && p.content.some((t) => t.text?.includes('Số:'))) {
-              p.content = [{ type: 'text', text: `Số: ${newDocNumber}` }];
+              const cleanDocNum = cleanDocumentNumber(newDocNumber);
+              p.content = [{ type: 'text', text: `Số: ${cleanDocNum}` }];
               updatedFields.push('SO_KY_HIEU');
             } else if (newSubject && p.content && p.content.some((t) => t.text?.startsWith('V/v'))) {
               const displaySubject = newSubject.startsWith('V/v') ? newSubject : `V/v ${newSubject}`;
