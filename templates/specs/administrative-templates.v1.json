@@ -168,6 +168,11 @@
     "{HO_TEN_LANH_DAO_PHE_DUYET}",
     "{HO_TEN_NGUOI_CAM_KET}",
     "{HO_TEN_NGUOI_XAC_NHAN}",
+    "{KINH_GUI}",
+    "{DON_VI_TRINH}",
+    "{HO_TEN_NGUOI_VIET_TO_TRINH_TUY_CHON}",
+    "{CHUC_DANH_NGUOI_KY_PHONG}",
+    "{HO_TEN_NGUOI_KY_PHONG}",
     "{NOI_NHAN}",
     "{CAN_CU_1}",
     "{CAN_CU_2}",
@@ -803,12 +808,21 @@
         "TỜ TRÌNH",
         "Kính gửi:",
         "Nội dung đề xuất",
-        "Kiến nghị"
+        "Kiến nghị",
+        "{DON_VI_TRINH}",
+        "NGƯỜI VIẾT TỜ TRÌNH",
+        "{CHUC_DANH_NGUOI_KY_PHONG}",
+        "{HO_TEN_NGUOI_KY_PHONG}"
       ],
-      "forbiddenLabels": [],
+      "forbiddenLabels": [
+        "Số:",
+        "Nơi nhận:",
+        "VIỆN TRƯỞNG",
+        "ĐÓNG DẤU"
+      ],
       "blocks": [
         {
-          "kind": "number_date"
+          "kind": "place_date"
         },
         {
           "kind": "title",
@@ -850,9 +864,20 @@
           "style": "bodyParagraph"
         },
         {
-          "kind": "recipients_signature"
+          "kind": "proposal_unit_signatures",
+          "writerRole": "NGƯỜI VIẾT TỜ TRÌNH",
+          "writerNamePlaceholder": "{HO_TEN_NGUOI_VIET_TO_TRINH_TUY_CHON}",
+          "writerCondition": "only_when_related_to_person_or_group",
+          "writerNameOptional": true,
+          "unitSignerRolePlaceholder": "{CHUC_DANH_NGUOI_KY_PHONG}",
+          "unitSignerRoleOptions": [
+            "TRƯỞNG PHÒNG",
+            "KT. TRƯỞNG PHÒNG / PHÓ PHÒNG"
+          ],
+          "unitSignerNamePlaceholder": "{HO_TEN_NGUOI_KY_PHONG}"
         }
-      ]
+      ],
+      "headerDepartmentPlaceholder": "{DON_VI_TRINH}"
     },
     "minutes": {
       "requiredLabels": [
@@ -1803,9 +1828,12 @@
         "iemm-plvii"
       ],
       "sourceNotes": [
-        "Internal unit sender is represented in content fields; exact sender name remains user-supplied."
+        "PLVII mẫu 1.6.3, Drive ID 1_l-QPjZMY_rZNZsVSbakL53PD2908rjC, SHA-256 7cc1473da842fb8333800e86cc89e0f93db44e3b1b0e2f8d8257d3a8f40caed5. Ghi chú nguồn: “Tờ trình mẫu này chỉ lưu hành trong nội bộ Viện, nên không lấy số văn bản, không đóng dấu Viện, kể cả khi Lãnh đạo Viện đã có ý kiến phê duyệt. Đơn vị lập Tờ trình gửi và lưu theo nhu cầu công việc, không lưu tại Văn thư Viện.”",
+        "Đơn vị trình là giá trị do người dùng cung cấp trong header. Khối NGƯỜI VIẾT TỜ TRÌNH chỉ dùng khi tờ trình liên quan đến người/nhóm; tên người viết là tùy chọn.",
+        "Khối ký còn lại dùng chức danh do người dùng chọn theo vai trò nguồn: TRƯỞNG PHÒNG hoặc KT. TRƯỞNG PHÒNG / PHÓ PHÒNG; tên người ký do người dùng cung cấp. Mẫu không mặc định có khối Nơi nhận hoặc Viện trưởng.",
+        "QĐ 731/2023 có hash trong hồ sơ evidence nhưng chưa có nội dung đọc được để xác nhận quy tắc thay thế cho mẫu PLVII 1.6.3."
       ],
-      "symbolPattern": "Số: {SO_VAN_BAN}/{KY_HIEU}"
+      "symbolPattern": null
     },
     {
       "key": "iemm-bien-ban",

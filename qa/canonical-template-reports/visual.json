@@ -55,7 +55,7 @@
         }
       ],
       "pdfPath": "pdf/01-quyet-dinh-ca-biet.pdf",
-      "pdfSha256": "0bf593e157435da598ec1c34288449ab29ffa7169c15ee2f6d9bb00841a20874",
+      "pdfSha256": "f1a36eaa27f0e93b16b4c0eb38a75d5caec23aa8ea6571b01fd18e3175c076b1",
       "status": "passed",
       "templateKey": "iemm-quyet-dinh-ca-biet",
       "visualQa": {
@@ -89,7 +89,7 @@
         }
       ],
       "pdfPath": "pdf/02-quyet-dinh-ban-hanh-van-ban.pdf",
-      "pdfSha256": "a4c7e5047bdb7280bb8dfdc20a26987298d27763f3b914b27999461c34a48a9a",
+      "pdfSha256": "fe0699d0980757c8b1f1cf2b9f021fbd5af7532e149f364c32d4488dc26d6c14",
       "status": "passed",
       "templateKey": "iemm-quyet-dinh-ban-hanh",
       "visualQa": {
@@ -123,7 +123,7 @@
         }
       ],
       "pdfPath": "pdf/03-quy-che-quy-dinh.pdf",
-      "pdfSha256": "0613cde5affe35872e1a0695a79467d0bb9468ff0141a62085ee0485bf916b77",
+      "pdfSha256": "3a598091001e5be6146be8ba846629fd12797384782c7972ce49db736a298099",
       "status": "passed",
       "templateKey": "iemm-quy-che",
       "visualQa": {
@@ -157,7 +157,7 @@
         }
       ],
       "pdfPath": "pdf/04-van-ban-ban-hanh-kem-theo-quyet-dinh.pdf",
-      "pdfSha256": "7d0c9730c27c548d360e116a86a5d738149775224854215eb44aea2e38c8a34f",
+      "pdfSha256": "52b17b3516b9b760f470b44bef30e2f9c8be2e3cd375e0aadae390ed997b3d2b",
       "status": "passed",
       "templateKey": "iemm-van-ban-kem-quyet-dinh",
       "visualQa": {
@@ -170,13 +170,13 @@
     },
     {
       "canonicalFile": "iemm/05-cong-van-hanh-chinh.docx",
-      "canonicalSha256": "6a07f47a42a9c82012158429adbebfc08668143b472402d910e4b6c05a232383",
+      "canonicalSha256": "96658b734c412a1fb29f72818f0d42a171299aab74a0ac8dbdb09ccbcca5d8c3",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-cong-van-page-1.png",
-          "sha256": "508c9383ab735fdd2c38fe7f0e8a7112923a22d1332934077e57b2e95066c990",
+          "sha256": "8aeb619a7014016131fc2ad02e180a23f9ccad1715339a38004a310525b3fe40",
           "width": 893
         }
       ],
@@ -191,7 +191,7 @@
         }
       ],
       "pdfPath": "pdf/05-cong-van-hanh-chinh.pdf",
-      "pdfSha256": "34b9f75417ce54b5dfb3c296ef23e1841d7b405ea9463270df3bc11785a27de6",
+      "pdfSha256": "067dd6e57dd6dcdc652e9f83f3da02fcb10b6c25b81a8f87ce6af626643040a4",
       "status": "passed",
       "templateKey": "iemm-cong-van",
       "visualQa": {
@@ -225,7 +225,7 @@
         }
       ],
       "pdfPath": "pdf/06-thong-bao-noi-bo-vien.pdf",
-      "pdfSha256": "b292ffa2b4ef7b17b10e4635969c1d76068854883ea5d6b9413d89472b2158ae",
+      "pdfSha256": "9cbc8fb5a7d43806a89ba61c16dfd513e8b0529637bed4b53ab1bb266608d357",
       "status": "passed",
       "templateKey": "iemm-thong-bao",
       "visualQa": {
@@ -238,13 +238,13 @@
     },
     {
       "canonicalFile": "iemm/07-to-trinh-cua-vien.docx",
-      "canonicalSha256": "29779665ac5738ba066b57a214a1f04b4f20c9e5aecb16ed51083f839492feca",
+      "canonicalSha256": "decbbf2dc6720608e17df491253a2a74e740759fdd36870ebd0a33c1d450cba4",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-to-trinh-vien-page-1.png",
-          "sha256": "8b8808fb853450d230a428be1b8f1e4881e83b83b47eb02a77118185ad31afd2",
+          "sha256": "e3792d2a29fc3fa2966c1be7776eaae874d130ba0415d4fdbfcc7c22c7568f59",
           "width": 893
         }
       ],
@@ -259,7 +259,7 @@
         }
       ],
       "pdfPath": "pdf/07-to-trinh-cua-vien.pdf",
-      "pdfSha256": "233d6d27f447c2593c584494ea46c1210db2e81c177609ed974eb52b1bee4130",
+      "pdfSha256": "adfa564bc47999ee17c9a4416b147350038644a3ba9dfb1486842619ae404163",
       "status": "passed",
       "templateKey": "iemm-to-trinh-vien",
       "visualQa": {
@@ -272,13 +272,13 @@
     },
     {
       "canonicalFile": "iemm/08-to-trinh-cua-don-vi-gui-vien.docx",
-      "canonicalSha256": "1f90eccb1030152c8a2f69244d8e62c0474af09cad600b80f0150005ecc32c4b",
+      "canonicalSha256": "4266a155da9301b697782038f61d88cfdaaba9f4990109c1beacb7de4376fb5e",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-to-trinh-don-vi-page-1.png",
-          "sha256": "cc0e5d37b324c785ff31b625684cffeb8c0748f71bb535636b7d7eaaccbb8964",
+          "sha256": "be8cedc7b8645282df570b8827f032ede186f597e05b3cda8cb560efd8724347",
           "width": 893
         }
       ],
@@ -288,12 +288,12 @@
           "heightMm": 297.0,
           "number": 1,
           "pageNumberAtTopCenter": null,
-          "textBlockCount": 29,
+          "textBlockCount": 30,
           "widthMm": 210.01
         }
       ],
       "pdfPath": "pdf/08-to-trinh-cua-don-vi-gui-vien.pdf",
-      "pdfSha256": "ebd60b97078f561b40683701320fcede4df36ad0cc706c32d9d2b6849f47e9bf",
+      "pdfSha256": "2de1374e531790d588c79adbaa65cec69265205aab51fad027bc9f1a948cff09",
       "status": "passed",
       "templateKey": "iemm-to-trinh-don-vi",
       "visualQa": {
@@ -306,13 +306,13 @@
     },
     {
       "canonicalFile": "iemm/09-bien-ban.docx",
-      "canonicalSha256": "aedbdec0003ea51c3a74601df1b4e4c25a023e853dbc965239e75cd7c45f8575",
+      "canonicalSha256": "7df580bfaff04595fff9ec8886b54b094f5d9d453ec35833e99690723ab793e1",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-bien-ban-page-1.png",
-          "sha256": "b9e830c1c4581d6eda62a3968f4c012196bd97cae8eba4a5908edd57b8935b64",
+          "sha256": "a240261525617081faa190e93c786b8a4b59b100fd30dfd29022c5a8057b73db",
           "width": 893
         }
       ],
@@ -327,7 +327,7 @@
         }
       ],
       "pdfPath": "pdf/09-bien-ban.pdf",
-      "pdfSha256": "76eaed9709ac45616e6e6d3a8d0f1e9108a0d4cd7b2ee9ae4c551231b001cc53",
+      "pdfSha256": "5741c8b4e5718b7b1cf88282e69c0e49c72b0a8195a6ceb72cc8031d2ad9b222",
       "status": "passed",
       "templateKey": "iemm-bien-ban",
       "visualQa": {
@@ -361,7 +361,7 @@
         }
       ],
       "pdfPath": "pdf/10-van-ban-co-ten-loai.pdf",
-      "pdfSha256": "07e7fa002388bb7d02bf7aed4dfa543d18d5ff714851fe5338abdc5a67c7c8a6",
+      "pdfSha256": "3f639df5bfb8e26102f3f38e4517e684bc57eb06483b9ea52e8981655fde381c",
       "status": "passed",
       "templateKey": "iemm-van-ban-co-ten-loai",
       "visualQa": {
@@ -395,7 +395,7 @@
         }
       ],
       "pdfPath": "pdf/11-ban-sao-van-ban.pdf",
-      "pdfSha256": "558af7d9ed5bc32df210edee031bd509035efcdd277a0a4cfa5c00f78de1e69c",
+      "pdfSha256": "2c966f7294d4f619e785382d4c74268f41ff48b3b4e0536ce952def03f11907d",
       "status": "passed",
       "templateKey": "iemm-ban-sao",
       "visualQa": {
@@ -408,13 +408,13 @@
     },
     {
       "canonicalFile": "iemm/12-thu-moi-hop.docx",
-      "canonicalSha256": "5bf7ddbe5fd9a6ff5437116f13079295c5e7cbccf42697933473041a4e05e2a1",
+      "canonicalSha256": "ddf0b38fbd24cc0db036275db578b8b48dfd241cc64e5ada2143eb8cc0adb99e",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-thu-moi-page-1.png",
-          "sha256": "547a57a9cbd8a65b615fe3013cc7c7e51a82372f80e9ed7d4383402af9cecb2d",
+          "sha256": "5c63b987082976d766be1cb9cb350fd742721efe8314928a72eae4cd57ae1bb5",
           "width": 893
         }
       ],
@@ -429,7 +429,7 @@
         }
       ],
       "pdfPath": "pdf/12-thu-moi-hop.pdf",
-      "pdfSha256": "72c99e075469a2e3601da69e09934b15a4085470b5e9bf97b8ea3439e0d39598",
+      "pdfSha256": "d34f1a8c21336046964f5c89c4aaf83d45a856e2ceb7a031de225423a4e71242",
       "status": "passed",
       "templateKey": "iemm-thu-moi",
       "visualQa": {
@@ -442,13 +442,13 @@
     },
     {
       "canonicalFile": "iemm/13-thu-bao-hoan-hop.docx",
-      "canonicalSha256": "7798f18538dfcd8e08e383cb2b10e3c4e86a69b90a9dea081fe5448387eb609a",
+      "canonicalSha256": "9b3e733f0003fcec8f44b9721a4dbb6a3c5ed5e94c122f8ccd827eb1683bd6a0",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-thu-hoan-hop-page-1.png",
-          "sha256": "2692281a16546fa912da6cd0e76b774c22850c17f9cd8fb61a55f16caff8444e",
+          "sha256": "a7875339b8feac031dc883d26c79f7726a995a0782cfe2ba9108604b73f17c65",
           "width": 893
         }
       ],
@@ -463,7 +463,7 @@
         }
       ],
       "pdfPath": "pdf/13-thu-bao-hoan-hop.pdf",
-      "pdfSha256": "df8c8987c898c407d8c27f7fad7d5f9d9d443486be2a68e04a427f35603a485e",
+      "pdfSha256": "cfeeda52c5a4ea85657fee185af4a16ba16e226a85f7659911a2d36af84b24da",
       "status": "passed",
       "templateKey": "iemm-thu-hoan-hop",
       "visualQa": {
@@ -476,13 +476,13 @@
     },
     {
       "canonicalFile": "iemm/14-cong-van-dinh-chinh.docx",
-      "canonicalSha256": "1af665952398978f0ffe32c1d7d0aa0202a8c7f4df038eb73d4f1a7f7d956f85",
+      "canonicalSha256": "124d48791bae040aa7805f5873e003877d96387482598a413cb37c8e602e95cf",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-cong-van-dinh-chinh-page-1.png",
-          "sha256": "e9ad12f072e061ac685575693a4a1f7b31bf30bc48207b7383160d9334ea37ac",
+          "sha256": "b4b4a04c0dc6874bb4aa499448d89e8dfd5e59c2cecbafad6970129b4a0a2fd6",
           "width": 893
         }
       ],
@@ -497,7 +497,7 @@
         }
       ],
       "pdfPath": "pdf/14-cong-van-dinh-chinh.pdf",
-      "pdfSha256": "263f9d53f169d08023e2aae8e4fd57dbd5645c2515a99ce9729bcfe4c1038206",
+      "pdfSha256": "9cc42c545b0a6cfdc4ceefd3c502648881b9cfe29df568ebaffa6c50bb876be8",
       "status": "passed",
       "templateKey": "iemm-cong-van-dinh-chinh",
       "visualQa": {
@@ -531,7 +531,7 @@
         }
       ],
       "pdfPath": "pdf/15-bao-cao.pdf",
-      "pdfSha256": "362810dbe0b8d4cf909dbded6d893a2588e8f61b05b4447dc0bbfe285745cad4",
+      "pdfSha256": "a70560704b651616efcd38672351d00eb6433bf6b523fc52b9356be563b64031",
       "status": "passed",
       "templateKey": "iemm-bao-cao",
       "visualQa": {
@@ -565,7 +565,7 @@
         }
       ],
       "pdfPath": "pdf/16-ke-hoach.pdf",
-      "pdfSha256": "0911bff5cac3fe5566767c5456f49d55d20393153a94d9be71586cde24ec2908",
+      "pdfSha256": "e049be6c9f7e85e56fe08243e71848ffea754f61b42cf8373c2fcd31ed2de31a",
       "status": "passed",
       "templateKey": "iemm-ke-hoach",
       "visualQa": {
@@ -578,13 +578,13 @@
     },
     {
       "canonicalFile": "iemm/17-don-xin-nghi-phep.docx",
-      "canonicalSha256": "e017a906e9d9bb3915ac974421f6102360755431a779b709d4b136f48a5fee3c",
+      "canonicalSha256": "fb57bdb6d00e2ec1bb4b61965a8e13627edfbec49d53d01751ff4e0afe94a56a",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-don-xin-nghi-phep-page-1.png",
-          "sha256": "3dcc582419a9a91490d9d843805a454b7f9aa9e9b1ee7ddcf709c05781894722",
+          "sha256": "7a58e5b9d59ae29cebe79d84d8f0437a7b43a4f2f1f7554ecd26ac1b94d8a012",
           "width": 893
         }
       ],
@@ -594,12 +594,12 @@
           "heightMm": 297.0,
           "number": 1,
           "pageNumberAtTopCenter": null,
-          "textBlockCount": 22,
+          "textBlockCount": 25,
           "widthMm": 210.01
         }
       ],
       "pdfPath": "pdf/17-don-xin-nghi-phep.pdf",
-      "pdfSha256": "45a00072ed7aad30cadcc2d17e81377c3ae50f2e2b44d7e855759aa770bda08a",
+      "pdfSha256": "15156d5c8931ab2cdaa3dbeeb0b969189d3b65fd81d3a1d237efed8e44bb7b4a",
       "status": "passed",
       "templateKey": "iemm-don-xin-nghi-phep",
       "visualQa": {
@@ -633,7 +633,7 @@
         }
       ],
       "pdfPath": "pdf/18-chuong-trinh-cong-tac.pdf",
-      "pdfSha256": "8f4493bb79d043f0481d45b02ddcf0c19a84211c839e07558ff09867c2a96f82",
+      "pdfSha256": "6f444e2fe3d7c63cc510afc8f4d82ff45918d12a02707b211bc34a69d088fae5",
       "status": "passed",
       "templateKey": "iemm-chuong-trinh",
       "visualQa": {
@@ -646,13 +646,13 @@
     },
     {
       "canonicalFile": "iemm/19-giay-gioi-thieu.docx",
-      "canonicalSha256": "db02e2bba14900068697875e4c60bea63cbe0cf5df0f621cf677ff9ad5902e01",
+      "canonicalSha256": "fda4ff65aa0733fe88dfab285b50090489dfa7e5a767dccbe954099e732ef735",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-giay-gioi-thieu-page-1.png",
-          "sha256": "f2a3880a9ab36d1d493bf7eb8524c66d7be76417ad2095946300f5ed26efc71d",
+          "sha256": "7313ef35878a682aca3c48e3f68ed4f0852958a6607b27a231180edac82f0c76",
           "width": 893
         }
       ],
@@ -667,7 +667,7 @@
         }
       ],
       "pdfPath": "pdf/19-giay-gioi-thieu.pdf",
-      "pdfSha256": "728503f73d6a0b1d08cc602203ec80b626e0bfce6092e676ee4b8408a9afdae0",
+      "pdfSha256": "056c611f79bab4f9aba7094094add9d560b44f43172e0e20c492c3a4dbf3965d",
       "status": "passed",
       "templateKey": "iemm-giay-gioi-thieu",
       "visualQa": {
@@ -680,13 +680,13 @@
     },
     {
       "canonicalFile": "iemm/20-ban-cam-ket.docx",
-      "canonicalSha256": "1a70abe214f190970822e3606a0b7ab6ec3a9d26e0a2154f1ac3ccfc18536a30",
+      "canonicalSha256": "e48ee67c27d843274a8168a01bb182e59675580fe397c8f44972f93a6d36438f",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/iemm-ban-cam-ket-page-1.png",
-          "sha256": "26ecaa867a870fe66e4c01eb2146010a0703b348ba2b0b0f30276df2d737798d",
+          "sha256": "7301a5ae74d4734a9cc1f1fb773b3fad63b6808bca7fe5277942b7e7fcbeeb20",
           "width": 893
         }
       ],
@@ -701,7 +701,7 @@
         }
       ],
       "pdfPath": "pdf/20-ban-cam-ket.pdf",
-      "pdfSha256": "d955d8cbb2c2f0d9ffc3d4ad1c15cb179710c3c1941870970160013cdba2930d",
+      "pdfSha256": "1f39b3321c457a4f9055c523b0d0313bde20d71eee149e91593d5c826a710da7",
       "status": "passed",
       "templateKey": "iemm-ban-cam-ket",
       "visualQa": {
@@ -714,13 +714,13 @@
     },
     {
       "canonicalFile": "tvci-cong-van.docx",
-      "canonicalSha256": "6cc35081261e7c80312d607ec08ffe1610fb171e6d29962ac2fdb5130df3f1ff",
+      "canonicalSha256": "7f3a4452433ff9153e485f11b8cb2c1134423990e7faf6bf56dc0a8415320a01",
       "findings": [],
       "pageImages": [
         {
           "height": 1263,
           "path": "images/tvci-cong-van-page-1.png",
-          "sha256": "237d10267afff7df0b7d6670d3ff945be3fe68d81ce6f481825ae4d82ff5cf86",
+          "sha256": "e92a7632b7a61fa7fd8de7e85154480ed072c23c7263af7cea8d123713967d92",
           "width": 893
         }
       ],
@@ -735,7 +735,7 @@
         }
       ],
       "pdfPath": "pdf/tvci-cong-van.pdf",
-      "pdfSha256": "c55cd449a19cc77489e87b720bf6ff04b29eb5ee6b54c9129d2f6f60bd105c9e",
+      "pdfSha256": "60bcce104cec563c0c56c53d494f3700ee1c68ae2c26c74017ee44476090e862",
       "status": "passed",
       "templateKey": "tvci-cong-van",
       "visualQa": {
@@ -769,7 +769,7 @@
         }
       ],
       "pdfPath": "pdf/tvci-thong-bao.pdf",
-      "pdfSha256": "fe5f09a7c05b944b28f8c77b62df13097a62c541e75beb43ace76473d197b223",
+      "pdfSha256": "d3bbd2287c5a5dad1a91e803e306b2b6d047c3f3ba488f1cedd87d0ea87bab39",
       "status": "passed",
       "templateKey": "tvci-thong-bao",
       "visualQa": {
@@ -803,7 +803,7 @@
         }
       ],
       "pdfPath": "pdf/tkv-quyet-dinh.pdf",
-      "pdfSha256": "71bcb0354fbc40c204d3d9a8c7d4fef1e5fee1cdcdac096978b70a1664bd8b29",
+      "pdfSha256": "a7a0eb15ded30171be7da236fd5f4fdde6b8a19a5ba0741cf7b5b0eaaa63d056",
       "status": "passed",
       "templateKey": "tkv-quyet-dinh",
       "visualQa": {

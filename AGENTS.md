@@ -1,4 +1,4 @@
-# Project Guidelines & Superpowers Protocol
+﻿# Project Guidelines & Superpowers Protocol
 
 This project (`TVCI_word_addins`) uses the **Superpowers Engineering Discipline**. Any AI assistant operating in this codebase MUST follow these workflows and guidelines.
 
@@ -117,3 +117,29 @@ Always run these before declaring work complete:
 - **Tuyệt đối không** cập nhật `design.md` chỉ để ghi nhận sửa bug hay hoàn thành task.
 - **Chỉ cập nhật** khi tạo ra hoặc thay đổi một quyết định thiết kế lâu dài.
 - Khi đọc: chỉ đọc phần liên quan, không đọc cả file. Nếu yêu cầu mới mâu thuẫn với `design.md`, ưu tiên yêu cầu mới và cập nhật lại thiết kế chính thức.
+
+
+## 6. QUY ĐỊNH GỌI AGY CLI TỪ CODEX (HEADLESS EXECUTION)
+1. **Bắt buộc gọi qua Script Helper**: Mọi lượt gọi AGY CLI bắt buộc thực hiện qua `scripts/c2c-invoke-agy.ps1` (ví dụ: `& .\scripts\c2c-invoke-agy.ps1 -Workspace (Get-Location).Path -Prompt $prompt`). Tuyệt đối **không** gọi trực tiếp lệnh `agy.exe --print` hoặc truyền `--effort high` làm nghẽn tiến trình và mất giám sát streaming tiến độ.
+2. **Model & Cờ thực thi mặc định**: Script đã tự động cấu hình `gemini-3.8-flash-medium`, `--dangerously-skip-permissions`, `--disable-slash-commands`, kèm hợp đồng đường dẫn tuyệt đối cho tool schemas.
+3. **Timeout & Zero Automatic Retries**: Helper mặc định chạy 1 lần (`MaxRetries = 0`), sàn timeout tối thiểu 600 giây (10 phút); không truyền `-TimeoutSeconds` dưới 600.
+4. **Fallback tự động**: Nếu lệnh AGY thất bại, timeout, hoặc gặp lỗi môi trường, Codex được phép fallback tự sinh mã theo spec thay vì dừng lại ở trạng thái BLOCKER.
+
+## MULTI-AGENT GIT WORKFLOW & AUTOMATIC COMMIT
+1. **Hai Luồng Độc Lập**:
+   - **Antigravity Desktop**: Nhận task trực tiếp từ người dùng, tự phân tích, code, test và commit độc lập, không phụ thuộc C2C.
+   - **Codex–AGY**: ChatGPT chuẩn bị Task Context Package, Codex orchestrate, AGY CLI execute, Codex review/test.
+2. **Tự Động Hóa Theo Khẩu Lệnh Người Dùng (Zero Manual Command)**:
+   - Khi người dùng bảo: 'commit', 'lưu lại', 'lưu commit', 'tiếp tục', 'làm đi':
+     - Agent tự động kiểm tra diff, lọc file an toàn (không stage file nhạy cảm, secrets, hoặc file của task khác), chạy test và commit chuẩn (feat, fix, refactor).
+     - Tuyệt đối không yêu cầu người dùng gõ lệnh thủ công.
+3. **Quy Ước Nhánh & Worktree**:
+   - Nhánh Antigravity: task/antigravity/<task-id>
+   - Nhánh Codex–AGY: task/c2c/<task-id>
+   - Nhánh chính: main
+   - Khi chạy đồng thời, bắt buộc dùng Git Worktree tại .worktrees/<sanitized-branch-name>.
+   - Cấm xóa worktree khi còn uncommitted changes.
+4. **An Toàn Database & Production**:
+   - Cấm migration đồng thời lên database production.
+   - Không dùng prisma db push trên production.
+   - Quét phát hiện destructive SQL (DROP TABLE, DROP COLUMN) trước khi tích hợp.

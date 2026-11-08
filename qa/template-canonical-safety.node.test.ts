@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
@@ -53,7 +53,8 @@ test("shared guard rejects both canonical roots and filters them from runtime DO
     "assert_mutable_runtime_path(runtime)",
     "assert filter_runtime_docx([*canonical_paths, runtime]) == [Path(runtime)]",
   ].join("\n");
-  const result = spawnSync("python", ["-c", code], { encoding: "utf8" });
+  const pythonBin = process.env.PYTHON || (process.platform === "win32" && existsSync("C:\\Users\\HungX\\.local\\bin\\python3.11.exe") ? "C:\\Users\\HungX\\.local\\bin\\python3.11.exe" : "python");
+  const result = spawnSync(pythonBin, ["-c", code], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr || result.stdout);
 });
 

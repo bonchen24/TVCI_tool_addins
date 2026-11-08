@@ -159,6 +159,14 @@ export const FORM_SCHEMA_REGISTRY: Readonly<Record<FormDocumentType, TemplateFor
     area("NOI_DUNG_DIEN_BIEN", "Nội dung diễn biến", { required: true }),
     area("KET_LUAN", "Kết luận", { required: true }),
     text("NGUOI_KY", "Người ký", { required: true }),
+    text("HO_TEN_CHU_TRI", "Họ tên ký (Chủ trì)", {
+      required: true,
+      helpText: "Họ tên hiển thị dưới vùng chữ ký Chủ trì; nhập riêng với người chủ trì nội dung.",
+    }),
+    text("HO_TEN_THU_KY", "Họ tên ký (Thư ký)", {
+      required: true,
+      helpText: "Họ tên hiển thị dưới vùng chữ ký Thư ký; nhập riêng với người thư ký nội dung.",
+    }),
   ]),
   "Thư mời": schema("Thư mời", [
     multiLine("DOI_TUONG_MOI", "Đối tượng mời", { required: true }),
@@ -182,6 +190,25 @@ export const FORM_SCHEMA_REGISTRY: Readonly<Record<FormDocumentType, TemplateFor
 
 const schemaByTemplateId: Readonly<Record<string, FormDocumentType>> = {
   "iemm-nghi-phep-001": "Đơn nghỉ phép",
+};
+
+const schemaOverridesByTemplateId: Readonly<Record<string, TemplateFormSchema>> = {
+  "iemm-to-trinh-noi-bo-001": {
+    ...schema("Tờ trình", [
+      text("DON_VI_TRINH", "Đơn vị trình", { required: true }),
+      date("NGAY_BAN_HANH", "Ngày tháng", { required: true }),
+      text("TRICH_YEU", "Trích yếu", { required: true }),
+      multiLine("KINH_GUI", "Kính gửi", { required: true }),
+      area("CAN_CU_1", "Căn cứ", { required: true }),
+      area("NOI_DUNG", "Nội dung", { required: true }),
+      text("CHUC_DANH_NGUOI_KY_PHONG", "Chức danh người ký phòng", { required: true }),
+      text("HO_TEN_NGUOI_KY_PHONG", "Họ tên người ký phòng", { required: true }),
+      text("HO_TEN_NGUOI_VIET_TO_TRINH_TUY_CHON", "Họ tên người viết tờ trình (nếu có)", {
+        helpText: "Để trống nếu người viết tờ trình không cần ký riêng.",
+      }),
+    ]),
+    label: "Tờ trình của đơn vị gửi Viện",
+  },
 };
 
 const documentTypeAliases: Readonly<Record<string, FormDocumentType>> = {
@@ -211,6 +238,8 @@ export function getTemplateFormSchemaByDocumentType(documentType: string): Templ
 
 export function getTemplateFormSchema(template: TemplateRecord): TemplateFormSchema | null {
   if (!supportedOrganization(template.organization)) return null;
+  const override = schemaOverridesByTemplateId[template.id];
+  if (override) return override;
   const documentType = schemaByTemplateId[template.id] ?? template.documentType;
   return getTemplateFormSchemaByDocumentType(documentType);
 }

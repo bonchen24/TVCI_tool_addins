@@ -19,6 +19,26 @@ export function A4DocumentPreview({
   const preview: TemplateFormPreview = buildTemplateFormPreview(template, schema, values);
   const isParty = template.organization === "DANG";
   const docType = template.documentType || schema.documentType || "";
+  const isMinutes = docType === "Biên bản";
+  const letterAddressee = preview.kinhGui
+    ? preview.kinhGui.includes("\n")
+      ? `Kính gửi:\n${preview.kinhGui}`
+      : `Kính gửi: ${preview.kinhGui}`
+    : preview.addressee;
+  const recipients = docType === "Công văn" ? preview.noiNhan : preview.recipients;
+  // The parent-agency hierarchy and exact department line remain unverified in source metadata.
+  const parentAgency = "{CƠ QUAN CHỦ QUẢN}";
+  const issuingAgency = template.organization === "IEMM" || template.organization === "TVCI"
+    ? "VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ - VINACOMIN"
+    : "{CƠ QUAN BAN HÀNH}";
+  const documentSymbol = preview.docSymbol === "Số: .../TVCI"
+    ? "{SỐ/KÝ HIỆU VĂN BẢN}"
+    : preview.docSymbol;
+  const signerRoleValue = values.CHUC_VU_NGUOI_KY;
+  const hasSignerRole = Array.isArray(signerRoleValue)
+    ? signerRoleValue.some((value) => value.trim().length > 0)
+    : typeof signerRoleValue === "string" && signerRoleValue.trim().length > 0;
+  const signerTitle = hasSignerRole ? preview.signerTitle : "{CHỨC VỤ NGƯỜI KÝ}";
 
   return (
     <div
@@ -97,7 +117,7 @@ export function A4DocumentPreview({
               cursor: "pointer",
               fontWeight: 600,
             }}
-            title="Kích thước thật 100%"
+            title="Tỷ lệ xem trước 100%"
           >
             100%
           </button>
@@ -124,46 +144,45 @@ export function A4DocumentPreview({
       <div
         style={{
           flex: 1,
+          minHeight: 0,
           overflowY: "auto",
-          overflowX: "hidden",
+          overflowX: "auto",
           padding: "16px 8px",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "flex-start",
+          boxSizing: "border-box",
         }}
       >
-        {/* A4 Paper Sheet (595px x 842px at 72dpi, standard ratio) */}
+        {/* A4 CSS physical units approximate the canonical page at 96 CSS px per inch. */}
         <div
           style={{
-            width: "595px",
-            minHeight: "842px",
+            width: "210mm",
+            minHeight: "297mm",
             background: "#ffffff",
             boxShadow: "0 6px 18px rgba(0,0,0,0.18)",
-            padding: "45px 38px",
+            padding: "20mm 15mm 20mm 30mm",
             fontFamily: '"Times New Roman", Times, serif',
             color: "#000000",
-            transformOrigin: "top center",
-            transform: `scale(${zoom})`,
-            marginBottom: `${(1 - zoom) * -450}px`,
-            transition: "transform 0.15s ease",
+            zoom,
             lineHeight: 1.35,
             fontSize: "13pt",
             boxSizing: "border-box",
+            margin: "0 auto",
           }}
         >
           {/* 1. Header Grid: Cơ quan ban hành (Trái) & Quốc hiệu / Tiêu ngữ (Phải) */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1.12fr", gap: 10, marginBottom: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 14 }}>
             {/* Left Header: Agency & Symbol */}
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: "10.5pt", fontWeight: 400, textTransform: "uppercase" }}>
-                {preview.issuerLines[0] || "VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ - VINACOMIN"}
+              <div style={{ fontSize: "12pt", fontWeight: 400, textTransform: "uppercase" }}>
+                {parentAgency}
               </div>
-              <div style={{ fontSize: "11.5pt", fontWeight: 700, textTransform: "uppercase" }}>
-                {preview.issuerLines[1] || "TRUNG TÂM THỬ NGHIỆM - KIỂM ĐỊNH CÔNG NGHIỆP"}
+              <div style={{ width: "fit-content", maxWidth: "100%", margin: "0 auto" }}>
+                <div style={{ fontSize: "12pt", fontWeight: 700, textTransform: "uppercase" }}>
+                  {issuingAgency}
+                </div>
+                <div style={{ width: "40%", height: "1px", background: "#000", margin: "4px auto 6px" }} />
               </div>
-              <div style={{ width: "90px", height: "1px", background: "#000", margin: "4px auto 6px" }} />
-              <div style={{ fontSize: "11.5pt", fontWeight: 400 }}>
-                {preview.docSymbol}
+              <div style={{ fontSize: "13pt", fontWeight: 400, textAlign: "left" }}>
+                {documentSymbol}
               </div>
               {/* If Công văn, show V/v right under docSymbol on the left */}
               {docType === "Công văn" && preview.subject && (
@@ -177,24 +196,22 @@ export function A4DocumentPreview({
             <div style={{ textAlign: "center" }}>
               {!isParty ? (
                 <>
-                  <div style={{ fontSize: "11.5pt", fontWeight: 700, textTransform: "uppercase" }}>
+                  <div style={{ fontSize: "12pt", fontWeight: 700, textTransform: "uppercase" }}>
                     CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
                   </div>
-                  <div style={{ fontSize: "12.5pt", fontWeight: 700 }}>
+                  <div style={{ display: "table", margin: "0 auto 6px", paddingBottom: 2, borderBottom: "1px solid #000", fontSize: "13pt", fontWeight: 700 }}>
                     Độc lập - Tự do - Hạnh phúc
                   </div>
-                  <div style={{ width: "135px", height: "1px", background: "#000", margin: "4px auto 6px" }} />
                 </>
               ) : (
                 <>
-                  <div style={{ fontSize: "12pt", fontWeight: 700, textTransform: "uppercase" }}>
+                  <div style={{ display: "table", margin: "0 auto 6px", paddingBottom: 2, borderBottom: "1px solid #000", fontSize: "12pt", fontWeight: 700, textTransform: "uppercase" }}>
                     ĐẢNG CỘNG SẢN VIỆT NAM
                   </div>
-                  <div style={{ width: "100px", height: "1px", background: "#000", margin: "4px auto 6px" }} />
                 </>
               )}
-              <div style={{ fontSize: "12.5pt", fontStyle: "italic" }}>
-                {preview.date || "Hà Nội, ngày ... tháng ... năm ..."}
+              <div style={{ fontSize: "13pt", fontStyle: "italic", textAlign: "right" }}>
+                {preview.date || "{ĐỊA DANH}, ngày ... tháng ... năm ..."}
               </div>
             </div>
           </div>
@@ -214,7 +231,7 @@ export function A4DocumentPreview({
               </div>
 
               <div style={{ textAlign: "center", fontSize: "13pt", fontWeight: 700, textTransform: "uppercase", margin: "14px 0 10px" }}>
-                {preview.signerTitle}
+                {signerTitle}
               </div>
 
               {/* Legal Bases (Căn cứ pháp lý) */}
@@ -274,9 +291,9 @@ export function A4DocumentPreview({
           {docType === "Công văn" && (
             <div style={{ marginTop: 20 }}>
               {/* Addressee (Kính gửi) */}
-              {preview.addressee ? (
+              {letterAddressee ? (
                 <div style={{ margin: "16px 0", fontSize: "13pt" }}>
-                  {preview.addressee.split("\n").map((line, idx) => (
+                  {letterAddressee.split("\n").map((line, idx) => (
                     <div
                       key={idx}
                       style={{
@@ -374,6 +391,16 @@ export function A4DocumentPreview({
                 <p style={{ margin: "4px 0" }}>
                   <strong>Địa điểm:</strong> {preview.location || "..."}
                 </p>
+                {preview.chairName && (
+                  <p style={{ margin: "4px 0" }}>
+                    <strong>Chủ trì:</strong> {preview.chairName}
+                  </p>
+                )}
+                {preview.secretaryName && (
+                  <p style={{ margin: "4px 0" }}>
+                    <strong>Thư ký:</strong> {preview.secretaryName}
+                  </p>
+                )}
                 {preview.attendees.length > 0 && (
                   <p style={{ margin: "4px 0" }}>
                     <strong>Thành phần:</strong> {preview.attendees.join("; ")}
@@ -464,41 +491,56 @@ export function A4DocumentPreview({
             </div>
           )}
 
-          {/* 3. Footer Grid: Nơi nhận (Trái) & Người ký (Phải) */}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 34, pageBreakInside: "avoid" }}>
-            {/* Nơi nhận (Left) */}
-            <div style={{ fontSize: "11pt", lineHeight: 1.35 }}>
-              <div style={{ fontWeight: 700, fontStyle: "italic" }}>Nơi nhận:</div>
-              {preview.recipients ? (
-                preview.recipients.split("\n").map((r, idx) => {
-                  const line = r.trim();
-                  if (!line) return null;
-                  return (
-                    <div key={idx}>
-                      {line.startsWith("-") || line.startsWith("Lưu:") ? line : `- ${line}`}
-                    </div>
-                  );
-                })
-              ) : (
-                <>
-                  <div>- Như trên;</div>
-                  <div>- Giám đốc (để b/c);</div>
-                  <div>- Lưu: VT.</div>
-                </>
-              )}
+          {/* 3. Footer Grid */}
+          {isMinutes ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14, marginTop: 34, pageBreakInside: "avoid" }}>
+              <div style={{ minWidth: 0, textAlign: "center", fontSize: "13pt", overflowWrap: "anywhere" }}>
+                <div style={{ fontWeight: 700, textTransform: "uppercase" }}>CHỦ TRÌ</div>
+                <div style={{ height: "60px" }} />
+                {preview.chairSignerName && <div style={{ fontWeight: 700 }}>{preview.chairSignerName}</div>}
+              </div>
+              <div style={{ minWidth: 0, textAlign: "center", fontSize: "13pt", overflowWrap: "anywhere" }}>
+                <div style={{ fontWeight: 700, textTransform: "uppercase" }}>THƯ KÝ</div>
+                <div style={{ height: "60px" }} />
+                {preview.secretarySignerName && <div style={{ fontWeight: 700 }}>{preview.secretarySignerName}</div>}
+              </div>
             </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginTop: 34, pageBreakInside: "avoid" }}>
+              {/* Nơi nhận (Left) */}
+              <div style={{ fontSize: "11pt", lineHeight: 1.35 }}>
+                <div style={{ fontWeight: 700, fontStyle: "italic" }}>Nơi nhận:</div>
+                {recipients ? (
+                  recipients.split("\n").map((r, idx) => {
+                    const line = r.trim();
+                    if (!line) return null;
+                    return (
+                      <div key={idx}>
+                        {line.startsWith("-") || line.startsWith("Lưu:") ? line : `- ${line}`}
+                      </div>
+                    );
+                  })
+                ) : docType !== "Công văn" ? (
+                  <>
+                    <div>- Như trên;</div>
+                    <div>- Giám đốc (để b/c);</div>
+                    <div>- Lưu: VT.</div>
+                  </>
+                ) : null}
+              </div>
 
-            {/* Người ký (Right) */}
-            <div style={{ textAlign: "center", fontSize: "13pt" }}>
-              <div style={{ fontWeight: 700, textTransform: "uppercase" }}>
-                {preview.signerTitle}
-              </div>
-              <div style={{ height: "60px" }} />
-              <div style={{ fontWeight: 700 }}>
-                {preview.signerName || "(Ký và ghi rõ họ tên)"}
+              {/* Người ký (Right) */}
+              <div style={{ textAlign: "center", fontSize: "13pt" }}>
+                <div style={{ fontWeight: 700, textTransform: "uppercase" }}>
+                  {signerTitle}
+                </div>
+                <div style={{ height: "60px" }} />
+                <div style={{ fontWeight: 700 }}>
+                  {preview.signerName || "(Ký và ghi rõ họ tên)"}
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

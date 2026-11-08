@@ -357,6 +357,10 @@ def _add_document_header(document, spec: dict[str, Any], template: dict[str, Any
     if organization.get("department"):
         _cell_paragraph(left, organization["department"], common["organizationDepartment"], common)
 
+    type_spec = spec["documentTypes"][template["typeSchema"]]
+    if type_spec.get("headerDepartmentPlaceholder"):
+        _cell_paragraph(left, type_spec["headerDepartmentPlaceholder"], common["organizationDepartment"], common)
+
     if spec["documentTypes"][template["typeSchema"]].get("headerMode", "administrative") != "internal":
         right = table.cell(0, 1)
         _cell_paragraph(right, common["nationalHeading"]["text"], common["nationalHeading"], common, first=True)
@@ -443,6 +447,27 @@ def _add_named_signatures(document, spec: dict[str, Any], roles: list[str]) -> N
         _add_signature_cell(cell, role, name_placeholder, spec)
 
 
+def _add_proposal_unit_signatures(document, spec: dict[str, Any], block: dict[str, Any]) -> None:
+    common = spec["commonStyle"]
+    page = common["page"]
+    margins = page["marginsMm"]
+    width = page["widthMm"] - margins["left"] - margins["right"]
+    table = _layout_table(document, common, columns=2)
+    _set_table_widths(table, [width / 2, width / 2])
+    _add_signature_cell(
+        table.cell(0, 0),
+        block["writerRole"],
+        block["writerNamePlaceholder"],
+        spec,
+    )
+    _add_signature_cell(
+        table.cell(0, 1),
+        block["unitSignerRolePlaceholder"],
+        block["unitSignerNamePlaceholder"],
+        spec,
+    )
+
+
 def _add_copy_certification(document, spec: dict[str, Any]) -> None:
     common = spec["commonStyle"]
     style = common["copyCertification"]
@@ -473,9 +498,11 @@ def _add_block(document, spec: dict[str, Any], template: dict[str, Any], block: 
         _format_paragraph(paragraph, style, common, text, _content_width_points(common))
         _add_text(paragraph, text, style, common)
     elif kind == "recipient":
-        _add_paragraph(document, "Kính gửi: {NOI_NHAN}", common["recipientLine"], common)
+        _add_paragraph(document, "Kính gửi: {KINH_GUI}", common["recipientLine"], common)
     elif kind == "recipients_signature":
         _add_recipients_signature(document, spec)
+    elif kind == "proposal_unit_signatures":
+        _add_proposal_unit_signatures(document, spec, block)
     elif kind == "signature":
         _add_single_signature(document, spec)
     elif kind == "meeting_signatures":

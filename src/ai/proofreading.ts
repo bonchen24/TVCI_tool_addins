@@ -50,7 +50,7 @@ export function buildProofreadingPrompt(text: string): string {
     "Bạn là bộ kiểm tra tiếng Việt cho văn bản VIỆN CƠ KHÍ NĂNG LƯỢNG VÀ MỎ - VINACOMIN / TRUNG TÂM THỬ NGHIỆM - KIỂM ĐỊNH CÔNG NGHIỆP.",
     "Kiểm tra từng lỗi và phân loại chính xác vào 5 nhóm: spelling (chính tả, dấu tiếng Việt), grammar (ngữ pháp), capitalization (viết hoa), punctuation (dấu câu), administrative_style (văn phong hành chính).",
     "Chỉ đề xuất sửa lỗi có căn cứ ngay trong văn bản. Giữ nguyên ý nghĩa; không tự ý thêm dữ kiện, nguyên nhân, kết luận, thời gian, chủ thể, địa điểm, số lượng hoặc nội dung mới. revisedText phải giữ nguyên văn bản nguồn ngoài đúng các thay đổi đã liệt kê trong issues; không tự viết lại hoặc thêm sửa đổi chưa được liệt kê.",
-    "Không đổi tên riêng, tên người/cơ quan/địa danh, mã định danh, số hiệu hồ sơ, model, tiêu chuẩn, ký hiệu kỹ thuật, ngày tháng, số liệu hay đơn vị đo nếu văn bản không cung cấp đủ căn cứ rõ ràng. Nếu chưa chắc, giữ nguyên và không tạo đề xuất sửa cho phần đó.",
+    "Không thay đổi tên riêng, tên người/cơ quan/địa danh, mã định danh, số hiệu hồ sơ, model, tiêu chuẩn, ký hiệu kỹ thuật, ngày tháng, số liệu hay đơn vị đo nếu văn bản không cung cấp đủ căn cứ rõ ràng. Nếu chưa chắc, giữ nguyên và không tạo đề xuất sửa cho phần đó.",
     "Với mỗi lỗi, ghi original là đoạn trích nguyên văn, suggestion là phần thay thế chính xác, explanation ngắn nêu lý do và category thuộc đúng 5 giá trị đã nêu. Không tạo lỗi rỗng, trùng lặp, hoặc lỗi mà original và suggestion giống nhau.",
     "Trả về DUY NHẤT JSON theo dạng {\"revisedText\":\"...\",\"issues\":[{\"category\":\"spelling\",\"original\":\"...\",\"suggestion\":\"...\",\"explanation\":\"...\",\"position\":0,\"context\":\"...\"}]}. position là số nguyên bắt đầu từ 0 trong văn bản nguồn; context là đoạn trích nguyên văn. Chỉ thêm position/context khi xác định chính xác, nếu không hãy bỏ hẳn trường đó, không dùng null.",
     `Văn bản cần kiểm tra:\n${text.trim()}`,
@@ -77,6 +77,21 @@ function countTokens(values: string[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const value of values) counts.set(value, (counts.get(value) ?? 0) + 1);
   return counts;
+}
+
+function editDistance(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (a[i - 1] === b[j - 1]) dp[i][j] = dp[i - 1][j - 1];
+      else dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
+  }
+  return dp[m][n];
 }
 
 function sameCounts(left: string[], right: string[]): boolean {
@@ -107,10 +122,12 @@ function hasUnsupportedAddedFacts(category: ProofreadingCategory, original: stri
     if (exactCount > 0) {
       available.set(normalized, exactCount - 1);
     } else if (category === "spelling") {
-      const accentFolded = removeVietnameseDiacritics(token);
-      const matchingOriginal = originalTokens.find((candidate) =>
-        removeVietnameseDiacritics(candidate) === accentFolded && (available.get(normalizedToken(candidate)) ?? 0) > 0,
-      );
+      const accentFolded = removeVietnameseDiacritics(token).toLocaleLowerCase("vi");
+      const matchingOriginal = originalTokens.find((candidate) => {
+        if ((available.get(normalizedToken(candidate)) ?? 0) <= 0) return false;
+        const candidateFolded = removeVietnameseDiacritics(candidate).toLocaleLowerCase("vi");
+        return candidateFolded === accentFolded || editDistance(candidateFolded, accentFolded) <= 2;
+      });
       if (!matchingOriginal || protectedAvailable.has(normalizedToken(matchingOriginal))) return true;
       const matchingKey = normalizedToken(matchingOriginal);
       available.set(matchingKey, (available.get(matchingKey) ?? 0) - 1);

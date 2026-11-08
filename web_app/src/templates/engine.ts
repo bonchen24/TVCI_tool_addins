@@ -72,6 +72,9 @@ export function replacePlaceholdersInText(text: string, values: TemplateFormValu
     // Replace {{KEY}}
     result = result.replace(new RegExp(`\\{\\{${escapedKey}\\}\\}`, 'g'), strVal);
 
+    // Replace {KEY}
+    result = result.replace(new RegExp(`\\{${escapedKey}\\}`, 'g'), strVal);
+
     // Replace [KEY]
     result = result.replace(new RegExp(`\\[${escapedKey}\\]`, 'g'), strVal);
   }
@@ -813,7 +816,7 @@ export function fillTemplateFieldsInDoc(
       }
 
       // Check for any remaining unfilled placeholders
-      const leftoverTags = node.text.match(/\{\{([A-Z0-9_]+)\}\}|\[([A-Z0-9_]+)\]/g);
+      const leftoverTags = node.text.match(/\{\{([A-Z0-9_]+)\}\}|\[([A-Z0-9_]+)\]|\{([A-Z0-9_]+)\}/g);
       if (leftoverTags) {
         for (const t of leftoverTags) {
           if (!unfilledPlaceholders.includes(t)) {

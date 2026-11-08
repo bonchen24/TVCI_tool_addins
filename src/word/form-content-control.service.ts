@@ -154,6 +154,113 @@ function wrapContentControl(p: Word.Paragraph, tag: string, title: string) {
   }
 }
 
+const SCHEMA_TOKEN_FIELD_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
+  HO_TEN_NGUOI_KY: ["NGUOI_KY"],
+  HO_TEN_CHU_TRI: ["HO_TEN_CHU_TRI"],
+  HO_TEN_THU_KY: ["HO_TEN_THU_KY"],
+  HO_TEN_NGUOI_LAM_DON: ["HO_TEN", "NGUOI_KY"],
+  HO_TEN_LANH_DAO_TRUC_TIEP: ["NGUOI_DUYET"],
+  NGUOI_DU_HOP: ["THANH_PHAN"],
+  KINH_GUI: ["KINH_GUI", "NOI_NHAN_TRUC_TIEP", "DOI_TUONG_NHAN", "DOI_TUONG_MOI"],
+  NOI_NHAN: ["NOI_NHAN"],
+  SO_VAN_BAN: ["SO_KY_HIEU"],
+  NGAY_THANG: ["NGAY_BAN_HANH"],
+  DON_VI_CHU_TRI: ["DON_VI_TRINH", "DON_VI_CONG_VIEC"],
+  CHUC_VU_NGUOI_KY: ["CHUC_VU_NGUOI_KY", "CHUC_DANH_NGUOI_KY_PHONG"],
+  DIA_DANH: ["DIA_DANH"],
+  KIEN_NGHI: ["KIEN_NGHI", "DE_XUAT_KIEN_NGHI"],
+  NOI_DUNG_CUOC_HOP: ["NOI_DUNG_CUOC_HOP", "NOI_DUNG"],
+  DOI_TUONG_MOI: ["DOI_TUONG_MOI", "KINH_GUI"],
+};
+
+function schemaTokenBindings(
+  schema: TemplateFormSchema,
+  missingFields: Array<{ tag: string; label: string }>,
+): Array<{ token: string; tag: string }> {
+  const schemaTags = new Set(schema.fields
+    .filter((field) => field.wordTarget === "content-control")
+    .map((field) => field.tag));
+  const missingTags = new Set(missingFields.map((field) => field.tag));
+  const bindings = new Map<string, string>();
+
+  for (const tag of schemaTags) {
+    if (missingTags.has(tag)) bindings.set(tag, tag);
+  }
+  for (const [token, candidates] of Object.entries(SCHEMA_TOKEN_FIELD_CANDIDATES)) {
+    if (bindings.has(token)) continue;
+    const tag = candidates.find((candidate) => schemaTags.has(candidate) && missingTags.has(candidate));
+    if (tag) bindings.set(token, tag);
+  }
+
+  return Array.from(bindings, ([token, tag]) => ({ token, tag }));
+}
+
+function normalizeSchemaTokenValue(token: string, tag: string, value: string): string {
+  if (token === "SO_VAN_BAN" && tag === "SO_KY_HIEU") {
+    const documentNumber = value.replace(/^\s*Số\s*:\s*/iu, "").trim();
+    const symbolSeparator = documentNumber.indexOf("/");
+    // The canonical token is the number; the template supplies the symbol suffix.
+    return symbolSeparator > 0 ? documentNumber.slice(0, symbolSeparator).trim() : documentNumber;
+  }
+  if (token === "NGAY_THANG" && tag === "NGAY_BAN_HANH") {
+    const formattedDate = parseAndFormatTvciDate(value);
+    const datePart = formattedDate.match(/\bngày\s+(.+)$/iu)?.[1];
+    // Canonical templates own the locality and "ngày" prefix around this token.
+    return datePart ?? formattedDate;
+  }
+  if (tag === "KINH_GUI" || tag === "NOI_NHAN_TRUC_TIEP" || tag === "DOI_TUONG_NHAN") {
+    return normalizeTemplateAddresseeValue(value);
+  }
+  if (tag === "NOI_NHAN") {
+    // Canonical templates own the first recipient bullet before this token.
+    return value.replace(/^\s*[-–—]\s*/u, "");
+  }
+  if (tag === "NOI_DUNG" || tag === "NOI_DUNG_CHUNG") return sanitizeTemplateBodyValue(value);
+  return value;
+}
+
+async function applySchemaTokenPlaceholders(
+  context: Word.RequestContext,
+  schema: TemplateFormSchema,
+  values: TemplateFormValues,
+  missingFields: Array<{ tag: string; label: string }>,
+): Promise<TemplateFormContentControlUpdate[]> {
+  const body = context.document?.body;
+  if (!body || typeof body.search !== "function") return [];
+
+  const bindings = schemaTokenBindings(schema, missingFields)
+    .map((binding) => ({
+      ...binding,
+      value: normalizeSchemaTokenValue(binding.token, binding.tag, valueText(values[binding.tag])),
+    }))
+    .filter((binding) => Boolean(binding.value));
+  if (!bindings.length) return [];
+
+  const searches = bindings.map((binding) => {
+    const matches = body.search(`{${binding.token}}`, { matchCase: true, matchWholeWord: false });
+    matches.load("items");
+    return { ...binding, matches };
+  });
+  await context.sync();
+
+  const updatedTags = new Set<string>();
+  for (const search of searches) {
+    if (!search.matches.items.length) continue;
+    for (const match of search.matches.items) {
+      match.insertText(search.value, Word.InsertLocation.replace);
+    }
+    updatedTags.add(search.tag);
+  }
+  if (!updatedTags.size) return [];
+
+  await context.sync();
+  return Array.from(updatedTags, (tag) => ({
+    id: Math.floor(Math.random() * 100000),
+    tag,
+    value: searches.find((search) => search.tag === tag)?.value ?? "",
+  }));
+}
+
 async function applyFallbackPlaceholders(
   context: Word.RequestContext,
   schema: TemplateFormSchema,
@@ -367,14 +474,21 @@ export async function applyTemplateFormToWord(
     }
     if (result.updates.length) await context.sync();
 
-    // Fallback: If some fields were missing because the template docx has no Content Controls,
-    // search document paragraphs for standard placeholders and replace them.
+    // Canonical DOCX placeholders use schema tags in the body or table cells.
+    if (result.missingFields.length > 0) {
+      const tokenFallback = await applySchemaTokenPlaceholders(context, schema, normalizedValues, result.missingFields);
+      if (tokenFallback.length > 0) {
+        result.updates.push(...tokenFallback);
+        const updatedTags = new Set(tokenFallback.map((item) => item.tag));
+        result.missingFields = result.missingFields.filter((field) => !updatedTags.has(field.tag));
+      }
+    }
+
+    // Legacy fallback: search paragraphs for standard bracket placeholders.
     if (result.missingFields.length > 0) {
       const fallbackApplied = await applyFallbackPlaceholders(context, schema, normalizedValues, result.missingFields, organization);
       if (fallbackApplied.length > 0) {
-        for (const item of fallbackApplied) {
-          result.updates.push(item);
-        }
+        result.updates.push(...fallbackApplied);
         const updatedTags = new Set(fallbackApplied.map((item) => item.tag));
         result.missingFields = result.missingFields.filter((f) => !updatedTags.has(f.tag));
       }

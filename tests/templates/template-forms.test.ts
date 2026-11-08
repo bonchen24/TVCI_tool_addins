@@ -39,6 +39,60 @@ test("the leave template is surfaced with the requested document type name", () 
   expect(TEMPLATE_CATALOG.find((item) => item.id === "iemm-nghi-phep-001")?.documentType).toBe("Đơn nghỉ phép");
 });
 
+test("the IEMM unit proposal uses its no-number canonical form fields", () => {
+  const template = TEMPLATE_CATALOG.find((item) => item.id === "iemm-to-trinh-noi-bo-001")!;
+  const schema = getTemplateFormSchema(template)!;
+
+  expect(schema.label).toBe("Tờ trình của đơn vị gửi Viện");
+  expect(schema.fields.map((field) => field.tag)).toEqual([
+    "DON_VI_TRINH",
+    "NGAY_BAN_HANH",
+    "TRICH_YEU",
+    "KINH_GUI",
+    "CAN_CU_1",
+    "NOI_DUNG",
+    "CHUC_DANH_NGUOI_KY_PHONG",
+    "HO_TEN_NGUOI_KY_PHONG",
+    "HO_TEN_NGUOI_VIET_TO_TRINH_TUY_CHON",
+  ]);
+  expect(schema.fields.find((field) => field.tag === "HO_TEN_NGUOI_VIET_TO_TRINH_TUY_CHON")?.required).not.toBe(true);
+  expect(schema.fields.some((field) => field.tag === "SO_KY_HIEU" || field.tag === "NOI_NHAN")).toBe(false);
+});
+
+test("the IEMM unit proposal keeps its signature roles independent and validates without a number", () => {
+  const template = TEMPLATE_CATALOG.find((item) => item.id === "iemm-to-trinh-noi-bo-001")!;
+  const schema = getTemplateFormSchema(template)!;
+  const normalized = normalizeTemplateFormValues(schema, {
+    DON_VI_TRINH: "Phòng Kỹ thuật",
+    NGAY_BAN_HANH: "2026-10-19",
+    TRICH_YEU: "V/v: nghiệm thu thiết bị",
+    KINH_GUI: "Viện trưởng",
+    CAN_CU_1: "Căn cứ kế hoạch công tác năm 2026",
+    NOI_DUNG: "Đề nghị xem xét nghiệm thu.",
+    CHUC_DANH_NGUOI_KY_PHONG: "TRƯỞNG PHÒNG",
+    HO_TEN_NGUOI_KY_PHONG: "Nguyễn Văn A",
+  });
+
+  expect(normalized).toMatchObject({
+    DON_VI_TRINH: "Phòng Kỹ thuật",
+    NGAY_BAN_HANH: "Hà Nội, ngày 19 tháng 10 năm 2026",
+    TRICH_YEU: "V/v: nghiệm thu thiết bị",
+    KINH_GUI: "Viện trưởng",
+    CAN_CU_1: "Căn cứ kế hoạch công tác năm 2026",
+    NOI_DUNG: "Đề nghị xem xét nghiệm thu.",
+    CHUC_DANH_NGUOI_KY_PHONG: "TRƯỞNG PHÒNG",
+    HO_TEN_NGUOI_KY_PHONG: "Nguyễn Văn A",
+  });
+  expect(validateTemplateForm(schema, normalized)).toEqual([]);
+
+  const withOptionalWriter = normalizeTemplateFormValues(schema, {
+    ...normalized,
+    HO_TEN_NGUOI_VIET_TO_TRINH_TUY_CHON: "Trần Thị B",
+  });
+  expect(withOptionalWriter.HO_TEN_NGUOI_VIET_TO_TRINH_TUY_CHON).toBe("Trần Thị B");
+  expect(withOptionalWriter.HO_TEN_NGUOI_KY_PHONG).toBe("Nguyễn Văn A");
+});
+
 test("form tags are safe, unique within a schema, and labels do not abbreviate organizations", () => {
   for (const documentType of FORM_DOCUMENT_TYPES) {
     const schema = getTemplateFormSchemaByDocumentType(documentType);
@@ -166,13 +220,24 @@ test("date fields use dd/mm/yyyy in the UI and full administrative date in Word"
 test("form preview keeps minutes chair, secretary, and their signer names separate", () => {
   const template = TEMPLATE_CATALOG.find((item) => item.id === "iemm-bb-001")!;
   const schema = getTemplateFormSchema(template)!;
-  const preview = buildTemplateFormPreview(template, schema, {
+  const chairSignerField = schema.fields.find((field) => field.tag === "HO_TEN_CHU_TRI");
+  const secretarySignerField = schema.fields.find((field) => field.tag === "HO_TEN_THU_KY");
+  expect(chairSignerField).toMatchObject({ tag: "HO_TEN_CHU_TRI", label: "Họ tên ký (Chủ trì)", required: true });
+  expect(chairSignerField?.helpText).toMatch(/nhập riêng với người chủ trì nội dung/i);
+  expect(secretarySignerField).toMatchObject({ tag: "HO_TEN_THU_KY", label: "Họ tên ký (Thư ký)", required: true });
+  expect(secretarySignerField?.helpText).toMatch(/nhập riêng với người thư ký nội dung/i);
+
+  const normalized = normalizeTemplateFormValues(schema, {
     CHU_TRI: "Nguyen Van A",
     THU_KY: "Tran Thi B",
     NGUOI_KY: "Le Van C",
     HO_TEN_CHU_TRI: "Pham Van D",
     HO_TEN_THU_KY: "Hoang Thi E",
   });
+
+  expect(normalized.HO_TEN_CHU_TRI).toBe("Pham Van D");
+  expect(normalized.HO_TEN_THU_KY).toBe("Hoang Thi E");
+  const preview = buildTemplateFormPreview(template, schema, normalized);
 
   expect(preview.chairName).toBe("Nguyen Van A");
   expect(preview.secretaryName).toBe("Tran Thi B");

@@ -245,7 +245,7 @@ test("generated addressee and distribution placeholders retain their left-aligne
       const text = cellParagraphTexts(paragraph)[0] ?? "";
       if (text.startsWith("Kính gửi:")) {
         addresseeCount += 1;
-        assert.match(text, /^Kính gửi: \{NOI_NHAN\}$/);
+        assert.match(text, /^Kính gửi: \{(?:NOI_NHAN|KINH_GUI)\}$/);
         assert.match(paragraph, /<w:jc\s+w:val="left"\s*\/>/);
         assert.match(paragraph, /<w:ind\s+w:firstLine="0"\s*\/>/);
       }

@@ -33,7 +33,7 @@
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/05-cong-van-hanh-chinh.docx",
-      "runtimeSha256": "6a07f47a42a9c82012158429adbebfc08668143b472402d910e4b6c05a232383",
+      "runtimeSha256": "96658b734c412a1fb29f72818f0d42a171299aab74a0ac8dbdb09ccbcca5d8c3",
       "status": "passed",
       "templateKey": "iemm-cong-van"
     },
@@ -47,21 +47,21 @@
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/07-to-trinh-cua-vien.docx",
-      "runtimeSha256": "29779665ac5738ba066b57a214a1f04b4f20c9e5aecb16ed51083f839492feca",
+      "runtimeSha256": "decbbf2dc6720608e17df491253a2a74e740759fdd36870ebd0a33c1d450cba4",
       "status": "passed",
       "templateKey": "iemm-to-trinh-vien"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/08-to-trinh-cua-don-vi-gui-vien.docx",
-      "runtimeSha256": "1f90eccb1030152c8a2f69244d8e62c0474af09cad600b80f0150005ecc32c4b",
+      "runtimeSha256": "4266a155da9301b697782038f61d88cfdaaba9f4990109c1beacb7de4376fb5e",
       "status": "passed",
       "templateKey": "iemm-to-trinh-don-vi"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/09-bien-ban.docx",
-      "runtimeSha256": "aedbdec0003ea51c3a74601df1b4e4c25a023e853dbc965239e75cd7c45f8575",
+      "runtimeSha256": "7df580bfaff04595fff9ec8886b54b094f5d9d453ec35833e99690723ab793e1",
       "status": "passed",
       "templateKey": "iemm-bien-ban"
     },
@@ -82,21 +82,21 @@
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/12-thu-moi-hop.docx",
-      "runtimeSha256": "5bf7ddbe5fd9a6ff5437116f13079295c5e7cbccf42697933473041a4e05e2a1",
+      "runtimeSha256": "ddf0b38fbd24cc0db036275db578b8b48dfd241cc64e5ada2143eb8cc0adb99e",
       "status": "passed",
       "templateKey": "iemm-thu-moi"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/13-thu-bao-hoan-hop.docx",
-      "runtimeSha256": "7798f18538dfcd8e08e383cb2b10e3c4e86a69b90a9dea081fe5448387eb609a",
+      "runtimeSha256": "9b3e733f0003fcec8f44b9721a4dbb6a3c5ed5e94c122f8ccd827eb1683bd6a0",
       "status": "passed",
       "templateKey": "iemm-thu-hoan-hop"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/14-cong-van-dinh-chinh.docx",
-      "runtimeSha256": "1af665952398978f0ffe32c1d7d0aa0202a8c7f4df038eb73d4f1a7f7d956f85",
+      "runtimeSha256": "124d48791bae040aa7805f5873e003877d96387482598a413cb37c8e602e95cf",
       "status": "passed",
       "templateKey": "iemm-cong-van-dinh-chinh"
     },
@@ -117,7 +117,7 @@
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/17-don-xin-nghi-phep.docx",
-      "runtimeSha256": "e017a906e9d9bb3915ac974421f6102360755431a779b709d4b136f48a5fee3c",
+      "runtimeSha256": "fb57bdb6d00e2ec1bb4b61965a8e13627edfbec49d53d01751ff4e0afe94a56a",
       "status": "passed",
       "templateKey": "iemm-don-xin-nghi-phep"
     },
@@ -131,21 +131,21 @@
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/19-giay-gioi-thieu.docx",
-      "runtimeSha256": "db02e2bba14900068697875e4c60bea63cbe0cf5df0f621cf677ff9ad5902e01",
+      "runtimeSha256": "fda4ff65aa0733fe88dfab285b50090489dfa7e5a767dccbe954099e732ef735",
       "status": "passed",
       "templateKey": "iemm-giay-gioi-thieu"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/iemm/20-ban-cam-ket.docx",
-      "runtimeSha256": "1a70abe214f190970822e3606a0b7ab6ec3a9d26e0a2154f1ac3ccfc18536a30",
+      "runtimeSha256": "e48ee67c27d843274a8168a01bb182e59675580fe397c8f44972f93a6d36438f",
       "status": "passed",
       "templateKey": "iemm-ban-cam-ket"
     },
     {
       "comparison": "byte-exact",
       "runtimePath": "/templates/tvci-cong-van-template.docx",
-      "runtimeSha256": "6cc35081261e7c80312d607ec08ffe1610fb171e6d29962ac2fdb5130df3f1ff",
+      "runtimeSha256": "7f3a4452433ff9153e485f11b8cb2c1134423990e7faf6bf56dc0a8415320a01",
       "status": "passed",
       "templateKey": "tvci-cong-van"
     },

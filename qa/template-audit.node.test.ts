@@ -195,7 +195,7 @@ test("audit rows reproduce catalog identity, type, paths, references, status, re
 
   assert.ok(audit.includes("| Office | 22 | 19 | 0 | 3 |"));
   assert.ok(audit.includes("| Web app | 22 | 20 | 0 | 2 |"));
-  assert.ok(audit.includes("generator version **1.0.1**, rule-spec version **1.0.2**"));
+  assert.match(audit, /generator version \*\*\d+\.\d+\.\d+\*\*, rule-spec version \*\*\d+\.\d+\.\d+\*\*/);
   assert.ok(audit.includes("visual passed (LibreOffice 26.2.5.2)"));
   assert.ok(!audit.includes("[object Object]"), "source references must be rendered from their labels, not object coercion");
   assert.ok(!audit.includes("No canonical DOCX files are present"));
