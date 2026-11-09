@@ -3,6 +3,7 @@ import type { DatabaseLike } from '@/db/schema';
 import { sessionFromRequest } from './access-control';
 import {
   acceptCurrentTerms,
+  authenticateGuestUser,
   authenticateUser,
   bootstrapSuperadmin,
   changeOwnAccountPassword,
@@ -53,9 +54,15 @@ export async function register(request: Request, db: DatabaseLike = getDatabase(
 export async function login(request: Request, db: DatabaseLike = getDatabase()): Promise<Response> {
   try {
     const body = await readJson(request);
+    await bootstrapSuperadmin(db);
+
+    if (body.guest === true) {
+      const result = await authenticateGuestUser(db);
+      return json({ success: true, user: result.user }, 200, { 'Set-Cookie': sessionCookie(result.session.token) });
+    }
+
     const username = String(body.username || '');
     const password = typeof body.password === 'string' ? body.password : '';
-    await bootstrapSuperadmin(db);
     const result = await authenticateUser(username, password, db);
     if (!result) return json({ success: false, error: 'Invalid username or password.' }, 401);
     return json({ success: true, user: result.user }, 200, { 'Set-Cookie': sessionCookie(result.session.token) });

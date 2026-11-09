@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, EyeOff, Lock, User, Loader2, ArrowRight } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, Loader2, ArrowRight, Sparkles } from 'lucide-react';
 
 export function LoginForm() {
   const router = useRouter();
@@ -25,6 +25,26 @@ export function LoginForm() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Không thể đăng nhập.');
       router.push(result.user.mustChangePassword ? '/account' : '/');
+      router.refresh();
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function loginAsGuest() {
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guest: true }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Không thể đăng nhập bằng tài khoản khách.');
+      router.push('/');
       router.refresh();
     } catch (cause) {
       setError((cause as Error).message);
@@ -121,6 +141,16 @@ export function LoginForm() {
       </div>
 
       <div className="space-y-3 pt-1 text-center">
+        <button
+          type="button"
+          onClick={loginAsGuest}
+          disabled={busy}
+          className="cursor-pointer flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 text-sm font-semibold text-indigo-300 shadow-2xs backdrop-blur-sm transition-all duration-200 hover:border-indigo-400/60 hover:bg-indigo-500/20 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/20 disabled:cursor-wait disabled:opacity-60"
+        >
+          <Sparkles size={16} aria-hidden="true" className="text-indigo-400" />
+          <span>Đăng nhập nhanh bằng tài khoản khách</span>
+        </button>
+
         <a
           href="/register"
           className="cursor-pointer flex h-11 w-full items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 text-sm font-semibold text-slate-200 shadow-2xs backdrop-blur-sm transition-all duration-200 hover:border-indigo-400/40 hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-500/20"

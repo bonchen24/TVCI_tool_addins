@@ -18,6 +18,7 @@ describe('LoginForm placeholders', () => {
     expect(username).toHaveClass('placeholder:text-slate-400');
     expect(password).toHaveAttribute('placeholder', 'Nhập mật khẩu');
     expect(password).toHaveClass('placeholder:text-slate-400');
+    expect(screen.getByRole('button', { name: 'Đăng nhập nhanh bằng tài khoản khách' })).toBeInTheDocument();
   });
 });
 
