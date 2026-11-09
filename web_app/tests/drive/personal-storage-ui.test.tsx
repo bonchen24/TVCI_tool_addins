@@ -14,6 +14,13 @@ describe('personal Drive storage controls', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('displays local storage guidance without Drive connect link for guest users', () => {
+    render(<PersonalStoragePanel driveConnected={false} isGuest={true} />);
+    expect(screen.getByText(/Chế độ lưu trên máy \(Khách\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Đăng ký tài khoản cá nhân/i })).toHaveAttribute('href', '/register');
+    expect(screen.queryByRole('link', { name: /kết nối Google Drive để lưu/i })).not.toBeInTheDocument();
+  });
+
   it('writes Knowledge only after the explicit save action and keeps personal templates separately named', async () => {
     render(<PersonalStoragePanel driveConnected={true} />);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));

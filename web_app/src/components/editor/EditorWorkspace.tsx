@@ -13,6 +13,7 @@ import { Sidebar, type SidebarTab } from '@/components/layout/Sidebar';
 import { StatusBar } from '@/components/layout/StatusBar';
 import { EditorToolbar } from '@/components/editor/EditorToolbar';
 import { A4Canvas } from '@/components/editor/A4Canvas';
+import { DocumentOnboardingCard } from '@/components/editor/DocumentOnboardingCard';
 import { importDocx, exportDocx, downloadDocx } from '@/docx';
 import { useDocumentAudit } from '@/hooks/useDocumentAudit';
 import { applySafeFixes, applySingleFix } from '@/rules/auto-fixer';
@@ -50,6 +51,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const [driveConnected, setDriveConnected] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<SidebarTab>('audit');
+  const [showOnboarding, setShowOnboarding] = useState(true);
 
   // Lifted Template Form State
   const initialDraftRef = useRef(loadTemplateDraftState());
@@ -525,6 +527,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     updateTitle(DEFAULT_DOCUMENT_TITLE);
     setIsSaved(false);
     setSelectedAiResources([]);
+    setShowOnboarding(true);
     showToast('Đã khởi tạo văn bản mới');
   };
 
@@ -669,7 +672,11 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const handleSaveToDrive = async (saveAs = false) => {
     if (driveSaveInFlightRef.current) return;
     if (!editor || !driveConnected) {
-      if (!driveConnected) showToast('Kết nối Google Drive để lưu dài hạn');
+      if (user.username === 'khach') {
+        showToast('Văn bản đang được tự động lưu tạm trên máy này');
+      } else if (!driveConnected) {
+        showToast('Kết nối Google Drive để lưu dài hạn');
+      }
       return;
     }
     driveSaveInFlightRef.current = true;
@@ -826,8 +833,12 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           activeTab={activeTab}
           onTabChange={setActiveTab}
           onClose={() => setSidebarOpen(false)}
+          isGuest={user.username === 'khach'}
           selectedTemplate={selectedTemplate}
-          onSelectTemplate={setSelectedTemplate}
+          onSelectTemplate={(tpl) => {
+            setSelectedTemplate(tpl);
+            if (tpl) setShowOnboarding(false);
+          }}
           formValues={templateFormValues}
           onFormValuesChange={setTemplateFormValues}
           draftsByTemplate={draftsByTemplate}
@@ -880,6 +891,30 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
             spellcheckIssueCount={spellcheckIssues.length}
             spellcheckLoading={spellcheckLoading}
           />
+          {showOnboarding && !selectedTemplate && (
+            <div className="px-3 pt-2 sm:px-4">
+              <DocumentOnboardingCard
+                onSelectTemplate={() => {
+                  setShowOnboarding(false);
+                  setSidebarOpen(true);
+                  setActiveTab('templates');
+                }}
+                onBlankDocument={() => {
+                  setShowOnboarding(false);
+                  if (editor) {
+                    editor.commands.setContent({ type: 'doc', content: [{ type: 'paragraph' }] });
+                  }
+                  setSidebarOpen(false);
+                }}
+                onInspectDocument={() => {
+                  setShowOnboarding(false);
+                  setSidebarOpen(true);
+                  setActiveTab('audit');
+                }}
+                onDismiss={() => setShowOnboarding(false)}
+              />
+            </div>
+          )}
           <A4Canvas editor={editor} />
         </main>
       </div>

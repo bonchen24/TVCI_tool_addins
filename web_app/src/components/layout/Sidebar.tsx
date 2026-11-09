@@ -55,6 +55,7 @@ export interface SidebarProps {
   activeTab: SidebarTab;
   onTabChange: (tab: SidebarTab) => void;
   onClose: () => void;
+  isGuest?: boolean;
   issueCount?: number;
   healthScore?: number;
   lastEvaluatedAt?: Date | null;
@@ -130,6 +131,7 @@ export function Sidebar({
   activeTab,
   onTabChange,
   onClose,
+  isGuest = false,
   issueCount = 0,
   healthScore,
   lastEvaluatedAt = null,
@@ -386,7 +388,7 @@ export function Sidebar({
   }> = {
     audit: { label: 'Chuẩn hóa', icon: ShieldCheck, issueCount: effectiveIssueCount },
     spellcheck: { label: 'Chính tả', icon: Languages, issueCount: spellcheckIssues.length },
-    personal: { label: 'Cá nhân', icon: HardDrive },
+    personal: { label: isGuest ? 'Lưu máy' : 'Cá nhân', icon: HardDrive },
     templates: { label: 'Biểu mẫu', icon: LayoutTemplate },
     ai: { label: 'AI Trợ lý', icon: Sparkles },
   };
@@ -418,11 +420,11 @@ export function Sidebar({
       <aside
         id="workspace-sidebar"
         aria-label="Bảng công cụ"
-        className="fixed top-14 bottom-6 left-0 z-40 flex h-auto w-[min(88vw,360px)] min-w-0 shrink-0 flex-col overflow-x-hidden border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[336px] xl:shadow-none"
+        className="fixed top-11 bottom-6 left-0 z-40 flex h-auto w-[min(88vw,360px)] min-w-0 shrink-0 flex-col overflow-x-hidden border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[336px] xl:shadow-none"
       >
       {/* 5-Tab Header Bar */}
-      <div className="relative h-[76px] min-w-0 shrink-0 border-b border-slate-200 bg-slate-50/70 px-2">
-        <div role="tablist" aria-label="Điều hướng công cụ" className="absolute inset-x-1 bottom-0 grid h-12 grid-cols-5">
+      <div className="relative h-[62px] min-w-0 shrink-0 border-b border-slate-200 bg-slate-50/70 px-1.5">
+        <div role="tablist" aria-label="Điều hướng công cụ" className="absolute inset-x-1 bottom-0 grid h-10 grid-cols-5">
           {tabOrder.map((tab) => {
             const { label, icon: Icon, issueCount: tabIssueCount } = tabDetails[tab];
             const isActive = activeTab === tab;
@@ -440,13 +442,13 @@ export function Sidebar({
                 onKeyDown={(event) => handleTabKeyDown(event, tab)}
                 onClick={() => onTabChange(tab)}
                 className={cn(
-                  'relative flex h-12 min-h-10 sm:min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-md px-0 text-[11px] font-semibold leading-none transition-colors sm:text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
+                  'relative flex h-10 min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0 text-[10px] font-semibold leading-none transition-colors sm:text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
                   isActive
-                    ? 'bg-primary-50 text-primary-700 shadow-sm ring-1 ring-primary-200'
+                    ? 'bg-primary-50 text-primary-700 shadow-2xs ring-1 ring-primary-200'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                 )}
               >
-                <Icon className={cn('h-4 w-4 shrink-0', isActive ? 'text-primary-600' : 'text-slate-500')} />
+                <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-primary-600' : 'text-slate-500')} />
                 <span className="whitespace-nowrap text-center leading-none">{label}</span>
                 {tabIssueCount !== undefined && tabIssueCount > 0 && (
                   <span className="absolute right-0 top-0 z-10 -translate-y-1/4 rounded-full bg-rose-100 px-1 py-0.5 text-[9px] font-bold leading-none text-rose-700">
@@ -459,8 +461,8 @@ export function Sidebar({
         </div>
 
         {/* Close Button */}
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Đóng bảng công cụ" title="Đóng bảng công cụ" className="absolute right-2 top-0 h-7 w-7 shrink-0">
-          <ChevronLeft className="w-4 h-4 text-slate-500" />
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Đóng bảng công cụ" title="Đóng bảng công cụ" className="absolute right-2 top-0 h-6 w-6 shrink-0">
+          <ChevronLeft className="w-3.5 h-3.5 text-slate-500" />
         </Button>
       </div>
 
@@ -1020,6 +1022,7 @@ export function Sidebar({
         {activeTab === 'personal' && (
           <PersonalStoragePanel
             driveConnected={driveConnected}
+            isGuest={isGuest}
             currentDocument={currentDocument}
             onOpenDocument={onOpenDriveDocument}
             onApplyTemplate={onApplyPersonalTemplate}

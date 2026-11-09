@@ -15,6 +15,7 @@ const TABS: Array<{ id: StorageTab; label: string; api: string }> = [
 
 export function PersonalStoragePanel({
   driveConnected,
+  isGuest = false,
   currentDocument,
   onOpenDocument,
   onApplyTemplate,
@@ -22,6 +23,7 @@ export function PersonalStoragePanel({
   onSelectedContextItemsChange,
 }: {
   driveConnected: boolean;
+  isGuest?: boolean;
   currentDocument?: { title: string; content: unknown };
   onOpenDocument?: (document: ResourceEntry) => void;
   onApplyTemplate?: (template: ResourceEntry) => void;
@@ -69,8 +71,8 @@ export function PersonalStoragePanel({
       method: editingResourceId ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(requestBody),
     });
     const result = await response.json();
-    if (!response.ok) return setError(result.error || 'Không thể lưu vào Google Drive.');
-    setMessage('Đã lưu vào Google Drive.');
+    if (!response.ok) return setError(result.error || 'Không thể lưu.');
+    setMessage('Đã lưu thành công.');
     setTitle(''); setContent(''); setTags(''); setEditingResourceId(null);
     await refreshList(tab, search);
   }
@@ -112,7 +114,7 @@ export function PersonalStoragePanel({
   }
 
   async function deleteResource(resource: ListedResource) {
-    if (!window.confirm(`Xóa "${resource.title}" khỏi Google Drive?`)) return;
+    if (!window.confirm(`Xóa "${resource.title}"?`)) return;
     const response = await fetch(`/api/drive/${tab}/${resource.fileId}`, {
       method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmed: true }),
     });
@@ -154,15 +156,35 @@ export function PersonalStoragePanel({
       {TABS.map((item) => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => { setTab(item.id); setMessage(''); }} className={`rounded-md px-2 py-2 text-xs font-semibold ${tab === item.id ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}`}>{item.label}</button>)}
     </div>
 
-    {!driveConnected ? <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
-      <p className="font-semibold text-amber-950">Drive cần thiết để lưu dài hạn</p>
-      <p className="text-xs leading-5 text-amber-900">Không kết nối Drive thì Tri thức, Thư viện cá nhân và tài liệu không được lưu lâu dài. Nội dung hiện tại vẫn có thể xuất DOCX.</p>
-      {/* Keep full-page navigation so the server's OAuth redirect is followed by the browser. */}
-      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a href="/api/drive/connect" className="inline-flex rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">Kết nối Google Drive để lưu</a>
-      <button type="button" disabled className="block w-full rounded-lg bg-slate-200 px-3 py-2 text-xs font-semibold text-slate-500">{saveLabel}</button>
-    </div> : <>
-      {tab === 'templates' && <p className="text-xs text-slate-500">Mẫu hệ thống nằm riêng trong tab Biểu mẫu; đây là các mẫu cá nhân trong Drive.</p>}
+    {isGuest ? (
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs">
+        <p className="font-semibold text-slate-800 flex items-center gap-1.5">
+          <span>💾</span> Chế độ lưu trên máy (Khách)
+        </p>
+        <p className="text-[11px] leading-relaxed text-slate-600">
+          Bạn đang sử dụng phiên Khách. Bản thảo được lưu tự động trên máy này trong bộ nhớ trình duyệt. Bạn có thể bấm <strong>Xuất DOCX</strong> trên thanh tiêu đề để tải văn bản về máy bất kỳ lúc nào.
+        </p>
+        <div className="pt-2 border-t border-slate-200">
+          <p className="text-[11px] text-slate-500 mb-1.5">Muốn đồng bộ Drive và lưu kho tài liệu đám mây:</p>
+          <a
+            href="/register"
+            className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition"
+          >
+            Đăng ký tài khoản cá nhân
+          </a>
+        </div>
+      </div>
+    ) : !driveConnected ? (
+      <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">
+        <p className="font-semibold text-amber-950">Drive cần thiết để lưu dài hạn</p>
+        <p className="text-xs leading-5 text-amber-900">Không kết nối Drive thì Tri thức, Thư viện cá nhân và tài liệu không được lưu lâu dài. Nội dung hiện tại vẫn có thể xuất DOCX.</p>
+        {/* Keep full-page navigation so the server's OAuth redirect is followed by the browser. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/api/drive/connect" className="inline-flex rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white">Kết nối Google Drive để lưu</a>
+        <button type="button" disabled className="block w-full rounded-lg bg-slate-200 px-3 py-2 text-xs font-semibold text-slate-500">{saveLabel}</button>
+      </div>
+    ) : <>
+      {tab === 'templates' && <p className="text-xs text-slate-500">Mẫu hệ thống nằm riêng trong tab Biểu mẫu; đây là các mẫu cá nhân đã lưu.</p>}
       {tab === 'knowledge' && <p className="text-xs text-slate-500">Chỉ lưu khi bạn bấm nút bên dưới. Không tự học từ văn bản hoặc AI.</p>}
       {tab === 'references' && <><p className="text-xs text-slate-500">Tệp tham khảo không tự chuyển sang Tri thức. Nhập văn bản .txt, .md hoặc .json để lưu.</p><label className="block text-xs font-medium">Nhập tệp tham khảo<input type="file" accept=".txt,.md,.json,text/plain,application/json" onChange={importReferenceFile} className="mt-1 block w-full text-xs" /></label></>}
       {(tab !== 'documents' || !currentDocument) && <label className="block text-xs font-medium">{tab === 'knowledge' ? 'Tiêu đề tri thức' : tab === 'references' ? 'Tiêu đề tham khảo' : 'Tên mục'}<input aria-label={tab === 'knowledge' ? 'Tiêu đề tri thức' : tab === 'references' ? 'Tiêu đề tham khảo' : 'Tên mục'} value={title} onChange={(event) => setTitle(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-2.5 py-2 text-xs" /></label>}

@@ -136,11 +136,11 @@ export function Header({
       : { label: 'Chưa lưu', variant: 'warning' as const, Icon: AlertCircle };
 
   return (
-    <header className="relative z-20 flex min-h-[5.5rem] shrink-0 flex-col justify-center gap-2 overflow-visible border-b border-slate-200 bg-white px-2 py-2 shadow-sm sm:px-4 lg:min-h-0 lg:h-14 lg:flex-row lg:items-center lg:justify-between lg:gap-2 lg:py-0">
-      <div className="flex min-w-0 w-full items-center gap-1 sm:gap-4 lg:flex-1">
-        <div className="hidden shrink-0 items-center gap-1 border-r-0 pr-0 sm:flex sm:gap-2.5 lg:border-r lg:border-slate-200 lg:pr-3">
-          <img src="/brand/iemm.jpg" alt="Logo IEMM" width={399} height={392} className="h-6 w-6 shrink-0 object-contain sm:h-8 sm:w-8" />
-          <img src="/brand/tvci.png" alt="Logo TVCI" width={250} height={147} className="h-4 w-7 shrink-0 object-contain sm:h-6 sm:w-10" />
+    <header className="relative z-20 flex min-h-[4rem] shrink-0 flex-col justify-center gap-1.5 overflow-visible border-b border-slate-200 bg-white px-2 py-1.5 shadow-2xs sm:px-3 lg:min-h-0 lg:h-11 lg:flex-row lg:items-center lg:justify-between lg:gap-2 lg:py-0">
+      <div className="flex min-w-0 w-full items-center gap-1 sm:gap-3 lg:flex-1">
+        <div className="hidden shrink-0 items-center gap-1 border-r-0 pr-0 sm:flex sm:gap-2 lg:border-r lg:border-slate-200 lg:pr-2.5">
+          <img src="/brand/iemm.jpg" alt="Logo IEMM" width={399} height={392} className="h-6 w-6 shrink-0 object-contain sm:h-7 sm:w-7" />
+          <img src="/brand/tvci.png" alt="Logo TVCI" width={250} height={147} className="h-4 w-7 shrink-0 object-contain sm:h-5 sm:w-8" />
           <div className="hidden min-w-0 flex-col md:flex">
             <span className="whitespace-nowrap text-xs font-semibold leading-none tracking-tight text-slate-800">Văn bản và thể chế</span>
             <span className="hidden text-[10px] font-medium text-slate-400 lg:block">Nghị định 30/2020</span>
@@ -162,7 +162,7 @@ export function Header({
                   setEditingTitle(false);
                 }
               }}
-              className="h-9 w-full min-w-0 rounded border border-primary-400 bg-white px-2 py-0.5 text-sm font-medium text-slate-900 outline-none ring-1 ring-primary-400"
+              className="h-8 w-full min-w-0 rounded border border-primary-400 bg-white px-2 py-0.5 text-xs font-medium text-slate-900 outline-none ring-1 ring-primary-400"
             />
           ) : (
             <button
@@ -172,12 +172,12 @@ export function Header({
                 setEditingTitle(true);
               }}
               title="Nhấn để đổi tên tài liệu"
-              className="block min-w-0 max-w-full truncate rounded px-2 py-1 text-left text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+              className="block min-w-0 max-w-full truncate rounded px-2 py-1 text-left text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-50 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
             >
               {documentTitle}
             </button>
           )}
-          <Badge data-testid="header-save-status" variant={saveStatus.variant} title={saveStatus.label} aria-label={saveStatus.label} className="shrink-0 px-1.5 sm:px-2">
+          <Badge data-testid="header-save-status" variant={saveStatus.variant} title={saveStatus.label} aria-label={saveStatus.label} className="shrink-0 px-1.5 py-0.5 text-[10px] sm:px-2">
             <saveStatus.Icon className="h-3 w-3" />
             <span className="hidden sm:inline">{saveStatus.label}</span>
           </Badge>
@@ -205,7 +205,7 @@ export function Header({
               aria-controls={fileMenuOpen ? 'header-file-menu' : undefined}
               title="Tệp"
               data-testid="header-file-menu-trigger"
-              className="h-9 min-w-9 gap-1 px-2"
+              className="h-8 min-w-8 gap-1 px-2 text-xs"
             >
               <MoreHorizontal className="h-4 w-4" />
               <span>Tệp</span>
@@ -250,19 +250,19 @@ export function Header({
                       role="menuitem"
                       onClick={() => runFileAction(onOpenDrive)}
                       aria-label="Mở từ Drive"
-                      title="Mở tài liệu từ Google Drive"
+                      title="Mở tài liệu từ kho lưu trữ"
                       data-testid="header-open-drive"
                       className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     >
                       <span className="w-4 shrink-0 text-center text-base leading-none">↗</span>
-                      Mở từ Drive
+                      Kho tài liệu
                     </button>
                     <button
                       type="button"
                       role="menuitem"
                       onClick={() => runFileAction(onSaveAsToDrive)}
                       aria-label="Lưu bản sao"
-                      title="Lưu bản sao vào Google Drive"
+                      title="Lưu bản sao vào kho lưu trữ"
                       data-testid="header-save-as-drive"
                       className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     >
@@ -294,14 +294,26 @@ export function Header({
               variant="secondary"
               size="icon"
               onClick={onSaveToDrive}
-              title="Lưu tài liệu vào Google Drive"
+              title="Lưu tài liệu vào kho lưu trữ"
               aria-label="Lưu vào Drive"
               data-testid="header-save-to-drive"
-              className="h-9 w-9 shrink-0 lg:h-9 lg:w-auto lg:px-2.5"
+              className="h-8 w-8 shrink-0 lg:h-8 lg:w-auto lg:px-2.5 text-xs shadow-2xs"
             >
-              <Save className="h-4 w-4 text-indigo-500" />
-              <span className="sr-only lg:not-sr-only lg:inline">Lưu vào Drive</span>
+              <Save className="h-3.5 w-3.5 text-indigo-500" />
+              <span className="sr-only lg:not-sr-only lg:inline">Lưu tài liệu</span>
             </Button>
+          ) : username === 'khach' ? (
+            <button
+              type="button"
+              onClick={onSaveToDrive}
+              aria-label="Lưu trên máy"
+              title="Văn bản lưu tự động trên máy này"
+              data-testid="header-connect-drive"
+              className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-md border border-slate-300 bg-slate-50 px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2.5 sm:text-xs shadow-2xs cursor-pointer"
+            >
+              <Save className="h-3.5 w-3.5 text-slate-500" />
+              <span className="hidden lg:inline">Lưu trên máy</span>
+            </button>
           ) : (
             /* Keep full-page navigation so the server's OAuth redirect is followed by the browser. */
             /* eslint-disable-next-line @next/next/no-html-link-for-pages */
@@ -310,9 +322,9 @@ export function Header({
               aria-label="Kết nối Google Drive để lưu"
               title="Kết nối Google Drive để lưu"
               data-testid="header-connect-drive"
-              className="inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-md bg-indigo-600 px-2 text-[11px] font-semibold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2.5 sm:text-xs"
+              className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-md bg-indigo-600 px-2 text-[11px] font-semibold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2.5 sm:text-xs shadow-2xs"
             >
-              <Save className="h-4 w-4" />
+              <Save className="h-3.5 w-3.5" />
               <span className="hidden lg:inline">Kết nối Google Drive để lưu</span>
             </a>
           )}
@@ -325,7 +337,7 @@ export function Header({
             title="Xuất văn bản ra tệp DOCX"
             aria-label="Xuất DOCX"
             data-testid="header-export-docx"
-            className="h-9 shrink-0 whitespace-nowrap px-2.5 font-semibold shadow-sm sm:px-3"
+            className="h-9 shrink-0 whitespace-nowrap px-2.5 text-xs font-semibold shadow-2xs sm:px-3"
           >
             <Download className="h-4 w-4" />
             <span data-testid="header-export-label">Xuất DOCX</span>
@@ -344,16 +356,16 @@ export function Header({
               aria-haspopup="menu"
               aria-expanded={accountMenuOpen}
               aria-controls={accountMenuOpen ? 'header-account-menu' : undefined}
-              className="h-9 w-9 gap-1 lg:h-9 lg:w-auto lg:max-w-36 lg:px-2"
+              className="h-8 w-8 gap-1 lg:h-8 lg:w-auto lg:max-w-36 lg:px-2 text-xs"
             >
               <UserRound className="h-4 w-4 shrink-0" />
               <span className="hidden truncate lg:inline">{username}</span>
-              <span className="sr-only">{driveConnected ? 'Drive đã kết nối' : 'Drive chưa kết nối'}</span>
+              <span className="sr-only">{driveConnected ? 'Kho lưu trữ đã kết nối' : 'Kho lưu trữ chưa kết nối'}</span>
             </Button>
             {accountMenuOpen && (
               <div id="header-account-menu" className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl" role="menu" aria-label="Menu tài khoản">
                 <p className="truncate px-2 py-1 text-xs font-semibold text-slate-700">{username}</p>
-                <p className="px-2 pb-2 text-[11px] text-slate-500">Google Drive: {driveConnected ? 'đã kết nối' : 'chưa kết nối'}</p>
+                <p className="px-2 pb-2 text-[11px] text-slate-500">Kho lưu trữ: {driveConnected ? 'Đã kết nối (Máy chủ TVCI)' : 'Chưa kết nối'}</p>
                 <a role="menuitem" href="/account" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Tài khoản</a>
                 {role === 'superadmin' && <a role="menuitem" href="/admin" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Quản trị</a>}
                 <button role="menuitem" type="button" onClick={onLogout} className="block min-h-9 w-full rounded-lg px-2 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Đăng xuất</button>
@@ -370,7 +382,7 @@ export function Header({
             aria-expanded={sidebarOpen}
             aria-controls={sidebarOpen ? 'workspace-sidebar' : undefined}
             title={sidebarOpen ? 'Ẩn bảng công cụ' : 'Hiện bảng công cụ'}
-            className="h-9 w-9 shrink-0"
+            className="h-8 w-8 shrink-0 text-slate-700 hover:bg-slate-100"
           >
             {sidebarOpen ? <PanelLeftClose className="h-4 w-4 text-slate-700" /> : <PanelLeftOpen className="h-4 w-4 text-slate-700" />}
           </Button>
