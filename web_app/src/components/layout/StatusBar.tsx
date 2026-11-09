@@ -75,7 +75,6 @@ export function StatusBar({
           type="button"
           onClick={onOpenAudit}
           aria-label={scoreAccessibleName}
-          aria-description={auditTooltip}
           className={cn(
             'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[11px] font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2',
             (isHighEstimate || !hasValidHealthScore) && 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100',

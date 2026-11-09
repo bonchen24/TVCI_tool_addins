@@ -96,10 +96,22 @@ export interface IndexedOption<T> {
  */
 export function indexOptions<T>(
   options: T[],
-  getOptionValue: (opt: T) => string = (opt: any) =>
-    typeof opt === "string" ? opt : opt?.value ?? String(opt),
-  getOptionLabel: (opt: T) => string = (opt: any) =>
-    typeof opt === "string" ? opt : opt?.label ?? opt?.value ?? String(opt)
+  getOptionValue: (opt: T) => string = (opt: T) => {
+    if (typeof opt === "string") return opt;
+    if (opt && typeof opt === "object" && "value" in opt) {
+      return String((opt as { value: unknown }).value);
+    }
+    return String(opt);
+  },
+  getOptionLabel: (opt: T) => string = (opt: T) => {
+    if (typeof opt === "string") return opt;
+    if (opt && typeof opt === "object") {
+      const record = opt as Record<string, unknown>;
+      if ("label" in record && record.label != null) return String(record.label);
+      if ("value" in record && record.value != null) return String(record.value);
+    }
+    return String(opt);
+  }
 ): IndexedOption<T>[] {
   return options.map((opt) => {
     const value = getOptionValue(opt);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect, useMemo, useId } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useId, useCallback } from 'react';
 import { ChevronDown, X as XIcon, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { searchVietnamese, sanitizeSearchInput } from '../../utils/vietnamese-search';
@@ -125,6 +125,13 @@ export function SearchableSelect({
     }
   }, [filteredOptions, value]);
 
+  const handleClose = useCallback(() => {
+    setIsOpen(false);
+    setSearchQuery('');
+    setActiveIndex(-1);
+    if (onBlur) onBlur();
+  }, [onBlur]);
+
   // Click outside to close
   useEffect(() => {
     function handleClickOutside(event: MouseEvent | TouchEvent) {
@@ -140,7 +147,7 @@ export function SearchableSelect({
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
     };
-  }, [isOpen, searchQuery, allowCustomValue]);
+  }, [isOpen, handleClose]);
 
   // Scroll active option into view
   useEffect(() => {
@@ -151,13 +158,6 @@ export function SearchableSelect({
       }
     }
   }, [activeIndex, isOpen]);
-
-  const handleClose = () => {
-    setIsOpen(false);
-    setSearchQuery('');
-    setActiveIndex(-1);
-    if (onBlur) onBlur();
-  };
 
   const handleSelectOption = (val: string) => {
     onChange(val);

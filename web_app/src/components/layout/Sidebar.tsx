@@ -29,7 +29,6 @@ import {
   isOfficialTemplateVerified,
   searchTemplates,
   getFormSchema,
-  getDefaultValuesForSchema,
   formatAdministrativeDate,
   renderTemplateToTiptapDoc,
   applyTemplateFieldsToEditor,
@@ -935,10 +934,16 @@ export function Sidebar({
                       );
                     }
 
+                    interface FieldMeta {
+                      tag?: string;
+                      options?: Array<string | { label: string; value: string }>;
+                      helpText?: string;
+                    }
+                    const fieldMeta = field as unknown as FieldMeta;
                     const catalogOptions = getCatalogOptionsForField(
                       field.id,
-                      (field as any).tag,
-                      (field as any).options
+                      fieldMeta.tag,
+                      fieldMeta.options
                     );
 
                     if (field.type === 'select' || catalogOptions) {
@@ -951,12 +956,12 @@ export function Sidebar({
                             id={`sidebar-select-${field.id}`}
                             value={String(val)}
                             onChange={(selected) => handleFieldChange(field.id, selected)}
-                            options={catalogOptions || (Array.isArray((field as any).options) ? (field as any).options : [])}
+                            options={catalogOptions || (Array.isArray(fieldMeta.options) ? fieldMeta.options : [])}
                             allowCustomValue={true}
                             placeholder={field.placeholder || `Chọn hoặc nhập ${field.label.toLowerCase()}...`}
                           />
-                          {(field as any).helpText && (
-                            <small className="text-[10px] text-slate-500 block">{(field as any).helpText}</small>
+                          {fieldMeta.helpText && (
+                            <small className="text-[10px] text-slate-500 block">{fieldMeta.helpText}</small>
                           )}
                         </div>
                       );

@@ -17,13 +17,9 @@ function getExistingHttpsOptions() {
 }
 
 async function getHttpsOptions() {
-  try {
-    return await devCerts.getHttpsServerOptions();
-  } catch (error) {
-    const existingOptions = getExistingHttpsOptions();
-    if (existingOptions) return existingOptions;
-    throw error;
-  }
+  const existingOptions = getExistingHttpsOptions();
+  if (existingOptions) return existingOptions;
+  return await devCerts.getHttpsServerOptions();
 }
 
 module.exports = async (_env, argv) => {
