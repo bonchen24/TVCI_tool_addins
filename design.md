@@ -338,13 +338,15 @@ Không cập nhật design.md cho typo, CSS cục bộ, sửa lỗi không đổ
 ## 14. Chuẩn hóa trải nghiệm biểu mẫu và tương tác DOCX (UI/UX SSOT)
 
 - **Dữ liệu SSOT & Loại bỏ trường trùng lặp**:
-  - Địa danh và Ngày ban hành dùng chung một nguồn giá trị duy nhất (`place` / `DIA_DANH` / `NGAY_BAN_HANH`), không duy trì hai state độc lập.
+  - Địa danh và ngày ban hành hành chính dùng một nguồn giá trị (`place` và `NGAY_BAN_HANH`), sau đó ánh xạ sang tag của mẫu (`DIA_DANH` hoặc `NGAY_THANG`) khi điền DOCX.
+  - Địa điểm sự kiện (`DIA_DIEM`) và thời gian sự kiện (`THOI_GIAN`) là dữ liệu riêng, không dùng chung alias với địa danh hoặc ngày ban hành.
   - State của biểu mẫu được nâng lên cấp Workspace (`EditorWorkspace`) và lưu vào Draft Store (`form-draft-store.ts`) kèm cơ chế mapping từ đồng nghĩa ngữ nghĩa (`SEMANTIC_FIELD_SYNONYMS`), đảm bảo không mất dữ liệu khi đóng/mở panel, chuyển đổi qua lại giữa 22 mẫu văn bản hoặc tải lại trang.
 - **Searchable Select thông minh tiếng Việt**:
-  - Component `SearchableSelect` hỗ trợ tìm kiếm không dấu/có dấu, không phân biệt hoa thường, viết tắt (initialisms) và cho phép nhập giá trị ngoài danh mục (`allowCustomValue`).
+  - Component `SearchableSelect` hỗ trợ tìm kiếm không dấu/có dấu, không phân biệt hoa thường, viết tắt (initialisms) và chỉ cho nhập ngoài danh mục khi quy tắc của trường bật `allowCustomValue`.
   - Hỗ trợ đầy đủ WAI-ARIA combobox 1.2, điều hướng bàn phím và target cảm ứng tối thiểu 44px trên mobile.
 - **Chuẩn hóa ngày tháng (VietnameseDatePicker)**:
   - Thống nhất định dạng hiển thị `dd/mm/yyyy` trên UI theo Nghị định 30/2020/NĐ-CP.
   - Tự động định dạng dấu `/` khi gõ, kiểm tra tính hợp lệ của lịch, năm nhuận, số ngày trong tháng và cô lập hoàn toàn múi giờ (timezone shift immunity).
 - **Chuẩn hóa hành động thao tác DOCX**:
   - Tên gọi hành động chuẩn hóa rõ ràng: "Tạo văn bản theo mẫu" (chèn toàn bộ mẫu DOCX) và "Điền vào văn bản hiện tại" (chỉ cập nhật nội dung các trường đã điền vào tài liệu đang soạn thảo mà không ghi đè cấu trúc văn bản người dùng).
+  - Sidebar trên mobile tránh chồng lên thanh tiêu đề, dùng vùng cuộn theo dynamic viewport và giữ vùng chạm tối thiểu 44px cho điều khiển biểu mẫu.

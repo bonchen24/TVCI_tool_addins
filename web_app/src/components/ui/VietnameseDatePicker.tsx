@@ -111,7 +111,6 @@ export const VietnameseDatePicker: React.FC<VietnameseDatePickerProps> = ({
         setViewMonth(parts.month);
       } else {
         setInternalError('Ngày không hợp lệ (kiểm tra năm nhuận hoặc số ngày trong tháng)');
-        onChange(formatted);
       }
     } else if (formatted === '') {
       setInternalError('');
@@ -247,7 +246,7 @@ export const VietnameseDatePicker: React.FC<VietnameseDatePickerProps> = ({
           onChange={handleInputChange}
           onBlur={handleBlur}
           className={cn(
-            'w-full h-8 px-2.5 pr-8 text-xs rounded border bg-white text-slate-900 outline-none transition-colors placeholder:text-slate-400',
+            'w-full h-11 sm:h-8 px-2.5 pr-11 sm:pr-8 text-base sm:text-xs rounded border bg-white text-slate-900 outline-none transition-colors placeholder:text-slate-400',
             activeError
               ? 'border-rose-500 focus:ring-1 focus:ring-rose-500'
               : 'border-slate-300 hover:border-slate-400 focus:border-primary-500 focus:ring-1 focus:ring-primary-500'
@@ -262,7 +261,7 @@ export const VietnameseDatePicker: React.FC<VietnameseDatePickerProps> = ({
           aria-label="Chọn ngày trên lịch"
           onClick={() => setIsOpen((prev) => !prev)}
           className={cn(
-            'absolute right-1 w-6 h-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-600 transition-colors',
+            'absolute right-1 w-9 h-9 sm:w-6 sm:h-6 flex items-center justify-center rounded text-slate-400 hover:text-slate-600 transition-colors',
             isOpen && 'text-primary-600'
           )}
         >

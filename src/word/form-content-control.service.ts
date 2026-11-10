@@ -1,6 +1,6 @@
 import type { TemplateFormSchema, TemplateFormValue, TemplateFormValues } from "../templates/form-schema";
 import type { TemplateOrganization } from "../templates/library";
-import { normalizeTemplateFormValues } from "../templates/form-validation";
+import { cleanDocumentNumber, normalizeTemplateFormValues } from "../templates/form-validation";
 import { normalizeControlTag } from "../content-controls/field-map";
 import { sanitizeAdministrativeBody } from "../utils/administrative-body";
 import {
@@ -62,9 +62,8 @@ export function preserveTemplateSubjectLabel(templateText: string, value: string
   return `${templateLabel}${subject}`;
 }
 export function preserveTemplateDocumentNumber(templateText: string, value: string): string {
-  const templateLabel = /^\s*Số\s*:/iu.exec(templateText)?.[0];
-  if (!templateLabel) return value;
-  let number = value.replace(/^\s*Số\s*:\s*/iu, "").trim();
+  const templateLabel = /^\s*Số\s*:/iu.exec(templateText)?.[0]?.trimEnd() || "Số:";
+  let number = cleanDocumentNumber(value);
   const templateSuffix = /\/[^\s/]+\s*$/u.exec(templateText)?.[0]?.trimEnd() ?? "";
   if (templateSuffix && !number.includes("/")) number += templateSuffix;
   return `${templateLabel.trimEnd()} ${number}`;

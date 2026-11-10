@@ -48,7 +48,7 @@ export function SearchableSelect({
   searchPlaceholder = 'Gõ tìm kiếm (có dấu hoặc không dấu)...',
   disabled = false,
   required = false,
-  allowCustomValue = true,
+  allowCustomValue = false,
   emptyMessage = 'Không tìm thấy kết quả',
   clearable = true,
   className = '',
@@ -245,7 +245,7 @@ export function SearchableSelect({
       {/* Trigger / Input Control */}
       <div
         className={cn(
-          'flex items-center h-8 min-h-[32px] px-2.5 rounded border text-xs transition-colors bg-white',
+          'flex items-center h-11 min-h-[44px] px-2.5 rounded border text-base sm:h-8 sm:min-h-[32px] sm:text-xs transition-colors bg-white',
           isOpen ? 'border-primary-500 ring-1 ring-primary-500' : 'border-slate-300 hover:border-slate-400',
           disabled ? 'bg-slate-50 cursor-not-allowed' : 'cursor-text'
         )}
@@ -277,7 +277,7 @@ export function SearchableSelect({
           }}
           onKeyDown={handleKeyDown}
           className={cn(
-            'flex-1 border-0 p-0 text-xs bg-transparent outline-none w-full placeholder:text-slate-400',
+            'flex-1 border-0 p-0 text-base sm:text-xs bg-transparent outline-none w-full placeholder:text-slate-400',
             displayValue && !isOpen ? 'text-slate-900 font-medium' : 'text-slate-700'
           )}
         />

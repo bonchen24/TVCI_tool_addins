@@ -7,6 +7,7 @@ import {
   replacePlaceholdersInText,
   sanitizeMultilineInput,
 } from '@/templates/engine';
+import { ADMINISTRATIVE_TEMPLATES } from '@/templates';
 import type { JSONContent } from '@tiptap/core';
 
 function collectText(node: JSONContent): string {
@@ -27,6 +28,18 @@ describe('Unit: 2-Tier Template Engine', () => {
 
     it('renders the generated verified TKV Quyết định', () => {
       expect(renderTemplateToTiptapDoc('tkv-qd', { SO_KY_HIEU: '99/QĐ-TKV' }).type).toBe('doc');
+    });
+
+    it('renders canonical locality and NGAY_THANG values into the administrative header', () => {
+      const template = ADMINISTRATIVE_TEMPLATES.find(
+        (item) => item.schemaId === 'chuong_trinh_cong_tac',
+      )!;
+      const doc = renderTemplateToTiptapDoc(template, {
+        DIA_DANH: 'Đà Nẵng',
+        NGAY_THANG: '2026-10-15',
+      });
+
+      expect(collectText(doc)).toContain('Đà Nẵng, ngày 15 tháng 10 năm 2026');
     });
 
     it('applies generated verified templates through the editor alias', () => {

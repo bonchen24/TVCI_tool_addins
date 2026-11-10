@@ -30,6 +30,28 @@ function selectOfficialTemplate() {
 }
 
 describe('Sidebar full-template replacement confirmation', () => {
+  it('uses user-facing action names with a short explanation of each result', () => {
+    const editor = { isEmpty: true, commands: { setContent: vi.fn() } } as unknown as Editor;
+    renderTemplateSidebar(editor);
+    selectOfficialTemplate();
+
+    expect(screen.getByRole('button', { name: /Tạo văn bản theo mẫu/ })).toBeVisible();
+    expect(screen.getByText('Tạo tài liệu mới theo mẫu đã xác minh.')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Điền vào văn bản hiện tại/ })).toBeVisible();
+    expect(screen.getByText('Chỉ cập nhật các trường đã nhập, giữ nguyên bố cục hiện tại.')).toBeVisible();
+  });
+
+  it('uses the mobile viewport and a scrolling panel for the drawer', () => {
+    const editor = { isEmpty: true, commands: { setContent: vi.fn() } } as unknown as Editor;
+    const { container } = renderTemplateSidebar(editor);
+    const sidebar = container.querySelector('#workspace-sidebar');
+    const panel = container.querySelector('#workspace-panel');
+
+    expect(sidebar).toHaveClass('top-[5.5rem]', 'bottom-0', 'h-[calc(100dvh-5.5rem)]', 'xl:static');
+    expect(panel).toHaveClass('flex-1', 'overflow-y-auto');
+    expect(container.innerHTML).not.toContain('max-h-[440px]');
+  });
+
   it('selects verified templates with Tab and Enter or Space without inserting into the document', async () => {
     const setContent = vi.fn();
     const editor = { isEmpty: true, commands: { setContent } } as unknown as Editor;
@@ -50,7 +72,7 @@ describe('Sidebar full-template replacement confirmation', () => {
     expect(firstTemplateCard).toHaveFocus();
     await user.keyboard('{Enter}');
 
-    expect(screen.getByRole('button', { name: /Tier 1/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Tạo văn bản theo mẫu/ })).toBeVisible();
     expect(setContent).not.toHaveBeenCalled();
     expect(onApplyTemplate).not.toHaveBeenCalled();
 
@@ -62,7 +84,7 @@ describe('Sidebar full-template replacement confirmation', () => {
     expect(secondTemplateCard).toHaveFocus();
     await user.keyboard(' ');
 
-    expect(screen.getByRole('button', { name: /Tier 1/ })).toBeVisible();
+    expect(screen.getByRole('button', { name: /Tạo văn bản theo mẫu/ })).toBeVisible();
     expect(setContent).not.toHaveBeenCalled();
     expect(onApplyTemplate).not.toHaveBeenCalled();
   });
@@ -74,7 +96,7 @@ describe('Sidebar full-template replacement confirmation', () => {
     const { onApplyTemplate } = renderTemplateSidebar(editor);
     selectOfficialTemplate();
 
-    fireEvent.click(screen.getByRole('button', { name: /Tier 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Tạo văn bản theo mẫu/ }));
 
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Thay thế toàn bộ nội dung'));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('chưa lưu'));
@@ -90,7 +112,7 @@ describe('Sidebar full-template replacement confirmation', () => {
     const { onApplyTemplate } = renderTemplateSidebar(editor);
     selectOfficialTemplate();
 
-    fireEvent.click(screen.getByRole('button', { name: /Tier 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Tạo văn bản theo mẫu/ }));
 
     expect(setContent).toHaveBeenCalledWith(expect.any(Object), { emitUpdate: true });
     expect(onApplyTemplate).toHaveBeenCalledWith('tvci-cv', expect.any(Object), 'insert');
@@ -112,7 +134,7 @@ describe('Sidebar template issue date', () => {
     expect(dateInput).toHaveValue('');
     expect(screen.getByText(/Xem trước:/).textContent).toContain('ngày ... tháng ... năm ...');
 
-    fireEvent.click(screen.getByRole('button', { name: /Tier 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Tạo văn bản theo mẫu/ }));
 
     expect(onApplyTemplate).toHaveBeenCalledWith(
       'tvci-cv',
@@ -138,11 +160,11 @@ describe('Sidebar template issue date', () => {
     expect(dateInput).toHaveValue('2025-04-09');
     expect(screen.getByText(/Xem trước:/).textContent).toContain('[Địa danh], ngày 09 tháng 4 năm 2025');
 
-    fireEvent.click(screen.getByRole('button', { name: /Tier 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Tạo văn bản theo mẫu/ }));
 
     expect(onApplyTemplate).toHaveBeenCalledWith(
       'tvci-cv',
-      expect.objectContaining({ NGAY_BAN_HANH: '2025-04-09' }),
+      expect.objectContaining({ NGAY_BAN_HANH: '[Địa danh], ngày 09 tháng 4 năm 2025' }),
       'insert',
     );
     expect(JSON.stringify(setContent.mock.calls[0][0])).toContain('[Địa danh], ngày 09 tháng 4 năm 2025');

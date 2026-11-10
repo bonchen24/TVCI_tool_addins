@@ -46,8 +46,8 @@ describe('Unit: generated verified template Sidebar', () => {
 
     fireEvent.click(screen.getByTestId('template-card-tvci-cv'));
 
-    fireEvent.click(screen.getByRole('button', { name: /Tier 1/ }));
-    expect(screen.getByRole('button', { name: /Tier 2/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Tạo văn bản theo mẫu/ }));
+    expect(screen.getByRole('button', { name: /Điền vào văn bản hiện tại/ })).toBeInTheDocument();
     expect(onApplyTemplate).toHaveBeenCalledWith('tvci-cv', expect.any(Object), 'insert');
   });
 });

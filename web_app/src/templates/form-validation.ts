@@ -4,6 +4,7 @@
  */
 
 import type { DocumentFormSchema, TemplateFormValues } from './types';
+import { getSemanticFieldKey, getSemanticFieldValue } from './form-field-semantics';
 
 export const DOCUMENT_NUMBER_REGEX = /^\d+(?:\/\d{4})?\/[\p{L}\p{N}-]+$/u;
 
@@ -355,31 +356,37 @@ export function normalizeTemplateFormValues(
   values: TemplateFormValues
 ): TemplateFormValues {
   const normalized: TemplateFormValues = { ...values };
-  const suppliedPlace = values.place ?? values.diaDanh ?? values.DIA_DANH;
+  const suppliedPlace = getSemanticFieldValue('place', values);
   const place = typeof suppliedPlace === 'string' && suppliedPlace.trim()
     ? suppliedPlace.trim()
     : '[Địa danh]';
 
   for (const field of schema.fields) {
-    const val = values[field.id] ?? (field.tag ? values[field.tag] : undefined);
+    const semanticKey = getSemanticFieldKey(field.id, field.aliases);
+    const val = semanticKey
+      ? getSemanticFieldValue(semanticKey, values)
+      : values[field.id] ?? (field.tag ? values[field.tag] : undefined);
     if (val === undefined) continue;
 
     if (field.id === 'TRICH_YEU' || field.tag === 'TRICH_YEU') {
       const str = String(val).trim();
       const dup = /^((?:v\/v|về việc)(?:\s*:\s*|\s+))(?:v\/v|về việc)(?:\s*:\s*|\s+)([\s\S]+)$/iu.exec(str);
       normalized[field.id] = dup ? `${dup[1]}${dup[2]}` : str;
-    } else if (field.id === 'place' || field.tag === 'place') {
+    } else if (semanticKey === 'place') {
       normalized[field.id] = place;
       normalized.place = place;
-      normalized.diaDanh = place;
-      normalized.DIA_DANH = place;
+      if (field.tag) normalized[field.tag] = place;
     } else if (field.id === 'SO_KY_HIEU' || field.tag === 'SO_KY_HIEU') {
       normalized[field.id] = cleanDocumentNumber(String(val));
-    } else if (field.type === 'date' || field.id === 'NGAY_BAN_HANH' || field.id === 'NGAY_THANG') {
-      normalized[field.id] = formatAdministrativeDate(
-        place,
-        String(val)
-      );
+    } else if (semanticKey === 'NGAY_BAN_HANH') {
+      const formattedDate = formatAdministrativeDate(place, String(val));
+      normalized[field.id] = formattedDate;
+      if (field.tag) normalized[field.tag] = formattedDate;
+      normalized.NGAY_BAN_HANH = formattedDate;
+    } else if (field.type === 'date') {
+      const formattedDate = formatDateForUi(String(val));
+      normalized[field.id] = formattedDate;
+      if (field.tag) normalized[field.tag] = formattedDate;
     } else if (field.type === 'repeatable') {
       normalized[field.id] = Array.isArray(val)
         ? val.map((x) => String(x).trim()).filter(Boolean)

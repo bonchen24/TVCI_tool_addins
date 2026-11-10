@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
 import type { JSONContent } from '@/docx';
 import { exportDocx, importDocx } from '@/docx';
+import { ADMINISTRATIVE_TEMPLATES, renderTemplateToTiptapDoc } from '@/templates';
 
 function textOf(node: JSONContent): string {
   if (node.type === 'text') return node.text || '';
@@ -9,6 +10,25 @@ function textOf(node: JSONContent): string {
 }
 
 describe('DOCX round-trip regression', () => {
+  it('preserves canonical locality/date and separate meeting venue/time in a generated DOCX', async () => {
+    const template = ADMINISTRATIVE_TEMPLATES.find((item) => item.schemaId === 'bien_ban')!;
+    const values = {
+      DIA_DANH: 'Đà Nẵng',
+      NGAY_THANG: '2026-10-15',
+      THOI_GIAN: '14:30 ngày 20/10/2026',
+      DIA_DIEM: 'Phòng họp tầng 3',
+    };
+    const source = renderTemplateToTiptapDoc(template, values);
+    const buffer = (await exportDocx(source, { outputType: 'buffer' })) as Buffer;
+    const roundTripped = await importDocx(buffer);
+    const text = textOf(roundTripped);
+
+    expect(text).toContain('Đà Nẵng, ngày 15 tháng 10 năm 2026');
+    expect(text.match(/Đà Nẵng/g)).toHaveLength(1);
+    expect(text).toContain('Thời gian: 14:30 ngày 20/10/2026');
+    expect(text).toContain('Địa điểm: Phòng họp tầng 3');
+  });
+
   it('preserves Vietnamese content, formatting, heading levels, blank paragraphs, and table data', async () => {
     const source: JSONContent = {
       type: 'doc',

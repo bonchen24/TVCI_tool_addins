@@ -591,7 +591,7 @@ export function renderTemplateToTiptapDoc(
   const template = requireVerifiedTemplate(templateOrId);
 
   const place = firstTextValue(values, 'place', 'diaDanh', 'DIA_DANH', 'location') || '[Địa danh]';
-  const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'date');
+  const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'NGAY_THANG', 'issueDate', 'date');
   const suppliedDateStr = firstTextValue(values, 'dateStr');
   const dateStr = suppliedDateStr || (rawDate
     ? formatAdministrativeDate(place, rawDate)
@@ -717,7 +717,7 @@ export function fillTemplateFieldsInDoc(
   const unfilledPlaceholders: string[] = [];
 
   const place = firstTextValue(values, 'place', 'diaDanh', 'DIA_DANH', 'location') || '[Địa danh]';
-  const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'date');
+  const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'NGAY_THANG', 'issueDate', 'date');
   const newDateStr = rawDate ? formatAdministrativeDate(place, rawDate) : null;
   const newDocNumber = firstTextValue(values, 'SO_KY_HIEU', 'documentNumber') || null;
   const newSubject = firstTextValue(values, 'TRICH_YEU', 'subject') || null;

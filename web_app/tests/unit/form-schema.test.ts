@@ -317,5 +317,20 @@ describe('Unit: Form Schemas & Administrative Validation', () => {
 
     expect(normalized.NGAY_BAN_HANH).toBe('[Địa danh], ngày 14 tháng 10 năm 2026');
   });
+
+  it('maps canonical locality and issue date to DOCX tags without merging event fields', () => {
+    const schema = getFormSchema('chuong_trinh_cong_tac')!;
+    const normalized = normalizeTemplateFormValues(schema, {
+      place: 'Đà Nẵng',
+      NGAY_BAN_HANH: '2026-10-15',
+      DIA_DIEM: 'Phòng họp tầng 3',
+      THOI_GIAN: '14:30 ngày 20/10/2026',
+    });
+
+    expect(normalized.DIA_DANH).toBe('Đà Nẵng');
+    expect(normalized.NGAY_THANG).toBe('Đà Nẵng, ngày 15 tháng 10 năm 2026');
+    expect(normalized.DIA_DIEM).toBe('Phòng họp tầng 3');
+    expect(normalized.THOI_GIAN).toBe('14:30 ngày 20/10/2026');
+  });
   });
 });

@@ -48,6 +48,7 @@ export interface TemplateField {
   placeholder?: string;
   helpText?: string;
   options?: string[] | TemplateFieldOption[];
+  allowCustomValue?: boolean;
   tag?: string;
   aliases?: string[];
   wordTarget?: 'content-control' | 'selection' | 'manual';

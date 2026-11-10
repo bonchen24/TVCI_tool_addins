@@ -517,7 +517,7 @@ export const FORM_SCHEMAS: DocumentFormSchema[] = [
       }),
       createTextField('DIA_DIEM', 'Địa điểm', {
         tag: 'DIA_DIEM',
-        aliases: ['meetingLocation', 'diaDiem', 'place'],
+        aliases: ['meetingLocation', 'diaDiem'],
         required: true,
         placeholder: "Nhập địa điểm lập biên bản thực tế",
       }),
@@ -876,7 +876,7 @@ export const SPECIALIZED_SCHEMAS: DocumentFormSchema[] = [
       }),
       createTextField('DIA_DIEM', 'Địa điểm thực hiện', {
         tag: 'DIA_DIEM',
-        aliases: ['location', 'diaDiem'],
+        aliases: ['meetingLocation', 'diaDiem'],
         required: true,
         placeholder: 'Nhập địa điểm thực hiện',
       }),

@@ -39,6 +39,12 @@ import {
   type TemplateFormValue,
 } from '@/templates';
 import { migrateFormValuesAcrossTemplates } from '@/templates/form-draft-store';
+import {
+  getSemanticFieldKey,
+  getTemplateFormFieldValue,
+  SEMANTIC_FIELD_SYNONYMS,
+} from '@/templates/form-field-semantics';
+import { normalizeTemplateFormValues } from '@/templates/form-validation';
 import { AiWorkspacePanel } from '@/components/ai/AiWorkspacePanel';
 import { PersonalStoragePanel } from '@/components/drive/PersonalStoragePanel';
 import type { ResourceEntry } from '@/drive/resources';
@@ -267,19 +273,14 @@ export function Sidebar({
 
   const handleFieldChange = (fieldId: string, value: TemplateFormValue) => {
     setFormValues((prev) => {
-      const next = { ...prev, [fieldId]: value };
-      if (fieldId === 'place' || fieldId === 'diaDanh' || fieldId === 'DIA_DANH' || fieldId === 'DIA_DIEM') {
-        next.place = value;
-        next.diaDanh = value;
-        next.DIA_DANH = value;
-        next.DIA_DIEM = value;
+      const semanticKey = getSemanticFieldKey(fieldId);
+      if (semanticKey === 'place' || semanticKey === 'NGAY_BAN_HANH') {
+        const next = { ...prev };
+        for (const alias of SEMANTIC_FIELD_SYNONYMS[semanticKey]) delete next[alias];
+        next[semanticKey] = value;
+        return next;
       }
-      if (fieldId === 'NGAY_BAN_HANH' || fieldId === 'NGAY_THANG' || fieldId === 'THOI_GIAN') {
-        next.NGAY_BAN_HANH = value;
-        next.NGAY_THANG = value;
-        next.THOI_GIAN = value;
-      }
-      return next;
+      return { ...prev, [fieldId]: value };
     });
   };
 
@@ -331,14 +332,18 @@ export function Sidebar({
         return;
       }
 
-      const doc = renderTemplateToTiptapDoc(selectedTemplate, formValues);
+      const schema = getFormSchema(selectedTemplate.schemaId);
+      const templateValues = schema
+        ? normalizeTemplateFormValues(schema, formValues)
+        : formValues;
+      const doc = renderTemplateToTiptapDoc(selectedTemplate, templateValues);
 
       if (editor?.commands?.setContent) {
         editor.commands.setContent(doc, { emitUpdate: true });
       }
 
       if (onApplyTemplate) {
-        onApplyTemplate(selectedTemplate.id, formValues, 'insert');
+        onApplyTemplate(selectedTemplate.id, templateValues, 'insert');
       }
 
       setFeedback({
@@ -358,12 +363,16 @@ export function Sidebar({
     if (!selectedTemplate || !isOfficialTemplateVerified(selectedTemplate)) return;
 
     try {
+      const schema = getFormSchema(selectedTemplate.schemaId);
+      const templateValues = schema
+        ? normalizeTemplateFormValues(schema, formValues)
+        : formValues;
       if (editor) {
-        applyTemplateFieldsToEditor(editor, formValues);
+        applyTemplateFieldsToEditor(editor, templateValues);
       }
 
       if (onApplyTemplate) {
-        onApplyTemplate(selectedTemplate.id, formValues, 'fill');
+        onApplyTemplate(selectedTemplate.id, templateValues, 'fill');
       }
 
       setFeedback({
@@ -420,11 +429,11 @@ export function Sidebar({
       <aside
         id="workspace-sidebar"
         aria-label="Bảng công cụ"
-        className="fixed top-11 bottom-6 left-0 z-40 flex h-auto w-[min(88vw,360px)] min-w-0 shrink-0 flex-col overflow-x-hidden border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[336px] xl:shadow-none"
+        className="fixed top-[5.5rem] bottom-0 left-0 z-40 flex h-[calc(100dvh-5.5rem)] min-h-0 w-[min(88vw,360px)] min-w-0 shrink-0 flex-col overflow-x-hidden border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[336px] xl:shadow-none"
       >
       {/* 5-Tab Header Bar */}
       <div className="relative h-[62px] min-w-0 shrink-0 border-b border-slate-200 bg-slate-50/70 px-1.5">
-        <div role="tablist" aria-label="Điều hướng công cụ" className="absolute inset-x-1 bottom-0 grid h-10 grid-cols-5">
+        <div role="tablist" aria-label="Điều hướng công cụ" className="absolute bottom-0 left-1 right-12 grid h-11 grid-cols-5 sm:left-1 sm:right-1 sm:h-10">
           {tabOrder.map((tab) => {
             const { label, icon: Icon, issueCount: tabIssueCount } = tabDetails[tab];
             const isActive = activeTab === tab;
@@ -442,7 +451,7 @@ export function Sidebar({
                 onKeyDown={(event) => handleTabKeyDown(event, tab)}
                 onClick={() => onTabChange(tab)}
                 className={cn(
-                  'relative flex h-10 min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0 text-[10px] font-semibold leading-none transition-colors sm:text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
+                  'relative flex h-11 min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0 text-[10px] font-semibold leading-none transition-colors sm:h-10 sm:min-h-10 sm:text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
                   isActive
                     ? 'bg-primary-50 text-primary-700 shadow-2xs ring-1 ring-primary-200'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
@@ -461,7 +470,7 @@ export function Sidebar({
         </div>
 
         {/* Close Button */}
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Đóng bảng công cụ" title="Đóng bảng công cụ" className="absolute right-2 top-0 h-6 w-6 shrink-0">
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Đóng bảng công cụ" title="Đóng bảng công cụ" className="absolute right-2 top-0 h-10 w-10 shrink-0 sm:h-6 sm:w-6">
           <ChevronLeft className="w-3.5 h-3.5 text-slate-500" />
         </Button>
       </div>
@@ -831,9 +840,9 @@ export function Sidebar({
                 )}
 
                 {/* Dynamic Fields Form */}
-                <div className="space-y-3 max-h-[440px] overflow-y-auto pr-1">
+                <div className="space-y-3 pr-1">
                   {currentSchema?.fields.map((field) => {
-                    const val = formValues[field.id] ?? '';
+                    const val = getTemplateFormFieldValue(field.id, formValues, field.aliases) ?? '';
 
                     if (field.type === 'date') {
                       const dateValue = typeof val === 'string' ? val : '';
@@ -887,7 +896,7 @@ export function Sidebar({
                             value={String(val)}
                             onChange={(e) => handleFieldChange(field.id, e.target.value)}
                             placeholder={field.placeholder || `Nhập ${field.label.toLowerCase()}...`}
-                            className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
+                            className="w-full min-h-20 px-2.5 py-2 text-base border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-primary-500 sm:min-h-0 sm:py-1.5 sm:text-xs"
                           />
                         </div>
                       );
@@ -904,7 +913,7 @@ export function Sidebar({
                             <button
                               type="button"
                               onClick={() => handleAddRepeatableRow(field.id)}
-                              className="text-[10px] text-primary-600 hover:text-primary-700 font-semibold flex items-center gap-0.5 cursor-pointer"
+                              className="min-h-11 text-[10px] text-primary-600 hover:text-primary-700 font-semibold flex items-center gap-0.5 cursor-pointer sm:min-h-0"
                             >
                               <Plus className="w-3 h-3" />
                               <span>Thêm dòng</span>
@@ -919,12 +928,12 @@ export function Sidebar({
                                   value={rowItem}
                                   onChange={(e) => handleRepeatableChange(field.id, rIdx, e.target.value)}
                                   placeholder={field.placeholder || `Dòng ${rIdx + 1}...`}
-                                  className="flex-1 px-2 py-1 text-xs border border-slate-200 rounded bg-white"
+                                  className="flex-1 min-h-11 px-2 py-2 text-base border border-slate-200 rounded bg-white sm:min-h-0 sm:py-1 sm:text-xs"
                                 />
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveRepeatableRow(field.id, rIdx)}
-                                  className="text-slate-400 hover:text-rose-600 p-1 cursor-pointer"
+                                  className="min-h-11 min-w-11 text-slate-400 hover:text-rose-600 p-1 cursor-pointer sm:min-h-0 sm:min-w-0"
                                   title="Xóa dòng"
                                 >
                                   <Trash2 className="w-3 h-3" />
@@ -940,6 +949,7 @@ export function Sidebar({
                       tag?: string;
                       options?: Array<string | { label: string; value: string }>;
                       helpText?: string;
+                      allowCustomValue?: boolean;
                     }
                     const fieldMeta = field as unknown as FieldMeta;
                     const catalogOptions = getCatalogOptionsForField(
@@ -959,7 +969,7 @@ export function Sidebar({
                             value={String(val)}
                             onChange={(selected) => handleFieldChange(field.id, selected)}
                             options={catalogOptions || (Array.isArray(fieldMeta.options) ? fieldMeta.options : [])}
-                            allowCustomValue={true}
+                            allowCustomValue={fieldMeta.allowCustomValue ?? field.type !== 'select'}
                             placeholder={field.placeholder || `Chọn hoặc nhập ${field.label.toLowerCase()}...`}
                           />
                           {fieldMeta.helpText && (
@@ -979,7 +989,7 @@ export function Sidebar({
                           value={String(val)}
                           onChange={(e) => handleFieldChange(field.id, e.target.value)}
                           placeholder={field.placeholder || `Nhập ${field.label.toLowerCase()}...`}
-                          className="w-full px-2.5 py-1.5 text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
+                          className="w-full min-h-11 px-2.5 py-2 text-base sm:min-h-0 sm:py-1.5 sm:text-xs border border-slate-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
                         />
                       </div>
                     );
@@ -991,22 +1001,28 @@ export function Sidebar({
                   <Button
                     variant="action"
                     size="sm"
-                    className="w-full gap-1.5 text-xs py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+                    className="w-full min-h-11 gap-1.5 text-xs py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs sm:min-h-0"
                     onClick={handleInsertFullTemplate}
                   >
                     <BookOpen className="w-3.5 h-3.5" />
-                    Chèn toàn bộ biểu mẫu (Tier 1)
+                    Tạo văn bản theo mẫu
                   </Button>
+                  <p className="px-1 text-[10px] leading-relaxed text-slate-500">
+                    Tạo tài liệu mới theo mẫu đã xác minh.
+                  </p>
 
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full gap-1.5 text-xs py-2 text-slate-700 hover:bg-slate-50 font-medium"
+                    className="w-full min-h-11 gap-1.5 text-xs py-2 text-slate-700 hover:bg-slate-50 font-medium sm:min-h-0"
                     onClick={handleFillFieldsOnly}
                   >
                     <Wrench className="w-3.5 h-3.5 text-primary-500" />
-                    Điền vào tài liệu hiện tại (Tier 2)
+                    Điền vào văn bản hiện tại
                   </Button>
+                  <p className="px-1 text-[10px] leading-relaxed text-slate-500">
+                    Chỉ cập nhật các trường đã nhập, giữ nguyên bố cục hiện tại.
+                  </p>
                 </div>
               </div>
             )}

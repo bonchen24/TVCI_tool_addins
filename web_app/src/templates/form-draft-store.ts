@@ -5,39 +5,16 @@
 
 import type { AdministrativeTemplate, TemplateFormValue, TemplateFormValues } from './types';
 import { getDefaultValuesForSchema, getFormSchema } from './form-schema';
+import {
+  canonicalizeSharedFormValues,
+  getSemanticFieldKey,
+  getSemanticFieldValue,
+  SEMANTIC_FIELD_SYNONYMS,
+} from './form-field-semantics';
+
+export { SEMANTIC_FIELD_SYNONYMS } from './form-field-semantics';
 
 const STORAGE_KEY = 'tvci_template_form_draft_v1';
-
-export const SEMANTIC_FIELD_SYNONYMS: Record<string, string[]> = {
-  place: [
-    'place',
-    'diaDanh',
-    'DIA_DANH',
-    'location',
-    'DIA_DIEM',
-    'diaDiem',
-    'meetingLocation',
-  ],
-  NGAY_BAN_HANH: [
-    'NGAY_BAN_HANH',
-    'date',
-    'ngayBanHanh',
-    'NGAY_THANG',
-    'issueDate',
-    'dateStr',
-    'THOI_GIAN',
-    'thoiGian',
-    'meetingTime',
-  ],
-  SO_KY_HIEU: ['SO_KY_HIEU', 'SO_VAN_BAN', 'documentNumber', 'soKyHieu', 'kyHieu', 'subSymbol', 'soVanBan'],
-  TRICH_YEU: ['TRICH_YEU', 'subject', 'trichYeu', 'abstract', 'meetingTitle', 'TEN_BIEN_BAN', 'LY_DO'],
-  agencyName: ['agencyName', 'CO_QUAN_BAN_HANH', 'issuingAgency', 'donViBanHanh'],
-  parentAgencyName: ['parentAgencyName', 'CO_QUAN_CHU_QUAN', 'parentAgency'],
-  NGUOI_KY: ['NGUOI_KY', 'signerName', 'nguoiKy', 'HO_TEN_NGUOI_KY'],
-  signerRole: ['signerRole', 'CHUC_VU', 'chucVuNguoiKy', 'CHUC_VU_NGUOI_KY', 'signerPosition'],
-  NOI_NHAN: ['NOI_NHAN', 'recipients', 'noiNhan', 'defaultRecipients'],
-  KINH_GUI: ['KINH_GUI', 'directRecipients', 'kinhGui', 'NOI_NHAN_TRUC_TIEP'],
-};
 
 export interface TemplateDraftState {
   activeTemplateId: string | null;
@@ -64,17 +41,36 @@ let memoryDraftState: TemplateDraftState = {
   updatedAt: 0,
 };
 
+function normalizeDraftState(state: TemplateDraftState): TemplateDraftState {
+  return {
+    ...state,
+    activeFormValues: canonicalizeSharedFormValues(state.activeFormValues ?? {}),
+    draftsByTemplate: Object.fromEntries(
+      Object.entries(state.draftsByTemplate ?? {}).map(([templateId, values]) => [
+        templateId,
+        canonicalizeSharedFormValues(values ?? {}),
+      ]),
+    ),
+  };
+}
+
 export function loadTemplateDraftState(): TemplateDraftState {
   const storage = resolveStorage();
-  if (!storage) return memoryDraftState;
+  if (!storage) {
+    memoryDraftState = normalizeDraftState(memoryDraftState);
+    return memoryDraftState;
+  }
 
   try {
     const raw = storage.getItem(STORAGE_KEY);
-    if (!raw) return memoryDraftState;
+    if (!raw) {
+      memoryDraftState = normalizeDraftState(memoryDraftState);
+      return memoryDraftState;
+    }
     const parsed = JSON.parse(raw) as TemplateDraftState;
     if (parsed && typeof parsed === 'object') {
-      memoryDraftState = parsed;
-      return parsed;
+      memoryDraftState = normalizeDraftState(parsed);
+      return memoryDraftState;
     }
   } catch {
     // Ignore malformed storage
@@ -105,12 +101,12 @@ export function saveTemplateDraftState(
     ...patch,
     updatedAt: Date.now(),
   };
-  memoryDraftState = next;
+  memoryDraftState = normalizeDraftState(next);
 
   const storage = resolveStorage();
   if (storage) {
     try {
-      storage.setItem(STORAGE_KEY, JSON.stringify(next));
+      storage.setItem(STORAGE_KEY, JSON.stringify(memoryDraftState));
     } catch {
       // Quota exceeded or private browsing
     }
@@ -284,22 +280,20 @@ export function migrateFormValuesAcrossTemplates(
 
   // 5. Migrate non-empty user-entered values into schema-declared fields using semantic synonyms
   for (const field of nextSchema?.fields || []) {
+    const semanticKey = getSemanticFieldKey(field.id, field.aliases);
+    if (semanticKey === 'place' || semanticKey === 'NGAY_BAN_HANH') {
+      const semanticValue = getSemanticFieldValue(semanticKey, prevValues);
+      const userVal = isPlaceholderOrEmpty(semanticValue)
+        ? findUserEnteredValue(field.id, field.aliases, prevValues)
+        : semanticValue;
+      if (!isPlaceholderOrEmpty(userVal)) result[semanticKey] = userVal;
+      continue;
+    }
+
     const userVal = findUserEnteredValue(field.id, field.aliases, prevValues);
     if (userVal !== undefined) {
       result[field.id] = userVal;
       if (field.tag) result[field.tag] = userVal;
-      if (field.id === 'place' || field.id === 'diaDanh' || field.id === 'DIA_DANH' || field.id === 'DIA_DIEM') {
-        result.place = userVal;
-        result.diaDanh = userVal;
-        result.DIA_DANH = userVal;
-        result.DIA_DIEM = userVal;
-      }
-      if (field.id === 'NGAY_BAN_HANH' || field.id === 'NGAY_THANG' || field.id === 'date' || field.id === 'THOI_GIAN') {
-        result.NGAY_BAN_HANH = userVal;
-        result.NGAY_THANG = userVal;
-        result.date = userVal;
-        result.THOI_GIAN = userVal;
-      }
       if (field.id === 'agencyName' || field.id === 'CO_QUAN_BAN_HANH') {
         result.agencyName = userVal;
         result.CO_QUAN_BAN_HANH = userVal;
@@ -317,20 +311,14 @@ export function migrateFormValuesAcrossTemplates(
   }
 
   // 6. Ensure canonical cross-pollination across core administrative metadata
-  const canonicalPlace = findUserEnteredValue('place', ['place', 'diaDanh', 'DIA_DANH', 'DIA_DIEM'], result);
+  const canonicalPlace = findUserEnteredValue('place', ['place', 'diaDanh', 'DIA_DANH', 'location'], result);
   if (canonicalPlace !== undefined) {
     result.place = canonicalPlace;
-    result.diaDanh = canonicalPlace;
-    result.DIA_DANH = canonicalPlace;
-    result.DIA_DIEM = canonicalPlace;
   }
 
-  const canonicalDate = findUserEnteredValue('NGAY_BAN_HANH', ['NGAY_BAN_HANH', 'NGAY_THANG', 'date', 'THOI_GIAN'], result);
+  const canonicalDate = findUserEnteredValue('NGAY_BAN_HANH', ['NGAY_BAN_HANH', 'NGAY_THANG', 'date', 'issueDate'], result);
   if (canonicalDate !== undefined) {
     result.NGAY_BAN_HANH = canonicalDate;
-    result.NGAY_THANG = canonicalDate;
-    result.date = canonicalDate;
-    result.THOI_GIAN = canonicalDate;
   }
 
   const canonicalAgency = findUserEnteredValue('agencyName', ['agencyName', 'CO_QUAN_BAN_HANH'], result);
@@ -345,5 +333,5 @@ export function migrateFormValuesAcrossTemplates(
     result.HO_TEN_NGUOI_KY = canonicalSigner;
   }
 
-  return result;
+  return canonicalizeSharedFormValues(result);
 }
