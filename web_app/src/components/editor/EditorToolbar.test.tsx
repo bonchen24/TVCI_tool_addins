@@ -30,7 +30,6 @@ describe('EditorToolbar', () => {
     expect(screen.getByRole('group', { name: 'Phông chữ và cỡ chữ' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Kiểu chữ' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Căn lề' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Giãn dòng và thụt đầu dòng' })).toBeInTheDocument();
 
     const boldButton = screen.getByRole('button', { name: 'In đậm' });
     expect(boldButton).toHaveAttribute('aria-pressed', 'false');
@@ -38,6 +37,13 @@ describe('EditorToolbar', () => {
     expect(screen.getByRole('button', { name: 'Hoàn tác' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Làm lại' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Chuẩn Thân bài NĐ30' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Căn đều 2 bên' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gạch ngang chữ' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
+
+    expect(screen.getByRole('group', { name: 'Lệnh khác' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Giãn dòng và thụt đầu dòng' })).toBeInTheDocument();
     expect(screen.getByLabelText('Phông chữ')).toHaveValue('Times New Roman');
     expect(screen.getByLabelText('Cỡ chữ')).toHaveValue('13');
     expect(screen.getByLabelText('Giãn dòng')).toHaveValue('1.2');
@@ -57,12 +63,10 @@ describe('EditorToolbar', () => {
     expect(editor.getAttributes('paragraph').fontFamily).toBe('Arial');
     fireEvent.change(screen.getByLabelText('Cỡ chữ'), { target: { value: '14' } });
     expect(editor.getAttributes('paragraph').fontSize).toBe(14);
-
     for (const [name, mark] of [
       ['In đậm', 'bold'],
       ['In nghiêng', 'italic'],
       ['Gạch chân', 'underline'],
-      ['Gạch ngang chữ', 'strike'],
     ]) {
       const button = screen.getByRole('button', { name });
       const mouseDown = createEvent.mouseDown(button);
@@ -75,11 +79,32 @@ describe('EditorToolbar', () => {
       expect(editor.state.selection.to).toBe(5);
     }
 
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
+    const strikeButton = screen.getByRole('button', { name: 'Gạch ngang chữ' });
+    fireEvent.mouseDown(strikeButton);
+    fireEvent.click(strikeButton);
+    expect(editor.isActive('strike')).toBe(true);
+    expect(strikeButton).toHaveAttribute('aria-pressed', 'true');
+    expect(editor.state.selection.from).toBe(1);
+    expect(editor.state.selection.to).toBe(5);
+
     for (const [name, alignment] of [
       ['Căn trái', 'left'],
+      ['Căn đều 2 bên', 'justify'],
+    ]) {
+      const button = screen.getByRole('button', { name });
+      fireEvent.mouseDown(button);
+      fireEvent.click(button);
+      expect(editor.getAttributes('paragraph').textAlign).toBe(alignment);
+      expect(button).toHaveAttribute('aria-pressed', 'true');
+      expect(editor.state.selection.from).toBe(1);
+      expect(editor.state.selection.to).toBe(5);
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
+    for (const [name, alignment] of [
       ['Căn giữa', 'center'],
       ['Căn phải', 'right'],
-      ['Căn đều 2 bên', 'justify'],
     ]) {
       const button = screen.getByRole('button', { name });
       fireEvent.mouseDown(button);
@@ -147,6 +172,47 @@ describe('EditorToolbar', () => {
     expect(within(spellcheck).getByText('2')).toBeInTheDocument();
     fireEvent.click(spellcheck);
     expect(onSpellcheck).toHaveBeenCalledTimes(1);
+
+    unmount();
+    editor.destroy();
+  });
+
+  it('opens an unclipped additional-commands panel and restores focus after Escape', async () => {
+    const user = userEvent.setup();
+    const editor = createEditor();
+    const { unmount } = render(<EditorToolbar editor={editor} />);
+    const moreButton = screen.getByRole('button', { name: 'Thêm' });
+
+    expect(moreButton).toHaveAttribute('aria-expanded', 'false');
+    moreButton.focus();
+    await user.keyboard('{Enter}');
+
+    const menu = screen.getByRole('group', { name: 'Lệnh khác' });
+    expect(moreButton).toHaveAttribute('aria-expanded', 'true');
+    expect(menu.parentElement).toBe(document.body);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Gạch ngang chữ' }));
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('group', { name: 'Lệnh khác' })).not.toBeInTheDocument();
+    expect(moreButton).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(moreButton);
+
+    unmount();
+    editor.destroy();
+  });
+
+  it('closes the additional-commands panel on an outside click', () => {
+    const editor = createEditor();
+    const { unmount } = render(<EditorToolbar editor={editor} />);
+    const moreButton = screen.getByRole('button', { name: 'Thêm' });
+    fireEvent.click(moreButton);
+
+    expect(screen.getByRole('group', { name: 'Lệnh khác' })).toBeInTheDocument();
+    fireEvent.mouseDown(document.body);
+
+    expect(screen.queryByRole('group', { name: 'Lệnh khác' })).not.toBeInTheDocument();
+    expect(moreButton).toHaveAttribute('aria-expanded', 'false');
 
     unmount();
     editor.destroy();
