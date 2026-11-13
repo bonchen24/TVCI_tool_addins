@@ -205,6 +205,49 @@ export function Sidebar({
   }, [formValues, formValuesProp, onFormValuesChangeProp]);
 
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [isAiFillOpen, setIsAiFillOpen] = useState(false);
+  const [aiFillNotes, setAiFillNotes] = useState('');
+  const [isExtractingAi, setIsExtractingAi] = useState(false);
+
+  const handleRunAiFillForTemplate = async () => {
+    if (!selectedTemplate || !aiFillNotes.trim()) return;
+    setIsExtractingAi(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/ai/template-fill', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          schemaId: selectedTemplate.schemaId,
+          userNotes: aiFillNotes.trim(),
+          config: { provider: 'mock', apiKey: 'mock' },
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Trích xuất dữ liệu thất bại');
+      const extractedCount = Object.keys(data.fields || {}).length;
+      if (extractedCount > 0) {
+        setFormValues((prev) => ({ ...prev, ...data.fields }));
+        setFeedback({
+          type: 'success',
+          message: `AI đã tự động trích xuất ${extractedCount} trường. Hãy kiểm tra các trường bên dưới trước khi tạo hoặc chèn vào văn bản.`,
+        });
+        setIsAiFillOpen(false);
+      } else {
+        setFeedback({
+          type: 'error',
+          message: 'Không tìm thấy dữ liệu phù hợp từ ghi chú để điền vào các trường của mẫu này.',
+        });
+      }
+    } catch (err: unknown) {
+      setFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Lỗi kết nối dịch vụ AI trích xuất mẫu',
+      });
+    } finally {
+      setIsExtractingAi(false);
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -838,6 +881,56 @@ export function Sidebar({
                     <span className="leading-snug">{feedback.message}</span>
                   </div>
                 )}
+
+                {/* AI Quick Assistant for this Template */}
+                <div className="rounded-lg border border-indigo-200 bg-indigo-50/60 p-2.5 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => setIsAiFillOpen(!isAiFillOpen)}
+                      className="flex items-center gap-1.5 text-xs font-bold text-indigo-900 hover:text-indigo-700 cursor-pointer"
+                      data-testid="sidebar-toggle-ai-fill"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Trợ lý AI điền mẫu</span>
+                      <span className="text-[10px] text-indigo-500 font-normal">
+                        ({isAiFillOpen ? 'Thu gọn' : 'Mở rộng'})
+                      </span>
+                    </button>
+                  </div>
+
+                  {isAiFillOpen && (
+                    <div className="space-y-2 pt-1 border-t border-indigo-100">
+                      <p className="text-[10px] text-indigo-700 leading-snug">
+                        Dán văn bản yêu cầu, email hoặc dữ kiện. AI sẽ tự động phân mảnh và điền vào các trường của biểu mẫu này.
+                      </p>
+                      <textarea
+                        rows={3}
+                        value={aiFillNotes}
+                        onChange={(e) => setAiFillNotes(e.target.value)}
+                        placeholder="Nhập yêu cầu hoặc dữ kiện cần điền vào mẫu..."
+                        className="w-full p-2 text-xs border border-indigo-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        data-testid="sidebar-ai-fill-notes"
+                      />
+                      <Button
+                        size="sm"
+                        disabled={isExtractingAi || !aiFillNotes.trim()}
+                        onClick={handleRunAiFillForTemplate}
+                        className="w-full py-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 font-medium shadow-xs"
+                        data-testid="sidebar-btn-ai-fill"
+                      >
+                        {isExtractingAi ? (
+                          <span>Đang trích xuất dữ liệu...</span>
+                        ) : (
+                          <>
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Trích xuất vào biểu mẫu</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  )}
+                </div>
 
                 {/* Dynamic Fields Form */}
                 <div className="space-y-3 pr-1">

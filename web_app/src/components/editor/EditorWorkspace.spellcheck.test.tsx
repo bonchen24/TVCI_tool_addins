@@ -1,6 +1,8 @@
 import React from 'react';
+import type { JSONContent } from '@tiptap/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { importDocx } from '@/docx';
 import EditorWorkspace from './EditorWorkspace';
 
 const harness = vi.hoisted(() => ({
@@ -119,6 +121,7 @@ describe('EditorWorkspace spell-check integration', () => {
   beforeEach(() => {
     harness.exportDocx.mockClear();
     harness.downloadDocx.mockClear();
+    vi.mocked(importDocx).mockReset();
     recoveryHarness.list.mockReset().mockResolvedValue({ ok: true, value: [] });
     recoveryHarness.get.mockReset().mockResolvedValue({ ok: true, value: null });
     recoveryHarness.put.mockReset().mockImplementation(async (_userId, snapshot) => ({ ok: true, value: snapshot }));
@@ -333,6 +336,94 @@ describe('EditorWorkspace spell-check integration', () => {
     fireEvent.click(screen.getByTestId('save-drive'));
     await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/drive/documents', expect.objectContaining({ method: 'POST' })));
     confirm.mockRestore();
+  });
+
+  it('asks before importing a DOCX over a dirty Drive document and preserves it when declined', async () => {
+    const importedContent: JSONContent = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Imported DOCX content' }] }],
+    };
+    vi.mocked(importDocx).mockResolvedValue(importedContent);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    try {
+      render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
+      fireEvent.click(screen.getByTestId('open-drive-document'));
+      await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Drive document content'));
+      fireEvent.click(screen.getByTestId('edit-document'));
+      await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/));
+
+      const currentText = screen.getByTestId('editor-text').textContent;
+      const currentTitle = screen.getByTestId('document-title').textContent;
+      fireEvent.change(getDocxFileInput(), { target: { files: [makeDocxFile('Replacement.docx')] } });
+
+      expect(confirm).toHaveBeenCalledTimes(1);
+      expect(confirm.mock.calls[0][0]).toMatch(/thay thế/i);
+      expect(importDocx).not.toHaveBeenCalled();
+      expect(screen.getByTestId('editor-text').textContent).toBe(currentText);
+      expect(screen.getByTestId('document-title').textContent).toBe(currentTitle);
+      expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/);
+
+      confirm.mockReturnValue(true);
+      fireEvent.click(screen.getByTestId('save-drive'));
+      await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/drive/documents/drive-2', expect.objectContaining({ method: 'PUT' })));
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('imports a DOCX without confirmation when the editor is clean', async () => {
+    const importedContent: JSONContent = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Clean DOCX import' }] }],
+    };
+    vi.mocked(importDocx).mockResolvedValue(importedContent);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    try {
+      render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
+      fireEvent.change(getDocxFileInput(), { target: { files: [makeDocxFile('Clean.docx')] } });
+
+      await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Clean DOCX import'));
+      expect(importDocx).toHaveBeenCalledTimes(1);
+      expect(confirm).not.toHaveBeenCalled();
+      expect(screen.getByTestId('document-title')).toHaveTextContent('Clean.docx');
+      expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/);
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('does not overwrite edits made while a DOCX is being imported', async () => {
+    const importedContent: JSONContent = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Stale DOCX content' }] }],
+    };
+    let finishImport!: (content: JSONContent) => void;
+    const pendingImport = new Promise<JSONContent>((resolve) => { finishImport = resolve; });
+    vi.mocked(importDocx).mockReturnValue(pendingImport);
+    const confirm = vi.spyOn(window, 'confirm');
+
+    try {
+      render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
+      const initialTitle = screen.getByTestId('document-title').textContent;
+      fireEvent.change(getDocxFileInput(), { target: { files: [makeDocxFile('Stale.docx')] } });
+      await waitFor(() => expect(importDocx).toHaveBeenCalledTimes(1));
+
+      fireEvent.click(screen.getByTestId('edit-document'));
+      const editedText = screen.getByTestId('editor-text').textContent;
+      await act(async () => {
+        finishImport(importedContent);
+        await pendingImport;
+      });
+
+      expect(screen.getByTestId('editor-text').textContent).toBe(editedText);
+      expect(screen.getByTestId('document-title').textContent).toBe(initialTitle);
+      expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/);
+      expect(confirm).not.toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+    }
   });
 
   it('warns on beforeunload only for dirty drafts, keeps warning during Drive save and after export, and removes the listener on unmount', async () => {
@@ -592,4 +683,16 @@ function makeRecoverySnapshot(overrides: { localDocumentId?: string; title?: str
     schemaVersion: 1,
     sourceDriveFileId: 'source-drive-file',
   };
+}
+
+function getDocxFileInput(): HTMLInputElement {
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (!input) throw new Error('DOCX file input was not rendered');
+  return input;
+}
+
+function makeDocxFile(name: string): File {
+  const file = new File(['docx content'], name, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  Object.defineProperty(file, 'arrayBuffer', { value: vi.fn().mockResolvedValue(new ArrayBuffer(0)) });
+  return file;
 }

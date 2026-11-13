@@ -12,6 +12,7 @@ export function RegisterForm() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [recoveryCode, setRecoveryCode] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -37,8 +38,18 @@ export function RegisterForm() {
   }
 
   async function copyCode() {
-    await navigator.clipboard?.writeText(recoveryCode);
-    setCopied(true);
+    setCopied(false);
+    setCopyError('');
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
+        setCopyError('Không thể sao chép tự động. Hãy chọn mã khôi phục bên trên và sao chép thủ công.');
+        return;
+      }
+      await navigator.clipboard.writeText(recoveryCode);
+      setCopied(true);
+    } catch {
+      setCopyError('Không thể sao chép tự động. Hãy chọn mã khôi phục bên trên và sao chép thủ công.');
+    }
   }
 
   if (recoveryCode) {
@@ -54,6 +65,7 @@ export function RegisterForm() {
         <button type="button" onClick={copyCode} className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold hover:bg-slate-50">
           {copied ? 'Đã sao chép' : 'Sao chép mã khôi phục'}
         </button>
+        {copyError && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{copyError}</p>}
         <button type="button" onClick={() => router.push('/')} className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700">
           Tôi đã lưu mã, tiếp tục
         </button>

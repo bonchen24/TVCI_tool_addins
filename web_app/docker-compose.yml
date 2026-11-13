@@ -18,13 +18,27 @@ services:
       DATABASE_PATH: /app/data/tvci.db
       SUPERADMIN_USERNAME: ${SUPERADMIN_USERNAME:-}
       SUPERADMIN_INITIAL_PASSWORD: ${SUPERADMIN_INITIAL_PASSWORD:-}
+      STORAGE_PROVIDER: postgres
+      POSTGRES_HOST: ${POSTGRES_HOST:-supabase-db}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-your-super-secret-and-long-postgres-password}
+      POSTGRES_DB: ${POSTGRES_DB:-tvci_docmaster}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       DRIVE_TOKEN_ENCRYPTION_KEY: ${DRIVE_TOKEN_ENCRYPTION_KEY:-}
     volumes:
       - tvci_sqlite_data:/app/data
+    networks:
+      - default
+      - supabase_default
     restart: unless-stopped
+
+networks:
+  default:
+  supabase_default:
+    external: true
 
 volumes:
   tvci_sqlite_data:

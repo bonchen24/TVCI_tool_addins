@@ -141,6 +141,15 @@ describe("Ribbon command registration and routing", () => {
     expect(appSource).toContain('activeModal === "knowledge"');
   });
 
+  it("awaits openOfficeDialog in runDialogCommand and routes smart_draft in App and TaskPane", () => {
+    expect(commandsSource).toMatch(/async function runDialogCommand[\s\S]*?await openOfficeDialog\(view\)/);
+    expect(commandsSource).toMatch(/runDialogCommand\([\s\S]*?"smart_draft"[\s\S]*?"openSmartDraftingDialog"/);
+    expect(dialogSource).toContain("notifyDialogError");
+    expect(appSource).toContain('v === "smart_draft" || v === "smart-draft" || v === "draft"');
+    expect(appSource).toContain('setActiveModal("smart_draft")');
+    expect(appSource).toContain('onOpenSmartDraft={() => {');
+  });
+
   it("keeps the create menu limited to the nine document actions", () => {
     const menu = manifest.match(/<Control xsi:type="Menu" id="CreateDocMenu">[\s\S]*?<\/Control>/)?.[0];
     expect(menu).toBeDefined();

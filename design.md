@@ -349,4 +349,4 @@ Không cập nhật design.md cho typo, CSS cục bộ, sửa lỗi không đổ
   - Tự động định dạng dấu `/` khi gõ, kiểm tra tính hợp lệ của lịch, năm nhuận, số ngày trong tháng và cô lập hoàn toàn múi giờ (timezone shift immunity).
 - **Chuẩn hóa hành động thao tác DOCX**:
   - Tên gọi hành động chuẩn hóa rõ ràng: "Tạo văn bản theo mẫu" (chèn toàn bộ mẫu DOCX) và "Điền vào văn bản hiện tại" (chỉ cập nhật nội dung các trường đã điền vào tài liệu đang soạn thảo mà không ghi đè cấu trúc văn bản người dùng).
-  - Sidebar trên mobile tránh chồng lên thanh tiêu đề, dùng vùng cuộn theo dynamic viewport và giữ vùng chạm tối thiểu 44px cho điều khiển biểu mẫu.
+  - Sidebar trên mobile tránh chồng lên thanh tiêu đề, dùng vùng cuộn theo chiều cao màn hình và giữ vùng chạm tối thiểu 44px cho điều khiển biểu mẫu.

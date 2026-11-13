@@ -35,7 +35,7 @@ import {
   isOfficialTemplateVerified,
   requireVerifiedTemplate,
   renderTemplateToTiptapDoc,
-  applyTemplateFieldsToEditor,
+  fillTemplateFieldsInDoc,
 } from '@/templates';
 import { DiffPreviewModal } from './DiffPreviewModal';
 import { combineSelectedContext } from '@/ai/context';
@@ -58,6 +58,14 @@ const AI_PROVIDER_LABELS: Record<AiProviderName, string> = {
   openai: 'OpenAI',
   gemini: 'Google Gemini',
 };
+
+export const AI_DRAFT_PROMPT_PILLS = [
+  { label: 'Chuẩn NĐ30', text: 'Chuẩn hóa cách trình bày và thuật ngữ hành chính theo Nghị định 30/2020/NĐ-CP; không tự thêm căn cứ pháp luật hoặc dữ kiện.' },
+  { label: 'Trang trọng hơn', text: 'Hãy viết lại câu từ thật trang trọng, uy nghiêm, đúng chuẩn văn phong công vụ nhà nước.' },
+  { label: 'Soát lỗi chính tả', text: 'Hãy kiểm tra và soát toàn bộ lỗi chính tả, ngữ pháp, dấu câu và thể thức văn bản.' },
+  { label: 'Rút gọn súc tích', text: 'Hãy rút gọn, cô đọng nội dung nhưng giữ nguyên đầy đủ ý chính, số liệu và lập luận.' },
+  { label: 'Làm rõ ý', text: 'Hãy diễn đạt rõ hơn dựa hoàn toàn trên dữ kiện đã có; không thêm căn cứ hay số liệu chưa có.' },
+];
 
 type DraftDetailKey = 'purpose' | 'audience' | 'requirements' | 'deadline' | 'evidence';
 type DraftGuidance = Record<DraftDetailKey, string>;
@@ -223,9 +231,15 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
   // --- 3. TEMPLATE FILL STATE ---
   const [selectedSchemaId, setSelectedSchemaId] = useState<string>('cong_van');
+  const [templateOrgFilter, setTemplateOrgFilter] = useState<'all' | 'TVCI' | 'IEMM' | 'TKV' | 'DANG'>('all');
   const canApplySelectedTemplate = ADMINISTRATIVE_TEMPLATES.some(
     (template) => template.schemaId === selectedSchemaId && isOfficialTemplateVerified(template)
   );
+  const filteredSchemas = ALL_SCHEMAS.filter((schema) => {
+    if (templateOrgFilter === 'all') return true;
+    const matchingTemplate = ADMINISTRATIVE_TEMPLATES.find((t) => t.schemaId === schema.id);
+    return matchingTemplate?.organization === templateOrgFilter;
+  });
   const [userNotes, setUserNotes] = useState<string>('');
   const [templateFillResult, setTemplateFillResult] = useState<TemplateFillResult | null>(null);
   const [templateFillResultProvider, setTemplateFillResultProvider] = useState<AiProviderName | null>(null);
@@ -436,15 +450,13 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
     try {
       requireVerifiedTemplate(selectedSchemaId);
-      const report = applyTemplateFieldsToEditor(editor, templateFillResult.fields);
+      const { doc, report } = fillTemplateFieldsInDoc(editor.getJSON(), templateFillResult.fields);
       if (report.replacedPlaceholders > 0 || report.updatedFields.length > 0) {
+        editor.commands?.setContent(doc, { emitUpdate: false });
         setTemplateFillSuccessMsg(`Đã cập nhật ${report.updatedFields.length} trường vào tài liệu!`);
       } else {
-        const fullDoc = renderTemplateToTiptapDoc(selectedSchemaId, templateFillResult.fields);
-        if (editor.commands?.setContent) {
-          editor.commands.setContent(fullDoc, { emitUpdate: true });
-          setTemplateFillSuccessMsg('Đã tạo và chèn biểu mẫu hoàn chỉnh vào tài liệu!');
-        }
+        setErrorMessage('Không tìm thấy trường phù hợp trong tài liệu hiện tại. Nội dung không bị thay đổi. Nếu muốn thay toàn bộ văn bản, hãy chọn “Chèn mới toàn bộ biểu mẫu”.');
+        return;
       }
       if (onApplyTemplate) {
         onApplyTemplate(selectedSchemaId, templateFillResult.fields, 'fill');
@@ -460,11 +472,19 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
       if (!editor) setErrorMessage('Không tìm thấy trình soạn thảo văn bản.');
       return;
     }
-    setErrorMessage(null);
-    setTemplateFillSuccessMsg(null);
 
     try {
       requireVerifiedTemplate(selectedSchemaId);
+      if (
+        typeof editor.getText === 'function'
+        && editor.getText().trim()
+        && !window.confirm('Tài liệu hiện tại có nội dung. Chèn mới toàn bộ biểu mẫu sẽ thay thế toàn bộ nội dung hiện có, bao gồm nội dung chưa lưu. Bạn có muốn tiếp tục không?')
+      ) {
+        return;
+      }
+
+      setErrorMessage(null);
+      setTemplateFillSuccessMsg(null);
       const fullDoc = renderTemplateToTiptapDoc(selectedSchemaId, templateFillResult.fields);
       if (editor.commands?.setContent) {
         editor.commands.setContent(fullDoc, { emitUpdate: true });
@@ -724,6 +744,18 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
               className="w-full px-2.5 py-2 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-primary-500 focus:outline-none"
               data-testid="input-draft-prompt"
             />
+            <div className="flex flex-wrap gap-1 pt-1" data-testid="draft-prompt-pills">
+              {AI_DRAFT_PROMPT_PILLS.map((pill) => (
+                <button
+                  key={pill.label}
+                  type="button"
+                  onClick={() => setDraftPrompt((prev) => (prev.trim() ? `${prev.trim()}\n${pill.text}` : pill.text))}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-700 hover:bg-slate-100 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-500 transition-colors"
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <section aria-labelledby="draft-details-heading" className="min-w-0 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
@@ -921,15 +953,34 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
       {subTab === 'template_fill' && (
         <div className="space-y-3">
           <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-600">
-              Chọn mẫu biểu đích:
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="text-[11px] font-medium text-slate-600">
+                Chọn mẫu biểu đích:
+              </label>
+              <div className="flex items-center gap-1 text-[9px]">
+                {(['all', 'TVCI', 'IEMM', 'TKV', 'DANG'] as const).map((org) => (
+                  <button
+                    key={org}
+                    type="button"
+                    onClick={() => setTemplateOrgFilter(org)}
+                    className={`px-1.5 py-0.5 rounded font-semibold transition-colors ${
+                      templateOrgFilter === org
+                        ? 'bg-slate-800 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {org === 'all' ? 'Tất cả' : org}
+                  </button>
+                ))}
+              </div>
+            </div>
             <select
               value={selectedSchemaId}
               onChange={(e) => setSelectedSchemaId(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs"
+              data-testid="select-template-schema"
             >
-              {ALL_SCHEMAS.map((s) => (
+              {filteredSchemas.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.id})
                 </option>

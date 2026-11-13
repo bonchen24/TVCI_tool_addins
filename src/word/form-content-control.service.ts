@@ -1,6 +1,6 @@
 import type { TemplateFormSchema, TemplateFormValue, TemplateFormValues } from "../templates/form-schema";
 import type { TemplateOrganization } from "../templates/library";
-import { cleanDocumentNumber, normalizeTemplateFormValues } from "../templates/form-validation";
+import { normalizeTemplateFormValues, cleanDocumentNumber } from "../templates/form-validation";
 import { normalizeControlTag } from "../content-controls/field-map";
 import { sanitizeAdministrativeBody } from "../utils/administrative-body";
 import {
@@ -62,10 +62,17 @@ export function preserveTemplateSubjectLabel(templateText: string, value: string
   return `${templateLabel}${subject}`;
 }
 export function preserveTemplateDocumentNumber(templateText: string, value: string): string {
-  const templateLabel = /^\s*Số\s*:/iu.exec(templateText)?.[0]?.trimEnd() || "Số:";
+  const templateLabel = /^\s*Số\s*:/iu.exec(templateText)?.[0] ?? "Số:";
   let number = cleanDocumentNumber(value);
   const templateSuffix = /\/[^\s/]+\s*$/u.exec(templateText)?.[0]?.trimEnd() ?? "";
-  if (templateSuffix && !number.includes("/")) number += templateSuffix;
+  if (templateSuffix) {
+    if (!number.includes("/")) {
+      number += templateSuffix;
+    } else if (number.endsWith(templateSuffix)) {
+      // Suffix already present
+    }
+  }
+  number = cleanDocumentNumber(number);
   return `${templateLabel.trimEnd()} ${number}`;
 }
 export function replaceInlineAddresseePlaceholder(paragraphText: string, value: string): string | null {
@@ -154,6 +161,8 @@ function wrapContentControl(p: Word.Paragraph, tag: string, title: string) {
 }
 
 const SCHEMA_TOKEN_FIELD_CANDIDATES: Readonly<Record<string, readonly string[]>> = {
+  CO_QUAN_BAN_HANH: ["CO_QUAN_BAN_HANH", "DON_VI_BAN_HANH"],
+  CO_QUAN_CHU_QUAN: ["CO_QUAN_CHU_QUAN"],
   HO_TEN_NGUOI_KY: ["NGUOI_KY"],
   HO_TEN_CHU_TRI: ["HO_TEN_CHU_TRI"],
   HO_TEN_THU_KY: ["HO_TEN_THU_KY"],
@@ -459,8 +468,9 @@ export async function applyTemplateFormToWord(
       const update = byId.get(control.id);
       if (update !== undefined) {
         const controlText = String((control as unknown as { text?: string }).text ?? "");
+        const hasExplicitLocality = /^[^,]+,\s*ngày\b/iu.test(update.value);
         const insertValue = update.tag === "NGAY_BAN_HANH"
-          ? preserveTemplateLocalityForDate(controlText, update.value)
+          ? (hasExplicitLocality ? update.value : preserveTemplateLocalityForDate(controlText, update.value))
           : update.tag === "SO_KY_HIEU"
             ? preserveTemplateDocumentNumber(controlText, update.value)
           : update.tag === "KINH_GUI" || update.tag === "NOI_NHAN_TRUC_TIEP" || update.tag === "DOI_TUONG_NHAN"

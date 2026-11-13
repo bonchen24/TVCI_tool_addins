@@ -8,6 +8,7 @@ import { driveEnvironment, type DriveEnvironment } from './context';
 import { ensureAppFolderTree } from './folders';
 import { GoogleDriveClient } from './google-api';
 import { exchangeAuthorizationCode } from './tokens';
+import { isPostgresConfigured } from '@/storage/postgres';
 
 type Environment = Partial<Pick<NodeJS.ProcessEnv, 'GOOGLE_CLIENT_ID' | 'GOOGLE_CLIENT_SECRET' | 'GOOGLE_REDIRECT_URI' | 'DRIVE_TOKEN_ENCRYPTION_KEY'>>;
 
@@ -77,6 +78,7 @@ export function driveStatus(request: Request, db: DatabaseLike = getDatabase()):
   const denied = protectedApiResponse(request, db);
   if (denied) return denied;
   const session = sessionFromRequest(request, db)!;
-  const connected = Boolean(db.prepare('SELECT user_id FROM drive_connections WHERE user_id = ?').get(session.id));
-  return json({ success: true, connected });
+  const driveConnected = Boolean(db.prepare('SELECT user_id FROM drive_connections WHERE user_id = ?').get(session.id));
+  const connected = driveConnected || isPostgresConfigured();
+  return json({ success: true, connected, provider: driveConnected ? 'drive' : (isPostgresConfigured() ? 'postgres' : 'none') });
 }

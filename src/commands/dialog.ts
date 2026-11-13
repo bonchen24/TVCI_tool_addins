@@ -34,7 +34,16 @@ export function consumeFallbackView(): DialogView | null {
   return null;
 }
 
-export async function openOfficeDialog(view: DialogView): Promise<void> {
+function notifyDialogError(view: DialogView, message: string, code?: number, onError?: (msg: string) => void): void {
+  logDialog("Dialog open failed", { view, code, message });
+  console.error(`[TVCI Dialog] (${view}) ${message}`, code ?? "");
+  try {
+    localStorage.setItem("tvci_dialog_error", JSON.stringify({ view, code, message, timestamp: Date.now() }));
+  } catch {}
+  onError?.(message);
+}
+
+export async function openOfficeDialog(view: DialogView, onError?: (message: string) => void): Promise<void> {
   if (typeof Office !== "undefined" && Office.onReady) {
     try {
       await Office.onReady();
@@ -70,8 +79,7 @@ export async function openOfficeDialog(view: DialogView): Promise<void> {
     let pendingSmartDraftRequestId: string | null = null;
 
     if (typeof Office === "undefined" || !Office.context?.ui?.displayDialogAsync) {
-      logDialog("displayDialogAsync not available in Office.context.ui");
-      console.warn("Office.context.ui.displayDialogAsync is not available");
+      notifyDialogError(view, "Không thể mở hộp thoại vì Office.context.ui.displayDialogAsync chưa sẵn sàng.", undefined, onError);
       resolve();
       return;
     }
@@ -112,9 +120,8 @@ export async function openOfficeDialog(view: DialogView): Promise<void> {
       (result) => {
         if (result.status !== Office.AsyncResultStatus.Succeeded) {
           const errCode = result.error?.code;
-          const errMsg = result.error?.message;
-          logDialog("displayDialogAsync failed", { errCode, errMsg });
-          console.error("displayDialogAsync failed:", result.error);
+          const errMsg = result.error?.message || "Lỗi không xác định khi mở hộp thoại Word.";
+          notifyDialogError(view, `Không thể mở hộp thoại (${errCode ?? "unknown"}): ${errMsg}`, errCode, onError);
           resolve();
           return;
         }

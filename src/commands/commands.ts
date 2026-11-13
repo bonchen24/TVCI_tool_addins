@@ -71,19 +71,15 @@ async function runCommand(
   }
 }
 
-function runDialogCommand(
+async function runDialogCommand(
   event: CommandEvent,
   view: Parameters<typeof openOfficeDialog>[0],
   errorLabel: string,
   commandName: string,
-): void {
+): Promise<void> {
   logCommand(commandName, "start");
   try {
-    void openOfficeDialog(view).catch((error) => {
-      const errorMsg = error instanceof Error ? error.stack || error.message : String(error);
-      logCommand(commandName, "error", { error: errorMsg, errorLabel });
-      console.error(errorLabel, error);
-    });
+    await openOfficeDialog(view);
     logCommand(commandName, "success", { event: "dialog-dispatched" });
   } catch (error) {
     const errorMsg = error instanceof Error ? error.stack || error.message : String(error);

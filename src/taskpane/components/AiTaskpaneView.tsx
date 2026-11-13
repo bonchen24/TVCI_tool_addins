@@ -50,6 +50,7 @@ export interface AiTaskpaneViewProps {
   documentSettings: DocumentSettings;
   activeTemplate?: TemplateRecord | null;
   onOpenAiSettings: () => void;
+  onOpenSmartDraft?: () => void;
   messages: ChatMessage[];
   busy: boolean;
   onSendMessage: (text: string, style: WritingStyleId, attachment?: AiAttachment) => Promise<void>;
@@ -92,6 +93,7 @@ export function AiTaskpaneView({
   documentSettings,
   activeTemplate,
   onOpenAiSettings,
+  onOpenSmartDraft,
   messages,
   busy,
   onSendMessage,
@@ -213,6 +215,18 @@ export function AiTaskpaneView({
             <span>TVCI AI</span>
           </div>
           <div className="aiHeaderActions">
+            {onOpenSmartDraft && (
+              <button
+                type="button"
+                className="aiHeaderBtn"
+                onClick={onOpenSmartDraft}
+                title="Soạn thảo AI theo mẫu chuẩn"
+                aria-label="Soạn thảo AI theo mẫu"
+                style={{ fontWeight: 600, color: "#0d4f8b", background: "#f0fdf4", borderColor: "#86efac" }}
+              >
+                ✨ Soạn theo mẫu
+              </button>
+            )}
             <button type="button" className="aiHeaderBtn" onClick={onNewConversation} title="Mở chat mới">
               ＋ Chat mới
             </button>

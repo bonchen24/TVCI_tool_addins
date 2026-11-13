@@ -17,6 +17,15 @@ import {
   type DriveResourceClient,
   type ResourceEntry,
 } from './resources';
+import {
+  isPostgresConfigured,
+  listPostgresResources,
+  savePostgresResource,
+  readPostgresResource,
+  updatePostgresResource,
+  renamePostgresResource,
+  deletePostgresResource,
+} from '@/storage/postgres';
 
 export type DriveContextProvider = (userId: string, db: DatabaseLike) => Promise<{ client: DriveResourceClient; folders: DriveFolderIds }>;
 
@@ -54,6 +63,26 @@ export async function handleResourceCollection(request: Request, categoryName: s
   const category = categoryFromPath(categoryName);
   if (!category) return json({ success: false, error: 'Unknown Drive category.' }, 404);
   const session = sessionFromRequest(request, db)!;
+
+  if (contextProvider === driveContext && isPostgresConfigured()) {
+    try {
+      if (request.method === 'GET') {
+        const search = new URL(request.url).searchParams.get('search') || '';
+        const resources = await listPostgresResources(session.id, category, search);
+        return json({ success: true, resources: resources.map(publicResource) });
+      }
+      if (request.method !== 'POST') return json({ success: false, error: 'Method not allowed.' }, 405);
+      const input = resourceInput(await readBody(request));
+      if (!input || ((category === 'knowledge' || category === 'references') && (typeof input.content !== 'string' || !input.content.trim()))) {
+        return json({ success: false, error: 'A title and content are required.' }, 400);
+      }
+      const resource = await savePostgresResource(session.id, category, input);
+      return json({ success: true, resource: publicResource(resource) }, 201);
+    } catch (error) {
+      return json({ success: false, error: (error as Error).message || 'Database error.' }, 500);
+    }
+  }
+
   try {
     const { client, folders } = await contextProvider(session.id, db);
     if (request.method === 'GET') {
@@ -86,6 +115,37 @@ export async function handleResourceItem(request: Request, categoryName: string,
   const category = categoryFromPath(categoryName);
   if (!category) return json({ success: false, error: 'Unknown Drive category.' }, 404);
   const session = sessionFromRequest(request, db)!;
+
+  if (contextProvider === driveContext && isPostgresConfigured()) {
+    try {
+      if (request.method === 'GET') {
+        const resource = await readPostgresResource(session.id, category, fileId);
+        return json({ success: true, resource });
+      }
+      if (request.method === 'PUT') {
+        const input = resourceInput(await readBody(request));
+        if (!input) return json({ success: false, error: 'A title and content are required.' }, 400);
+        const resource = await updatePostgresResource(session.id, category, fileId, input);
+        return json({ success: true, resource: publicResource(resource) });
+      }
+      if (request.method === 'PATCH') {
+        const body = await readBody(request);
+        if (typeof body.title !== 'string' || !body.title.trim()) return json({ success: false, error: 'A title is required.' }, 400);
+        await renamePostgresResource(session.id, category, fileId, body.title);
+        return json({ success: true });
+      }
+      if (request.method === 'DELETE') {
+        const body = await readBody(request);
+        if (body.confirmed !== true) return json({ success: false, error: 'Explicit delete confirmation is required.' }, 400);
+        await deletePostgresResource(session.id, category, fileId);
+        return json({ success: true });
+      }
+      return json({ success: false, error: 'Method not allowed.' }, 405);
+    } catch (error) {
+      return json({ success: false, error: (error as Error).message || 'Database error.' }, 500);
+    }
+  }
+
   try {
     const { client, folders } = await contextProvider(session.id, db);
     if (request.method === 'GET') {

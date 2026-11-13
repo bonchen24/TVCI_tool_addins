@@ -82,6 +82,10 @@ import {
   applySettingsToWord,
   type DocumentSettings,
 } from "../models/document-settings";
+import {
+  documentSettingsToFormValues,
+  formValuesToDocumentSettings,
+} from "../models/document-settings-bridge";
 import { consumeFallbackView, closeDialogContainer } from "../commands/dialog";
 import { inspectCurrentDocument } from "../rules/document-inspection";
 
@@ -148,7 +152,18 @@ const TEMPLATE_ORGANIZATIONS: Array<{ value: TemplateOrganization; label: string
   { value: "DANG", label: "Đảng" },
 ];
 
-const TEMPLATE_FORM_SESSION_TAGS = new Set(["NGAY_BAN_HANH", "NGUOI_KY"]);
+const TEMPLATE_FORM_SESSION_TAGS = new Set([
+  "CO_QUAN_CHU_QUAN",
+  "CO_QUAN_BAN_HANH",
+  "DON_VI_BAN_HANH",
+  "DIA_DANH",
+  "NGAY_BAN_HANH",
+  "CHUC_VU_NGUOI_KY",
+  "CHUC_DANH_NGUOI_KY_PHONG",
+  "NGUOI_KY",
+  "HO_TEN_CHU_TRI",
+  "HO_TEN_THU_KY",
+]);
 
 function sendDebug(msg: string) {
   try {
@@ -326,6 +341,9 @@ export default function App() {
 
   useEffect(() => subscribeToDocumentSettings((settings) => {
     setDocumentSettings(settings);
+    const newFormValues = documentSettingsToFormValues(settings);
+    setTemplateFormValues((current) => ({ ...current, ...newFormValues }));
+    setTemplateFormSessionValues((current) => ({ ...current, ...newFormValues }));
   }), []);
 
   useEffect(() => {
@@ -546,6 +564,8 @@ export default function App() {
         setActiveModal("knowledge");
       } else if (v === "settings_modal") {
         setActiveModal("ai_settings");
+      } else if (v === "smart_draft" || v === "smart-draft" || v === "draft") {
+        setActiveModal("smart_draft");
       } else if (v === "learn_experience" || v === "learn" || v === "experience") {
         setActiveModal("learn_experience");
       }
@@ -973,7 +993,8 @@ export default function App() {
       profileValues["DIA_DANH"] = activeProfile.defaultLocation;
       // We could map more based on the form, but these are most common.
     }
-    const values = { ...profileValues, ...templateFormSessionValues, ...(draft?.values ?? {}), ...(initialValues ?? {}) };
+    const settingsValues = documentSettingsToFormValues(documentSettings);
+    const values = { ...settingsValues, ...profileValues, ...templateFormSessionValues, ...(draft?.values ?? {}), ...(initialValues ?? {}) };
     setActiveFormTemplate(template);
     setAiWorkspaceOpen(false);
     setTemplateFormValues(values);
@@ -1093,6 +1114,8 @@ export default function App() {
     setTemplateFormValues(next);
     if (TEMPLATE_FORM_SESSION_TAGS.has(tag)) setTemplateFormSessionValues((current) => ({ ...current, [tag]: value }));
     if (activeFormTemplate) saveTemplateFormDraft(activeFormTemplate.id, activeFormTemplate.organization, activeFormTemplate.documentType, next);
+    const updatedSettings = formValuesToDocumentSettings(next, documentSettings);
+    saveDefaultSettings(updatedSettings);
   };
 
   const handleApplyTemplateForm = () => run(async () => {
@@ -1958,7 +1981,7 @@ export default function App() {
           />
         )}
 
-        {/* MODAL 8: Soạn Thảo AI (5 bước chuẩn thể thức) */}
+        {/* MODAL 8: Soạn Thảo AI (3 bước chuẩn thể thức) */}
         <SmartDraftingModal
           isOpen={activeModal === "smart_draft"}
           onClose={closeActiveModal}
@@ -2066,6 +2089,9 @@ export default function App() {
         activeTemplate={activeFormTemplate}
         onOpenAiSettings={() => {
           void openOfficeDialog("settings_modal");
+        }}
+        onOpenSmartDraft={() => {
+          void openOfficeDialog("smart_draft");
         }}
         messages={chatHistory}
         busy={busy}

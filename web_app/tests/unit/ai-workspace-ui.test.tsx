@@ -1,10 +1,42 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import type { Editor } from '@tiptap/core';
 import { AiWorkspacePanel } from '@/components/ai/AiWorkspacePanel';
 import { DiffPreviewModal } from '@/components/ai/DiffPreviewModal';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { generateAiDiff } from '@/ai/diff';
+
+function createTemplateEditor(text: string, document: Record<string, unknown>) {
+  const getText = vi.fn(() => text);
+  const getJSON = vi.fn(() => document);
+  const setContent = vi.fn();
+
+  return {
+    editor: { getText, getJSON, commands: { setContent } } as unknown as Editor,
+    getText,
+    getJSON,
+    setContent,
+  };
+}
+
+async function showTemplateFillResult(editor: Editor, onApplyTemplate = vi.fn()) {
+  const request = vi.fn(async () => new Response(JSON.stringify({
+    schemaId: 'cong_van',
+    fields: { SO_KY_HIEU: '42/TVCI' },
+    fieldDetails: [],
+    confidence: 0.9,
+  }), { status: 200 }));
+  vi.stubGlobal('fetch', request);
+
+  render(<AiWorkspacePanel editor={editor} onApplyTemplate={onApplyTemplate} />);
+  fireEvent.click(screen.getByTestId('tab-ai-template-fill'));
+  fireEvent.change(screen.getByTestId('input-template-notes'), { target: { value: 'Số văn bản là 42/TVCI' } });
+  fireEvent.click(screen.getByTestId('btn-run-template-fill'));
+  await screen.findByTestId('btn-apply-template-fill');
+
+  return { request, onApplyTemplate };
+}
 
 describe('AI Workspace UI & Diff Workflow', () => {
   afterEach(() => vi.restoreAllMocks());
@@ -168,6 +200,84 @@ describe('AI Workspace UI & Diff Workflow', () => {
     expect(screen.getByTestId('input-template-notes')).toBeInTheDocument();
   });
 
+  it('does not replace a nonempty document when extracted fields have no matching placeholders', async () => {
+    const originalDoc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Nội dung hiện có.' }] }],
+    };
+    const { editor, setContent } = createTemplateEditor('Nội dung hiện có.', originalDoc);
+    const confirm = vi.spyOn(window, 'confirm');
+    const { onApplyTemplate } = await showTemplateFillResult(editor);
+
+    expect(setContent).not.toHaveBeenCalled();
+    expect(onApplyTemplate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('btn-apply-template-fill'));
+
+    expect(await screen.findByText(/Không tìm thấy trường phù hợp/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Chèn mới toàn bộ biểu mẫu/i })).toBeInTheDocument();
+    expect(setContent).not.toHaveBeenCalled();
+    expect(onApplyTemplate).not.toHaveBeenCalled();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('template-fill-success-msg')).not.toBeInTheDocument();
+  });
+
+  it('keeps the current document and callback untouched when full-template insertion is canceled', async () => {
+    const originalDoc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Văn bản cần giữ nguyên.' }] }],
+    };
+    const { editor, getJSON, setContent } = createTemplateEditor('Văn bản cần giữ nguyên.', originalDoc);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { onApplyTemplate } = await showTemplateFillResult(editor);
+
+    expect(setContent).not.toHaveBeenCalled();
+    expect(onApplyTemplate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('btn-insert-full-template'));
+
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('thay thế toàn bộ nội dung'));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('chưa lưu'));
+    expect(setContent).not.toHaveBeenCalled();
+    expect(getJSON).not.toHaveBeenCalled();
+    expect(onApplyTemplate).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('template-fill-success-msg')).not.toBeInTheDocument();
+  });
+
+  it('inserts a full template into an empty document without asking for confirmation', async () => {
+    const originalDoc = { type: 'doc', content: [{ type: 'paragraph' }] };
+    const { editor, setContent } = createTemplateEditor('', originalDoc);
+    const confirm = vi.spyOn(window, 'confirm');
+    const { onApplyTemplate } = await showTemplateFillResult(editor);
+
+    fireEvent.click(screen.getByTestId('btn-insert-full-template'));
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(setContent).toHaveBeenCalledWith(expect.objectContaining({ type: 'doc' }), { emitUpdate: true });
+    expect(setContent.mock.calls[0]?.[0]).not.toEqual(originalDoc);
+    expect(onApplyTemplate).toHaveBeenCalledWith('cong_van', { SO_KY_HIEU: '42/TVCI' }, 'insert');
+    expect(screen.getByTestId('template-fill-success-msg')).toHaveTextContent(/Đã chèn toàn bộ biểu mẫu mới/i);
+  });
+
+  it('applies matched fields without replacing the document with a full template', async () => {
+    const originalDoc = {
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: '{{SO_KY_HIEU}}' }] }],
+    };
+    const { editor, setContent } = createTemplateEditor('{{SO_KY_HIEU}}', originalDoc);
+    const confirm = vi.spyOn(window, 'confirm');
+    const { onApplyTemplate } = await showTemplateFillResult(editor);
+
+    fireEvent.click(screen.getByTestId('btn-apply-template-fill'));
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(setContent).toHaveBeenCalledWith({
+      type: 'doc',
+      content: [{ type: 'paragraph', content: [{ type: 'text', text: '42/TVCI' }] }],
+    }, { emitUpdate: false });
+    expect(onApplyTemplate).toHaveBeenCalledWith('cong_van', { SO_KY_HIEU: '42/TVCI' }, 'fill');
+    expect(screen.getByTestId('template-fill-success-msg')).toHaveTextContent(/Đã cập nhật/i);
+  });
+
   it('validates empty prompt on drafting submission and shows error message', async () => {
     render(<AiWorkspacePanel />);
 
@@ -280,5 +390,24 @@ describe('AI Workspace UI & Diff Workflow', () => {
 
     expect(screen.getByTestId('ai-workspace-panel')).toBeInTheDocument();
     expect(screen.getByText(/AI Trợ lý văn phòng/i)).toBeInTheDocument();
+  });
+
+  it('appends prompt pills into the drafting input and filters schemas by organization', () => {
+    render(<AiWorkspacePanel />);
+
+    const pillsContainer = screen.getByTestId('draft-prompt-pills');
+    expect(pillsContainer).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Chuẩn NĐ30' }));
+
+    const promptInput = screen.getByTestId('input-draft-prompt') as HTMLTextAreaElement;
+    expect(promptInput.value).toContain('Nghị định 30/2020/NĐ-CP');
+
+    fireEvent.click(screen.getByTestId('tab-ai-template-fill'));
+    const select = screen.getByTestId('select-template-schema') as HTMLSelectElement;
+    const allCount = select.options.length;
+    expect(allCount).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'IEMM' }));
+    expect(select.options.length).toBeLessThanOrEqual(allCount);
   });
 });

@@ -805,7 +805,12 @@ export function SmartDraftingModal({
               </section>
               {activeSchema && (
                 <section aria-labelledby="smart-draft-review-fields" style={{ display: "flex", flexDirection: "column", gap: 9 }}>
-                  <h3 id="smart-draft-review-fields" style={{ margin: 0, fontSize: 12, color: "#1e293b" }}>Giá trị trường sẽ điền vào biểu mẫu</h3>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", flexWrap: "wrap", gap: 6 }}>
+                    <h3 id="smart-draft-review-fields" style={{ margin: 0, fontSize: 12, color: "#1e293b" }}>Giá trị trường sẽ điền vào biểu mẫu</h3>
+                    <span style={{ fontSize: 10.5, color: "#475569" }}>
+                      Tác vụ sẽ tạo văn bản theo mẫu DOCX chuẩn và điền các trường Content Control tương ứng.
+                    </span>
+                  </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 10 }}>
                     {activeSchema.fields.map(renderField)}
                   </div>

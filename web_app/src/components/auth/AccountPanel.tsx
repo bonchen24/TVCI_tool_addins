@@ -63,14 +63,14 @@ export function AccountPanel({ username, driveConnected, mustChangePassword, rol
     <section className="rounded-xl border border-slate-200 p-4">
       <p className="text-xs uppercase tracking-wide text-slate-500">Tên đăng nhập</p><p className="mt-1 font-semibold text-slate-900">{username}</p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-sm">Google Drive: <strong>{driveConnected ? 'Đã kết nối' : 'Chưa kết nối'}</strong></span>
-        {driveConnected ? <button type="button" onClick={async () => { await fetch('/api/drive/disconnect', { method: 'POST' }); router.refresh(); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Ngắt kết nối</button> : <>
+        <span className="text-sm">Kho lưu trữ: <strong>{driveConnected ? 'Đã kết nối (Máy chủ TVCI)' : 'Chưa kết nối'}</strong></span>
+        {driveConnected ? <button type="button" onClick={async () => { await fetch('/api/drive/disconnect', { method: 'POST' }); router.refresh(); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Làm mới kết nối</button> : <>
           {/* Keep full-page navigation so the server's OAuth redirect is followed by the browser. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/api/drive/connect" className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Kết nối Google Drive để lưu</a>
+          <a href="/api/drive/connect" className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white">Kết nối lưu trữ</a>
         </>}
       </div>
-      {!driveConnected && <p className="mt-2 text-xs text-slate-500">Không kết nối Drive thì tài liệu và Tri thức chỉ tồn tại trong phiên; bạn vẫn có thể xuất tệp.</p>}
+      {!driveConnected && <p className="mt-2 text-xs text-slate-500">Chưa kích hoạt lưu trữ thì tài liệu và Tri thức chỉ tồn tại trong phiên; bạn vẫn có thể xuất tệp.</p>}
     </section>
 
     <form onSubmit={updatePassword} className={`space-y-3 rounded-xl border p-4 ${mustChangePassword ? 'border-amber-300 bg-amber-50' : 'border-slate-200'}`}>
