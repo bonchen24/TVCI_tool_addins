@@ -224,24 +224,44 @@ export async function authenticateGuestUser(
   db: DatabaseLike = getDatabase(),
   now = new Date()
 ): Promise<{ user: SafeUser; session: { token: string; expiresAt: string } }> {
+  const timestamp = nowIso(now);
   let row = db.prepare('SELECT * FROM users WHERE username = ?').get(GUEST_USERNAME) as UserRow | undefined;
   if (!row) {
     const id = 'guest_' + randomUUID().replace(/-/g, '').slice(0, 16);
     const passwordHash = await hashPassword(randomBytes(16).toString('hex'));
-    const timestamp = nowIso(now);
     db.prepare(`INSERT INTO users (id, username, password_hash, role, status, must_change_password, created_at, updated_at)
       VALUES (?, ?, ?, 'user', 'enabled', 0, ?, ?)`).run(id, GUEST_USERNAME, passwordHash, timestamp, timestamp);
-    db.prepare(`INSERT INTO terms_acceptances (id, user_id, version, accepted_at) VALUES (?, ?, ?, ?)`).run(
-      'terms_' + id, id, TERMS_VERSION, timestamp
-    );
     row = db.prepare('SELECT * FROM users WHERE id = ?').get(id) as UserRow;
+  } else if (row.status !== 'enabled') {
+    db.prepare("UPDATE users SET status = 'enabled', updated_at = ? WHERE id = ?").run(timestamp, row.id);
+    row = db.prepare('SELECT * FROM users WHERE id = ?').get(row.id) as UserRow;
   }
+
+  const acceptedCurrent = db
+    .prepare('SELECT id FROM terms_acceptances WHERE user_id = ? AND version = ?')
+    .get(row.id, TERMS_VERSION);
+  if (!acceptedCurrent) {
+    db.prepare('INSERT INTO terms_acceptances (id, user_id, version, accepted_at) VALUES (?, ?, ?, ?)')
+      .run('terms_' + randomUUID().replace(/-/g, '').slice(0, 16), row.id, TERMS_VERSION, timestamp);
+  }
+
   const session = createSession(row.id, db, now);
   return { user: asSafeUser(row), session };
 }
 
-export function sessionCookie(token: string, production = process.env.NODE_ENV === 'production'): string {
-  const secure = production ? '; Secure' : '';
+export function sessionCookie(token: string, secureOption?: boolean | Request): string {
+  let isSecure = process.env.NODE_ENV === 'production';
+  if (typeof secureOption === 'boolean') {
+    isSecure = secureOption;
+  } else if (secureOption && typeof secureOption === 'object' && 'headers' in secureOption) {
+    const proto = secureOption.headers.get('x-forwarded-proto') || (secureOption.url?.startsWith('https:') ? 'https' : 'http');
+    isSecure = proto === 'https';
+  } else if (process.env.COOKIE_SECURE === 'false') {
+    isSecure = false;
+  } else if (process.env.COOKIE_SECURE === 'true') {
+    isSecure = true;
+  }
+  const secure = isSecure ? '; Secure' : '';
   return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly${secure}; SameSite=Lax; Path=/; Max-Age=${SESSION_TTL_SECONDS}`;
 }
 

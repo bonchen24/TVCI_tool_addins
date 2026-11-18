@@ -33,4 +33,32 @@ describe('authentication route bootstrap', () => {
     expect(response.headers.get('set-cookie')).toContain('HttpOnly');
     expect(database!.prepare('SELECT COUNT(*) AS count FROM terms_acceptances').get()).toMatchObject({ count: 0 });
   });
+
+  it('logs in guest account over HTTP without Secure cookie flag and recovers disabled guest state', async () => {
+    database = new DatabaseSync(':memory:');
+    initializeDatabase(database!);
+
+    const first = await login(new Request('http://localhost:2350/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guest: true }),
+    }), database!);
+    const firstBody = await first.json();
+    expect(first.status).toBe(200);
+    expect(firstBody.user).toMatchObject({ username: 'khach', role: 'user', status: 'enabled' });
+    const cookie = first.headers.get('set-cookie') || '';
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).not.toContain('Secure');
+
+    database!.prepare("UPDATE users SET status = 'disabled' WHERE username = 'khach'").run();
+    const second = await login(new Request('https://hanhchinh.tvci.id.vn/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guest: true }),
+    }), database!);
+    const secondBody = await second.json();
+    expect(second.status).toBe(200);
+    expect(secondBody.user).toMatchObject({ username: 'khach', status: 'enabled' });
+    expect(second.headers.get('set-cookie')).toContain('Secure');
+  });
 });

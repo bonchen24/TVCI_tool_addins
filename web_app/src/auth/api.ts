@@ -44,7 +44,7 @@ export async function register(request: Request, db: DatabaseLike = getDatabase(
     }, db);
     const session = createSession(result.user.id, db);
     return json({ success: true, user: result.user, recoveryCode: result.recoveryCode }, 201, {
-      'Set-Cookie': sessionCookie(session.token),
+      'Set-Cookie': sessionCookie(session.token, request),
     });
   } catch (error) {
     return json({ success: false, error: (error as Error).message }, 400);
@@ -58,14 +58,14 @@ export async function login(request: Request, db: DatabaseLike = getDatabase()):
 
     if (body.guest === true) {
       const result = await authenticateGuestUser(db);
-      return json({ success: true, user: result.user }, 200, { 'Set-Cookie': sessionCookie(result.session.token) });
+      return json({ success: true, user: result.user }, 200, { 'Set-Cookie': sessionCookie(result.session.token, request) });
     }
 
     const username = String(body.username || '');
     const password = typeof body.password === 'string' ? body.password : '';
     const result = await authenticateUser(username, password, db);
     if (!result) return json({ success: false, error: 'Invalid username or password.' }, 401);
-    return json({ success: true, user: result.user }, 200, { 'Set-Cookie': sessionCookie(result.session.token) });
+    return json({ success: true, user: result.user }, 200, { 'Set-Cookie': sessionCookie(result.session.token, request) });
   } catch {
     return json({ success: false, error: 'Unable to sign in.' }, 400);
   }
@@ -119,7 +119,7 @@ export async function changePassword(request: Request, db: DatabaseLike = getDat
       return json({ success: false, error: 'Thông tin xác thực không hợp lệ.' }, 400);
     }
     const nextSession = createSession(session.id, db);
-    return json({ success: true }, 200, { 'Set-Cookie': sessionCookie(nextSession.token) });
+    return json({ success: true }, 200, { 'Set-Cookie': sessionCookie(nextSession.token, request) });
   } catch (error) {
     return json({ success: false, error: (error as Error).message }, 400);
   }
