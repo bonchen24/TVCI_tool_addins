@@ -9,6 +9,7 @@ import type { SpellcheckControls } from '@/editor/spellcheck-extension';
 import { defaultDocumentState } from '@/editor/schema';
 import { createRecoveryStore, type RecoveryFailureReason, type RecoverySnapshot, type RecoverySnapshotInput } from '@/editor/recovery-store';
 import { Header } from '@/components/layout/Header';
+import { AiDraftingWizardModal, type DraftingWizardResult } from '@/components/ai/AiDraftingWizardModal';
 import { Sidebar, type SidebarTab } from '@/components/layout/Sidebar';
 import { StatusBar } from '@/components/layout/StatusBar';
 import { EditorToolbar } from '@/components/editor/EditorToolbar';
@@ -26,7 +27,8 @@ import {
   loadTemplateDraftState,
   saveTemplateDraftState,
 } from '@/templates/form-draft-store';
-import { getTemplateById } from '@/templates/catalog';
+import { getTemplateById, isOfficialTemplateVerified } from '@/templates/catalog';
+import { renderDraftingWizardTemplate } from '@/ai/drafting-wizard';
 import type { AdministrativeTemplate, TemplateFormValues } from '@/templates';
 
 type WorkspaceUser = { username: string; role: 'user' | 'superadmin' };
@@ -52,6 +54,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<SidebarTab>('audit');
   const [showOnboarding, setShowOnboarding] = useState(true);
+  const [aiDraftingWizardOpen, setAiDraftingWizardOpen] = useState(false);
 
   // Lifted Template Form State
   const initialDraftRef = useRef(loadTemplateDraftState());
@@ -171,6 +174,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const spellcheckErrorRef = useRef<string | null>(null);
   const dictionaryErrorRef = useRef<string | null>(null);
   const sidebarToggleRef = useRef<HTMLButtonElement>(null);
+  const aiDraftingTriggerRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [wordCount, setWordCount] = useState(0);
   const [paragraphCount, setParagraphCount] = useState(1);
@@ -832,6 +836,41 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     showToast(`Đã tạo văn bản từ mẫu "${template.title}"`);
   };
 
+  const handleApplyDraftingWizard = (result: DraftingWizardResult): boolean => {
+    if (!editor) {
+      showToast('Trình soạn thảo A4 chưa sẵn sàng. Bản nháp vẫn còn trong cửa sổ này.');
+      return false;
+    }
+
+    const template = getTemplateById(result.templateId);
+    if (!template || !isOfficialTemplateVerified(template)) {
+      showToast('Mẫu đã chọn không còn ở trạng thái kiểm chứng hợp lệ. Bản nháp vẫn được giữ lại.');
+      return false;
+    }
+
+    let nextDocument;
+    try {
+      nextDocument = renderDraftingWizardTemplate(template.id, result.fields, result.body);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Không thể dựng mẫu A4 đã chọn.');
+      return false;
+    }
+
+    if (editor.getText().trim() && !window.confirm('A4 hiện tại đã có nội dung. Áp dụng mẫu mới sẽ thay thế nội dung đó. Bạn có muốn tiếp tục?')) {
+      return false;
+    }
+
+    editor.commands.setContent(nextDocument, { emitUpdate: true });
+    setSelectedTemplate(template);
+    setTemplateFormValues(result.fields);
+    setDraftsByTemplate((current) => ({ ...current, [template.id]: result.fields }));
+    setShowOnboarding(false);
+    setSidebarOpen(true);
+    setActiveTab('templates');
+    showToast('Đã áp dụng mẫu và nội dung đã duyệt vào A4.');
+    return true;
+  };
+
   const handleApplySafeFix = () => {
     if (!editor) return;
     applySafeFixes(editor, issues);
@@ -893,6 +932,8 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
         }}
         onToggleSidebar={() => setSidebarOpen((open) => !open)}
         sidebarToggleRef={sidebarToggleRef}
+        aiDraftingTriggerRef={aiDraftingTriggerRef}
+        onOpenAiDrafting={() => setAiDraftingWizardOpen(true)}
         onNewDocument={handleNewDocument}
         onImportDocx={() => fileInputRef.current?.click()}
         onExportDocx={handleExportDocx}
@@ -1014,6 +1055,13 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       </div>
       <StatusBar wordCount={wordCount} paragraphCount={paragraphCount} healthScore={healthScore} issueCount={issueCount}
         activeProfile={activeProfile} profileName={activeProfile} onProfileChange={setProfile} onOpenAudit={() => { setSidebarOpen(true); setActiveTab('audit'); }} />
+      {aiDraftingWizardOpen && (
+        <AiDraftingWizardModal
+          onClose={() => setAiDraftingWizardOpen(false)}
+          onApply={handleApplyDraftingWizard}
+          returnFocusRef={aiDraftingTriggerRef}
+        />
+      )}
     </div>
   );
 }

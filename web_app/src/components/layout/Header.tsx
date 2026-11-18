@@ -10,6 +10,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Sparkles,
   Save,
   Settings,
   Upload,
@@ -31,11 +32,13 @@ export interface HeaderProps {
   onImportDocx: () => void;
   onExportDocx: () => void;
   onOpenSettings: () => void;
+  onOpenAiDrafting?: () => void;
   onSaveToDrive: () => void;
   onSaveAsToDrive: () => void;
   onOpenDrive: () => void;
   onLogout: () => void;
   sidebarToggleRef?: React.Ref<HTMLButtonElement>;
+  aiDraftingTriggerRef?: React.Ref<HTMLButtonElement>;
 }
 
 export function Header({
@@ -51,11 +54,13 @@ export function Header({
   onImportDocx,
   onExportDocx,
   onOpenSettings,
+  onOpenAiDrafting,
   onSaveToDrive,
   onSaveAsToDrive,
   onOpenDrive,
   onLogout,
   sidebarToggleRef,
+  aiDraftingTriggerRef,
 }: HeaderProps) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(documentTitle);
@@ -186,6 +191,21 @@ export function Header({
 
       <div data-testid="header-action-group" className="flex w-full min-w-0 items-center justify-between gap-1 lg:ml-auto lg:w-auto lg:shrink-0 lg:justify-end lg:gap-1">
         <div className="flex min-w-0 items-center gap-1">
+          <Button
+            ref={aiDraftingTriggerRef}
+            type="button"
+            variant="action"
+            size="sm"
+            onClick={() => onOpenAiDrafting?.()}
+            aria-label="Soạn thảo AI"
+            title="Soạn thảo AI"
+            data-testid="header-ai-drafting"
+            className="h-8 shrink-0 gap-1 px-1.5 text-[11px] font-semibold sm:gap-1.5 sm:px-2.5 sm:text-xs"
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <span className="sm:hidden">Soạn AI</span>
+            <span className="hidden sm:inline">Soạn thảo AI</span>
+          </Button>
           <div ref={fileMenuRef} className="relative shrink-0">
             <Button
               ref={fileMenuTriggerRef}

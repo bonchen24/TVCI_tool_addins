@@ -1,0 +1,227 @@
+import type { JSONContent } from '@tiptap/core';
+import type { AiClientConfig, AiProviderName, DraftingRequest } from './types';
+import { getFormSchema } from '@/templates/form-schema';
+import { requireVerifiedTemplate } from '@/templates/catalog';
+import { renderTemplateToTiptapDoc } from '@/templates/engine';
+import type { TemplateFormValues } from '@/templates/types';
+
+export type AiDraftingStyle =
+  | 'formal'
+  | 'concise'
+  | 'plain'
+  | 'persuasive'
+  | 'proofread_only'
+  | 'custom';
+
+export type RealAiProviderName = Exclude<AiProviderName, 'mock'>;
+
+export interface AiDraftingStyleOption {
+  id: AiDraftingStyle;
+  label: string;
+  description: string;
+}
+
+export const AI_DRAFTING_STYLES: AiDraftingStyleOption[] = [
+  { id: 'formal', label: 'Hành chính trang trọng (mặc định)', description: 'Chuẩn mực, đúng thể thức công vụ nhà nước theo Nghị định 30' },
+  { id: 'concise', label: 'Ngắn gọn, súc tích', description: 'Trực diện, cô đọng nội dung, không rườm rà hay lặp ý' },
+  { id: 'plain', label: 'Rõ ràng, dễ hiểu', description: 'Dễ tiếp thu, câu từ tường minh, phù hợp với đối tác và khách hàng' },
+  { id: 'persuasive', label: 'Chặt chẽ, thuyết phục', description: 'Lập luận sắc bén, logic pháp lý vững chắc và mạch lạc' },
+  { id: 'proofread_only', label: 'Giữ nguyên văn phong, chỉ sửa lỗi', description: 'Giữ cấu trúc và từ ngữ ban đầu, chỉ sửa chính tả, ngữ pháp, dấu câu' },
+  { id: 'custom', label: 'Phong cách tùy chỉnh', description: 'Áp dụng theo chỉ dẫn phong cách riêng do người dùng cung cấp' },
+];
+
+export interface BuildDraftingWizardRequestInput {
+  templateId: string;
+  sourceText: string;
+  currentDraft: string;
+  style: AiDraftingStyle;
+  customStyle?: string;
+  instruction: string;
+  provider: RealAiProviderName;
+  apiKey: string;
+  selectedText?: string;
+}
+
+const STYLE_INSTRUCTIONS: Record<AiDraftingStyle, string> = {
+  formal: 'hành chính trang trọng, chuẩn mực và rõ ràng theo thể thức công vụ',
+  concise: 'ngắn gọn, súc tích, trực diện và không lặp ý',
+  plain: 'rõ ràng, dễ hiểu, tường minh và phù hợp với người nhận văn bản',
+  persuasive: 'chặt chẽ, mạch lạc, lập luận thuyết phục và có tính logic cao',
+  proofread_only: 'giữ nguyên tối đa văn phong ban đầu của người viết, chỉ soát và sửa lỗi chính tả, ngữ pháp, dấu câu và trật tự từ',
+  custom: 'phong cách tùy chỉnh theo yêu cầu của người dùng',
+};
+
+const BODY_FIELD_BY_SCHEMA: Record<string, string> = {
+  quyet_dinh: 'QUYET_DINH_DIEU',
+  to_trinh: 'NOI_DUNG_DE_XUAT',
+  bao_cao: 'KET_QUA',
+  ke_hoach: 'NOI_DUNG_KE_HOACH',
+  bien_ban: 'DIEN_BIEN',
+  thu_moi: 'THOI_GIAN_DIA_DIEM',
+};
+
+/**
+ * Trích xuất người nhận từ dòng hoặc khối "Kính gửi:".
+ * Hỗ trợ cả 2 dạng:
+ * 1. Kính gửi: Đơn vị A (cùng dòng)
+ * 2. Kính gửi:\n- Đơn vị A\n- Đơn vị B (khối nhiều dòng)
+ * Đồng thời loại trừ các câu chào hỏi như "xin gửi lời chào", "kính gửi lời cảm ơn/lời chúc".
+ */
+export function extractExplicitRecipients(sourceText: string): string[] {
+  const lines = sourceText.split(/\r?\n/u);
+  const recipients: string[] = [];
+  let inRecipientBlock = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const rawLine = lines[i];
+    const line = rawLine.trim();
+    if (!line) {
+      if (inRecipientBlock) {
+        inRecipientBlock = false;
+      }
+      continue;
+    }
+
+    const headerMatch = line.match(/^Kính\s+gửi\s*:\s*(.*)$/iu);
+    if (headerMatch) {
+      const rest = headerMatch[1].trim();
+      // Loại trừ các câu như "xin gửi lời chào", "kính gửi lời cảm ơn", "kính gửi lời chúc"
+      if (/^(?:lời\s+(?:chào|chúc|cảm\s+ơn)|lời\s+tri\s+ân)/iu.test(rest)) {
+        inRecipientBlock = false;
+        continue;
+      }
+
+      if (rest) {
+        const parts = rest
+          .split(/[;\n]/u)
+          .map((part) => part.replace(/^[-+*•·\s]+|[.\s]+$/gu, '').trim())
+          .filter(Boolean);
+        recipients.push(...parts);
+        inRecipientBlock = false;
+      } else {
+        inRecipientBlock = true;
+      }
+      continue;
+    }
+
+    if (inRecipientBlock) {
+      // Dừng lại nếu gặp tiêu đề khác
+      if (/^(?:v\/v|về\s+việc|căn\s+cứ|số\s*:|ngày\s+\d)/iu.test(line)) {
+        inRecipientBlock = false;
+        continue;
+      }
+
+      // Loại bỏ nếu câu là một câu văn dài kết thúc bằng dấu chấm và bắt đầu bằng đại từ/động từ thông thường
+      const cleaned = line.replace(/^[-+*•·\d.)\s]+|[.\s;]+$/gu, '').trim();
+      if (/^(?:chúng\s+tôi|nhân\s+dịp|tiếp\s+nhận|thực\s+hiện|căn\s+cứ)/iu.test(cleaned)) {
+        inRecipientBlock = false;
+        continue;
+      }
+
+      if (cleaned) {
+        recipients.push(cleaned);
+      }
+    }
+  }
+
+  return Array.from(new Set(recipients));
+}
+
+/** Trích xuất trích yếu nội dung từ dòng V/v: hoặc Về việc: nếu có */
+export function extractExplicitSubject(sourceText: string): string {
+  const match = sourceText.match(/^\s*(?:V\/v|Về\s+việc)\s*:\s*(.+?)\s*$/imu);
+  return match?.[1]?.trim() ? match[1].trim() : '';
+}
+
+/** Khởi tạo các trường biểu mẫu với dữ kiện tối thiểu an toàn được trích xuất */
+export function createInitialDraftFields(templateId: string, sourceText: string): Record<string, string> {
+  const template = requireVerifiedTemplate(templateId);
+  const schema = getFormSchema(template.schemaId);
+  if (!schema) throw new Error(`Không tìm thấy biểu mẫu cho mẫu ${template.name}.`);
+
+  const values = Object.fromEntries(schema.fields.map((field) => [field.id, ''])) as Record<string, string>;
+  const recipientField = schema.fields.find((field) => field.id === 'KINH_GUI');
+  const recipients = extractExplicitRecipients(sourceText);
+  if (recipientField && recipients.length > 0) {
+    values.KINH_GUI = recipients.join('\n');
+  }
+
+  const subjectField = schema.fields.find((field) => field.id === 'TRICH_YEU');
+  const subject = extractExplicitSubject(sourceText);
+  if (subjectField && subject) {
+    values.TRICH_YEU = subject;
+  }
+
+  return values;
+}
+
+export function buildDraftingWizardRequest(input: BuildDraftingWizardRequestInput): DraftingRequest {
+  const template = requireVerifiedTemplate(input.templateId);
+  const instruction = input.instruction.trim();
+  const styleInstruction = input.style === 'custom' && input.customStyle?.trim()
+    ? `phong cách riêng: "${input.customStyle.trim()}"`
+    : STYLE_INSTRUCTIONS[input.style];
+
+  const userPromptLines = [
+    `Soạn phần nội dung văn bản hành chính theo văn phong ${styleInstruction}.`,
+    'YÊU CẦU BẢO TOÀN DỮ KIỆN TUYỆT ĐỐI:',
+    '- Giữ nguyên đầy đủ và chính xác tất cả tên riêng, tên cơ quan/đơn vị, mã số model, thông số kỹ thuật, số liệu, số lượng thiết bị và ngày tháng có trong nguồn.',
+    '- Không được sửa đổi hoặc rút gọn mã ký hiệu kỹ thuật/model (ví dụ giữ nguyên mã như EURO-415CBG, EURO- 498WPM).',
+    '- Không được nhầm lẫn ngày tiếp nhận hồ sơ với ngày ban hành văn bản. Ngày nhận hồ sơ là dữ kiện diễn biến công việc, không phải ngày ký ban hành.',
+    '- Không tự ý tạo căn cứ pháp lý, số văn bản, ngày ban hành hoặc dữ kiện chưa có trong nguồn; trường còn thiếu để người dùng hoàn thiện.',
+    '- Không tự ý bổ sung kết luận làm thay đổi bản chất thông tin đã được cung cấp.',
+    '- Chỉ lấy người nhận văn bản từ dòng hoặc khối "Kính gửi:". Không nhầm các câu chào hỏi như "xin gửi lời chào" với nơi nhận văn bản.',
+    '- Không lặp lại phần quốc hiệu, tiêu ngữ, khối ký hoặc các thành phần đã có sẵn trong biểu mẫu chính thức.',
+  ];
+
+  if (input.selectedText?.trim()) {
+    userPromptLines.push(
+      `NGƯỜI DÙNG YÊU CẦU CHỈ VIẾT LẠI ĐOẠN ĐƯỢC CHỌN SAU ĐÂY TRONG TOÀN BỘ BẢN THẢO:\n"${input.selectedText.trim()}"\nChỉ viết lại đoạn này cho phù hợp với phong cách và ngữ cảnh toàn bài, giữ nguyên các đoạn còn lại.`
+    );
+  } else if (input.currentDraft.trim()) {
+    userPromptLines.push(
+      'Đề xuất một phiên bản chỉnh sửa từ bản nháp hiện tại đã được người dùng chỉnh sửa, giữ nguyên các dữ kiện đã có.'
+    );
+  } else {
+    userPromptLines.push('Tạo bản nháp đầu tiên chỉ từ dữ kiện trong nguồn.');
+  }
+
+  if (instruction) {
+    userPromptLines.push(`Yêu cầu chỉnh sửa của người dùng: ${instruction}`);
+  }
+
+  const context = [
+    'NỘI DUNG NGUỒN DO NGƯỜI DÙNG CUNG CẤP (giữ nguyên toàn văn):',
+    input.sourceText,
+    input.currentDraft.trim()
+      ? `BẢN NHÁP ĐANG ĐƯỢC NGƯỜI DÙNG RÀ SOÁT / CHỈNH SỬA:\n${input.currentDraft}`
+      : '',
+  ].filter(Boolean).join('\n\n');
+
+  const config: AiClientConfig = {
+    provider: input.provider,
+    apiKey: input.apiKey.trim(),
+  };
+
+  return {
+    docType: template.schemaId,
+    section: 'noi_dung',
+    userPrompt: userPromptLines.join('\n'),
+    context,
+    config,
+  };
+}
+
+/** Render reviewed values and body using only the selected verified template. */
+export function renderDraftingWizardTemplate(
+  templateId: string,
+  fields: TemplateFormValues,
+  body: string
+): JSONContent {
+  const template = requireVerifiedTemplate(templateId);
+  const values: TemplateFormValues = {
+    ...fields,
+    [BODY_FIELD_BY_SCHEMA[template.schemaId] || 'NOI_DUNG']: body,
+  };
+  return renderTemplateToTiptapDoc(template, values);
+}

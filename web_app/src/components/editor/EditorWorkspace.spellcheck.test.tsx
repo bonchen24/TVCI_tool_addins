@@ -41,7 +41,7 @@ vi.mock('@/spellcheck/dictionary', () => ({
   }),
 }));
 vi.mock('@/components/layout/Header', () => ({
-  Header: ({ documentTitle, driveConnected, isSaved, onTitleChange, onExportDocx, onSaveToDrive, onSaveAsToDrive }: { documentTitle: string; driveConnected: boolean; isSaved: boolean; onTitleChange: (title: string) => void; onExportDocx: () => void; onSaveToDrive: () => void; onSaveAsToDrive: () => void }) => (
+  Header: ({ documentTitle, driveConnected, isSaved, onTitleChange, onExportDocx, onSaveToDrive, onSaveAsToDrive, onOpenAiDrafting }: { documentTitle: string; driveConnected: boolean; isSaved: boolean; onTitleChange: (title: string) => void; onExportDocx: () => void; onSaveToDrive: () => void; onSaveAsToDrive: () => void; onOpenAiDrafting?: () => void }) => (
     <div>
       <output data-testid="document-title">{documentTitle}</output>
       <output data-testid="drive-connected">{driveConnected ? 'connected' : 'disconnected'}</output>
@@ -50,6 +50,7 @@ vi.mock('@/components/layout/Header', () => ({
       <button type="button" data-testid="change-title" onClick={() => onTitleChange('Draft title.docx')}>Change title</button>
       <button type="button" data-testid="export-docx" onClick={onExportDocx}>Xuất DOCX</button>
       <button type="button" data-testid="save-drive" onClick={onSaveToDrive}>Lưu Drive</button>
+      <button type="button" data-testid="open-ai-drafting" onClick={() => onOpenAiDrafting?.()}>Soạn thảo AI</button>
     </div>
   ),
 }));
@@ -143,6 +144,39 @@ describe('EditorWorkspace spell-check integration', () => {
       }
       return new Response(JSON.stringify({ success: true, resource: { fileId: 'drive-1' } }), { status: 200 });
     }));
+  });
+
+  it('opens AI drafting from the workspace and keeps the reviewed draft when overwrite is declined', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
+    await waitFor(() => expect(screen.getByTestId('editor-text')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('edit-document'));
+    fireEvent.click(screen.getByTestId('open-ai-drafting'));
+
+    expect(screen.getByRole('dialog', { name: 'Soạn thảo văn bản bằng AI' })).toBeVisible();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Mẫu văn bản chính thức' }), { target: { value: 'tvci-cv' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp theo' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nội dung nguồn' }), { target: { value: 'Kính gửi: Công ty A\nKính gửi: Trung tâm B' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục soạn thủ công' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp theo' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Bản nháp nội dung' }), { target: { value: 'Nội dung đã duyệt trong wizard.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp theo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và tạo văn bản' }));
+
+    expect(confirmSpy).toHaveBeenCalledOnce();
+    expect(screen.getByRole('dialog', { name: 'Soạn thảo văn bản bằng AI' })).toBeVisible();
+    expect(screen.getByTestId('editor-text')).toHaveTextContent('!');
+    expect(screen.getByText('Nội dung đã duyệt trong wizard.')).toBeVisible();
+
+    confirmSpy.mockReturnValue(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và tạo văn bản' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Soạn thảo văn bản bằng AI' })).not.toBeInTheDocument());
+    expect(screen.getByTestId('editor-text')).toHaveTextContent('Công ty A');
+    expect(screen.getByTestId('editor-text')).toHaveTextContent('Trung tâm B');
+    expect(screen.getByTestId('editor-text')).toHaveTextContent('Nội dung đã duyệt trong wizard.');
+    expect(screen.getByTestId('export-docx')).toBeInTheDocument();
+    confirmSpy.mockRestore();
   });
 
   it('refreshes formatting state after a selection-only editor transaction', async () => {

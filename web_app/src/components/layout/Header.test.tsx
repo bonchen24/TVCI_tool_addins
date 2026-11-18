@@ -17,6 +17,7 @@ function renderHeader(overrides: Partial<HeaderProps> = {}) {
     onImportDocx: vi.fn(),
     onExportDocx: vi.fn(),
     onOpenSettings: vi.fn(),
+    onOpenAiDrafting: vi.fn(),
     onSaveToDrive: vi.fn(),
     onSaveAsToDrive: vi.fn(),
     onOpenDrive: vi.fn(),
@@ -106,6 +107,16 @@ describe('Header responsive actions', () => {
 
     expect(props.onSaveToDrive).toHaveBeenCalledOnce();
     expect(props.onExportDocx).toHaveBeenCalledOnce();
+  });
+
+  it('opens AI drafting from a prominent workspace action', () => {
+    const onOpenAiDrafting = vi.fn();
+    renderHeader({ onOpenAiDrafting });
+
+    expect(screen.getByTestId('header-ai-drafting')).toHaveTextContent('Soạn AI');
+    fireEvent.click(screen.getByRole('button', { name: 'Soạn thảo AI' }));
+
+    expect(onOpenAiDrafting).toHaveBeenCalledOnce();
   });
 
   it('keeps the OAuth connection link available when Drive is disconnected', () => {

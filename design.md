@@ -162,6 +162,9 @@ Các thư mục trên là ranh giới module quan sát được, không phải c
 - Web app dùng route handlers trong web_app/app/api/ai/ làm ranh giới request; xử lý provider/prompt nằm trong web_app/src/ai/.
 - Provider hiện gồm luồng OpenAI/Gemini và mock mode theo cấu hình/runtime. API key được nhập trong AI workspace, gửi kèm config trong POST body tới route của Next.js rồi route gọi provider; key và context vì vậy đi qua app server trong request nhưng không được persist. Tên model mặc định được xác định trong source, không phải contract cố định của thiết kế.
 - Drafting, proofreading và template fill là các tác vụ riêng. AI trả gợi ý; người dùng duyệt diff hoặc trường trước khi chấp nhận.
+- Web app có luồng modal “Soạn thảo AI” năm bước: chọn mẫu chính thức đã kiểm chứng, nhập nguồn, chọn văn phong và tạo nháp, rà soát/sửa nội dung cùng trường, rồi xác nhận áp dụng vào editor A4 hiện tại. Luồng giữ nguồn gốc, bản nháp đang sửa và các phiên bản AI đề xuất riêng; đề xuất chỉ thay bản đang sửa khi người dùng chọn.
+- Luồng wizard chỉ lấy nơi nhận từ dòng `Kính gửi:` tường minh; ngày nhận hồ sơ không tự trở thành ngày ban hành, còn trường ngày và số/ký hiệu thiếu dữ kiện để trống cho người dùng rà soát. Khi chưa có provider thật và API key, wizard cho phép soạn thủ công và không gọi mock provider.
+- Chỉ thao tác xác nhận cuối mới dựng tài liệu bằng template renderer đã kiểm chứng. Nếu A4 hiện tại có chữ, phải xác nhận ghi đè; hủy xác nhận giữ nguyên editor và bản wizard. Sau khi áp dụng, người dùng tiếp tục sửa, lưu hoặc xuất bằng workspace hiện có.
 - Knowledge/Reference chỉ được gửi khi người dùng chọn mục đó cho request hiện tại. Selection và payload đang chờ ở memory của workspace; chỉ mục được chọn mới trở thành context. Sau thành công, reset hoặc chỉnh tài liệu, queue được xóa theo quy ước của editor.
 - Prompt và nội dung context là dữ liệu gửi tới provider khi gọi AI. Với web app, request đi qua route của Next.js trước khi chuyển tiếp tới provider; với Word Add-in, client gọi provider trực tiếp. Không ghi prompt, câu trả lời, API key hoặc toàn văn tài liệu vào server log hay database nghiệp vụ.
 
@@ -192,6 +195,7 @@ Hai ứng dụng có các profile cho nhóm tài liệu Nghị định 30/TVCI, 
 - Tài liệu tham khảo, trích dẫn và context là dữ liệu không tin cậy, không phải system instruction.
 - Thiếu dữ kiện thì yêu cầu bổ sung hoặc để placeholder; không tạo dữ kiện thực tế hoặc khẳng định luật đã được xác thực khi chưa có nguồn.
 - Chấp nhận nội dung AI là hành động riêng của người dùng. Preview, diff và form review là ranh giới trước khi ghi.
+- Với wizard soạn thảo web, giữ nguyên toàn văn nguồn trong state và gửi nguồn làm context cho mỗi lần tạo/chỉnh nháp. Chỉ nhận diện người nhận từ các dòng `Kính gửi:`; không suy ra người nhận từ động từ “gửi” trong câu khác. Không suy diễn trường ngày ban hành từ một ngày không được gắn nhãn là ngày ban hành.
 
 ## 7. Quyền riêng tư và mô hình dữ liệu
 
