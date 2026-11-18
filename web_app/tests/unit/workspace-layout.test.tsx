@@ -228,4 +228,22 @@ describe('Workspace sidebar layout and interaction', () => {
     });
     expect(panel.className).toContain('overflow-x-hidden');
   });
+
+  it('renders a vertical resizer separator between sidebar and editor with keyboard support', () => {
+    renderWorkspace();
+
+    const separator = screen.getByRole('separator', { name: 'Điều chỉnh tỉ lệ chiều ngang thanh nhập liệu' });
+    expect(separator).toBeInTheDocument();
+    expect(separator).toHaveAttribute('aria-orientation', 'vertical');
+    expect(separator).toHaveAttribute('aria-valuenow', '336');
+
+    fireEvent.keyDown(separator, { key: 'ArrowRight' });
+    expect(separator).toHaveAttribute('aria-valuenow', '352');
+
+    fireEvent.keyDown(separator, { key: 'ArrowLeft' });
+    expect(separator).toHaveAttribute('aria-valuenow', '336');
+
+    fireEvent.doubleClick(separator);
+    expect(separator).toHaveAttribute('aria-valuenow', '336');
+  });
 });

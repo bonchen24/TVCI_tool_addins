@@ -74,6 +74,76 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     });
   }, [selectedTemplate, templateFormValues, draftsByTemplate]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const DEFAULT_SIDEBAR_WIDTH = 336;
+  const MIN_SIDEBAR_WIDTH = 280;
+  const MAX_SIDEBAR_WIDTH = 640;
+  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR_WIDTH);
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('tvci_sidebar_width'));
+      if (!Number.isNaN(saved) && saved >= MIN_SIDEBAR_WIDTH && saved <= MAX_SIDEBAR_WIDTH) {
+        setSidebarWidth(saved);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isResizingSidebar) return;
+
+    const handlePointerMove = (event: MouseEvent) => {
+      const maxAllowed = Math.min(MAX_SIDEBAR_WIDTH, Math.floor(window.innerWidth * 0.55));
+      const clamped = Math.max(MIN_SIDEBAR_WIDTH, Math.min(event.clientX, Math.max(MIN_SIDEBAR_WIDTH, maxAllowed)));
+      setSidebarWidth(clamped);
+    };
+
+    const handlePointerUp = () => {
+      setIsResizingSidebar(false);
+    };
+
+    window.addEventListener('mousemove', handlePointerMove);
+    window.addEventListener('mouseup', handlePointerUp);
+    return () => {
+      window.removeEventListener('mousemove', handlePointerMove);
+      window.removeEventListener('mouseup', handlePointerUp);
+    };
+  }, [isResizingSidebar]);
+
+  useEffect(() => {
+    if (isResizingSidebar) return;
+    try {
+      if (sidebarWidth === DEFAULT_SIDEBAR_WIDTH) {
+        window.localStorage.removeItem('tvci_sidebar_width');
+      } else {
+        window.localStorage.setItem('tvci_sidebar_width', String(sidebarWidth));
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [isResizingSidebar, sidebarWidth]);
+
+  const startResizingSidebar = useCallback((event: React.MouseEvent) => {
+    event.preventDefault();
+    setIsResizingSidebar(true);
+  }, []);
+
+  const resetSidebarWidth = useCallback(() => {
+    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+  }, []);
+
+  const handleResizerKeyDown = useCallback((event: React.KeyboardEvent) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setSidebarWidth((prev) => Math.max(MIN_SIDEBAR_WIDTH, prev - 16));
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      const maxAllowed = typeof window !== 'undefined' ? Math.min(MAX_SIDEBAR_WIDTH, Math.floor(window.innerWidth * 0.55)) : MAX_SIDEBAR_WIDTH;
+      setSidebarWidth((prev) => Math.min(Math.max(MIN_SIDEBAR_WIDTH, maxAllowed), prev + 16));
+    }
+  }, []);
   const [selectedAiResources, setSelectedAiResources] = useState<ResourceEntry[]>([]);
   const [spellcheckIssues, setSpellcheckIssues] = useState<SpellcheckIssue[]>([]);
   const [selectedSpellcheckIssueId, setSelectedSpellcheckIssueId] = useState<string | null>(null);
@@ -799,7 +869,12 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
 
   return (
     <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-slate-100">
-      {toastMessage && <div role="status" aria-live="polite" className="pointer-events-none absolute inset-x-3 bottom-8 top-auto z-20 flex justify-end sm:inset-x-4 xl:bottom-10 xl:left-[336px] xl:right-4">
+      {toastMessage && <div
+        role="status"
+        aria-live="polite"
+        style={sidebarOpen && sidebarWidth !== DEFAULT_SIDEBAR_WIDTH ? ({ '--toast-left': `${sidebarWidth}px` } as React.CSSProperties) : undefined}
+        className={`pointer-events-none absolute inset-x-3 bottom-8 top-auto z-20 flex justify-end sm:inset-x-4 xl:bottom-10 xl:left-[336px] xl:right-4 ${sidebarOpen && sidebarWidth !== DEFAULT_SIDEBAR_WIDTH ? 'xl:!left-[var(--toast-left)]' : ''}`}
+      >
         <span className="max-w-full break-words rounded-full border border-slate-700 bg-slate-900 px-4 py-2 text-right text-xs font-semibold text-white shadow-lg">{toastMessage}</span>
       </div>}
       <input type="file" ref={fileInputRef} accept=".docx" className="hidden" onChange={handleFileChange} />
@@ -827,12 +902,13 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
         onLogout={() => void handleLogout()}
         onOpenSettings={() => showToast('Cài đặt AI có trong bảng Trợ lý AI')}
       />
-      <div className="relative flex flex-1 overflow-hidden">
+      <div className={`relative flex flex-1 overflow-hidden ${isResizingSidebar ? 'select-none cursor-col-resize' : ''}`}>
         <Sidebar
           isOpen={sidebarOpen}
           activeTab={activeTab}
           onTabChange={setActiveTab}
           onClose={() => setSidebarOpen(false)}
+          width={sidebarWidth}
           isGuest={user.username === 'khach'}
           selectedTemplate={selectedTemplate}
           onSelectTemplate={(tpl) => {
@@ -870,6 +946,24 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           onRemoveSelectedContextItem={handleRemoveSelectedContextItem}
           onSelectedContextConsumed={handleSelectedContextConsumed}
         />
+        {sidebarOpen && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Điều chỉnh tỉ lệ chiều ngang thanh nhập liệu"
+            aria-valuemin={MIN_SIDEBAR_WIDTH}
+            aria-valuemax={MAX_SIDEBAR_WIDTH}
+            aria-valuenow={sidebarWidth}
+            tabIndex={0}
+            title="Kéo để thay đổi chiều rộng · Nhấp đúp để đặt lại mặc định"
+            onMouseDown={startResizingSidebar}
+            onDoubleClick={resetSidebarWidth}
+            onKeyDown={handleResizerKeyDown}
+            className="hidden xl:flex w-1.5 shrink-0 cursor-col-resize items-center justify-center bg-slate-200/70 transition-colors hover:bg-primary-400 active:bg-primary-500 focus-visible:outline-none focus-visible:bg-primary-500 group"
+          >
+            <div className="h-8 w-0.5 rounded-full bg-slate-400/70 group-hover:bg-white transition-colors" />
+          </div>
+        )}
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100">
           {(offeredRecoverySnapshots.length > 0 || recoveryMessage) && <section aria-label="Local recovery" className="mx-3 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 sm:mx-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">

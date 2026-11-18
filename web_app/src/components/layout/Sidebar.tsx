@@ -61,6 +61,7 @@ export interface SidebarProps {
   activeTab: SidebarTab;
   onTabChange: (tab: SidebarTab) => void;
   onClose: () => void;
+  width?: number;
   isGuest?: boolean;
   issueCount?: number;
   healthScore?: number;
@@ -137,6 +138,7 @@ export function Sidebar({
   activeTab,
   onTabChange,
   onClose,
+  width,
   isGuest = false,
   issueCount = 0,
   healthScore,
@@ -472,7 +474,11 @@ export function Sidebar({
       <aside
         id="workspace-sidebar"
         aria-label="Bảng công cụ"
-        className="fixed top-[5.5rem] bottom-0 left-0 z-40 flex h-[calc(100dvh-5.5rem)] min-h-0 w-[min(88vw,360px)] min-w-0 shrink-0 flex-col overflow-x-hidden border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[336px] xl:shadow-none"
+        style={width && width !== 336 ? ({ '--sidebar-width': `${width}px` } as React.CSSProperties) : undefined}
+        className={cn(
+          'fixed top-[5.5rem] bottom-0 left-0 z-40 flex h-[calc(100dvh-5.5rem)] min-h-0 w-[min(88vw,360px)] min-w-0 shrink-0 flex-col overflow-x-hidden border-r border-slate-200 bg-white shadow-xl transition-transform duration-200 xl:static xl:inset-auto xl:z-auto xl:h-full xl:w-[336px] xl:shadow-none',
+          width && width !== 336 && 'xl:!w-[var(--sidebar-width)]',
+        )}
       >
       {/* 5-Tab Header Bar */}
       <div className="relative h-[62px] min-w-0 shrink-0 border-b border-slate-200 bg-slate-50/70 px-1.5">
