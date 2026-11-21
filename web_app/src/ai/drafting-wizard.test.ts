@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AI_PROVIDER_MODELS,
   buildDraftingWizardRequest,
   createInitialDraftFields,
+  getDefaultModelForProvider,
   renderDraftingWizardTemplate,
 } from './drafting-wizard';
 
@@ -106,5 +108,28 @@ describe('AI drafting wizard template safety', () => {
     expect(request.userPrompt).toContain('Đoạn 2 cần rút gọn.');
     expect(request.context).toContain('Đoạn 1.\nĐoạn 2 cần rút gọn.');
     expect(request.config).toEqual({ provider: 'gemini', apiKey: 'real-key' });
+  });
+
+  it('configures and defaults AI models appropriately for each provider', () => {
+    expect(getDefaultModelForProvider('gemini')).toBe('gemini-2.0-flash');
+    expect(getDefaultModelForProvider('openai')).toBe('gpt-4o-mini');
+    expect(AI_PROVIDER_MODELS.gemini.some((m) => m.isRecommended)).toBe(true);
+    expect(AI_PROVIDER_MODELS.openai.some((m) => m.isRecommended)).toBe(true);
+
+    const reqWithModel = buildDraftingWizardRequest({
+      templateId: 'tvci-cv',
+      sourceText,
+      currentDraft: '',
+      style: 'formal',
+      instruction: '',
+      provider: 'gemini',
+      apiKey: 'test-key',
+      model: 'gemini-1.5-pro',
+    });
+    expect(reqWithModel.config).toEqual({
+      provider: 'gemini',
+      apiKey: 'test-key',
+      model: 'gemini-1.5-pro',
+    });
   });
 });

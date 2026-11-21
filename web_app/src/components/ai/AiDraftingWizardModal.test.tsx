@@ -208,4 +208,90 @@ describe('AI drafting wizard modal', () => {
     expect(onClose).not.toHaveBeenCalled();
     confirmSpy.mockRestore();
   });
+
+  it('renders quick API key link and toggles quick guide', () => {
+    render(<AiDraftingWizardModal onClose={vi.fn()} onApply={vi.fn()} />);
+    selectTemplateAndPasteSource();
+
+    // Default provider is OpenAI
+    const link = screen.getByRole('link', { name: /Lấy API key OpenAI/i });
+    expect(link).toHaveAttribute('href', 'https://platform.openai.com/api-keys');
+    expect(link).toHaveAttribute('target', '_blank');
+
+    // Switch provider to Gemini
+    fireEvent.change(screen.getByLabelText('Nhà cung cấp AI'), { target: { value: 'gemini' } });
+    const geminiLink = screen.getByRole('link', { name: /Lấy API key Gemini/i });
+    expect(geminiLink).toHaveAttribute('href', 'https://aistudio.google.com/app/apikey');
+
+    // Toggle quick guide
+    const guideBtn = screen.getByRole('button', { name: 'Hướng dẫn nhanh cách lấy API key' });
+    expect(screen.queryByText(/Hướng dẫn lấy API key Google Gemini/i)).not.toBeInTheDocument();
+
+    fireEvent.click(guideBtn);
+    expect(screen.getByText(/Hướng dẫn lấy API key Google Gemini/i)).toBeInTheDocument();
+    expect(screen.getByText(/Đăng nhập tài khoản Google và nhấn "Create API key"/i)).toBeInTheDocument();
+
+    // Close guide
+    fireEvent.click(screen.getByRole('button', { name: 'Đóng hướng dẫn' }));
+    expect(screen.queryByText(/Hướng dẫn lấy API key Google Gemini/i)).not.toBeInTheDocument();
+  });
+
+  it('allows selecting AI model, shows recommendations and supports custom model ID', () => {
+    render(<AiDraftingWizardModal onClose={vi.fn()} onApply={vi.fn()} />);
+    selectTemplateAndPasteSource();
+
+    // Default provider is OpenAI, model defaults to gpt-4o-mini
+    const modelSelect = screen.getByLabelText('Mô hình AI');
+    expect(modelSelect).toHaveValue('gpt-4o-mini');
+    expect(screen.getByText('★ Khuyên dùng')).toBeInTheDocument();
+
+    // Switch to Gemini: model switches to gemini-2.0-flash
+    fireEvent.change(screen.getByLabelText('Nhà cung cấp AI'), { target: { value: 'gemini' } });
+    expect(modelSelect).toHaveValue('gemini-2.0-flash');
+
+    // Switch model within Gemini to gemini-1.5-pro
+    fireEvent.change(modelSelect, { target: { value: 'gemini-1.5-pro' } });
+    expect(modelSelect).toHaveValue('gemini-1.5-pro');
+
+    // Select custom model option
+    fireEvent.change(modelSelect, { target: { value: '__custom__' } });
+    const customInput = screen.getByLabelText('Mã model tùy chỉnh');
+    expect(customInput).toBeInTheDocument();
+
+    fireEvent.change(customInput, { target: { value: 'gemini-exp-1206' } });
+    expect(customInput).toHaveValue('gemini-exp-1206');
+  });
+
+  it('discovers and refreshes usable models from the API for the entered key', async () => {
+    const fetchMock = vi.fn().mockImplementation(async (url: string) => {
+      if (url === '/api/ai/models') {
+        return new Response(JSON.stringify({
+          models: ['gpt-4o', 'gpt-4o-mini', 'o3-mini'],
+          recommended: 'gpt-4o',
+        }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({}), { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AiDraftingWizardModal onClose={vi.fn()} onApply={vi.fn()} />);
+    selectTemplateAndPasteSource();
+
+    const refreshBtn = screen.getByRole('button', { name: 'Kiểm tra và làm mới danh sách mô hình' });
+    expect(refreshBtn).toBeDisabled();
+
+    // Enter API key
+    fireEvent.change(screen.getByLabelText('Khóa API'), { target: { value: 'sk-real-user-key' } });
+    expect(refreshBtn).toBeEnabled();
+
+    // Click refresh
+    fireEvent.click(refreshBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Đã làm mới 3 mô hình khả dụng từ API/i)).toBeInTheDocument();
+    });
+
+    const modelSelect = screen.getByLabelText('Mô hình AI');
+    expect(modelSelect).toHaveValue('gpt-4o');
+  });
 });

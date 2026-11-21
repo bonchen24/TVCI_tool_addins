@@ -21,6 +21,73 @@ export interface AiDraftingStyleOption {
   description: string;
 }
 
+export interface AiModelOption {
+  id: string;
+  name: string;
+  description: string;
+  isRecommended?: boolean;
+}
+
+export const AI_PROVIDER_MODELS: Record<RealAiProviderName, AiModelOption[]> = {
+  gemini: [
+    {
+      id: 'gemini-2.0-flash',
+      name: 'Gemini 2.0 Flash',
+      description: 'Nhanh, thông minh, tối ưu cho văn bản hành chính (Khuyên dùng)',
+      isRecommended: true,
+    },
+    {
+      id: 'gemini-1.5-flash',
+      name: 'Gemini 1.5 Flash',
+      description: 'Phản hồi nhanh, ổn định, tiết kiệm quota',
+    },
+    {
+      id: 'gemini-1.5-pro',
+      name: 'Gemini 1.5 Pro',
+      description: 'Suy luận chuyên sâu cho tài liệu dài, phức tạp',
+    },
+    {
+      id: 'gemini-2.5-flash',
+      name: 'Gemini 2.5 Flash',
+      description: 'Thế hệ thử nghiệm mới nhất',
+    },
+    {
+      id: 'gemini-2.0-flash-lite',
+      name: 'Gemini 2.0 Flash Lite',
+      description: 'Siêu nhẹ, tốc độ phản hồi tức thì',
+    },
+  ],
+  openai: [
+    {
+      id: 'gpt-4o-mini',
+      name: 'GPT-4o Mini',
+      description: 'Cân bằng tốc độ, chi phí & chất lượng chuẩn mực (Khuyên dùng)',
+      isRecommended: true,
+    },
+    {
+      id: 'gpt-4o',
+      name: 'GPT-4o',
+      description: 'Độ chính xác cao nhất, văn phong hành chính sắc sảo',
+    },
+    {
+      id: 'o3-mini',
+      name: 'o3-mini',
+      description: 'Tư duy lập luận logic và đối chiếu quy phạm',
+    },
+    {
+      id: 'gpt-4-turbo',
+      name: 'GPT-4 Turbo',
+      description: 'Mô hình lớn thế hệ trước',
+    },
+  ],
+};
+
+export function getDefaultModelForProvider(provider: RealAiProviderName): string {
+  const list = AI_PROVIDER_MODELS[provider] || [];
+  const rec = list.find((item) => item.isRecommended);
+  return rec ? rec.id : (list[0]?.id || (provider === 'gemini' ? 'gemini-2.0-flash' : 'gpt-4o-mini'));
+}
+
 export const AI_DRAFTING_STYLES: AiDraftingStyleOption[] = [
   { id: 'formal', label: 'Hành chính trang trọng (mặc định)', description: 'Chuẩn mực, đúng thể thức công vụ nhà nước theo Nghị định 30' },
   { id: 'concise', label: 'Ngắn gọn, súc tích', description: 'Trực diện, cô đọng nội dung, không rườm rà hay lặp ý' },
@@ -39,6 +106,7 @@ export interface BuildDraftingWizardRequestInput {
   instruction: string;
   provider: RealAiProviderName;
   apiKey: string;
+  model?: string;
   selectedText?: string;
 }
 
@@ -201,6 +269,7 @@ export function buildDraftingWizardRequest(input: BuildDraftingWizardRequestInpu
   const config: AiClientConfig = {
     provider: input.provider,
     apiKey: input.apiKey.trim(),
+    ...(input.model?.trim() ? { model: input.model.trim() } : {}),
   };
 
   return {

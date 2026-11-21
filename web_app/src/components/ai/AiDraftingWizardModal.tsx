@@ -5,6 +5,8 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  CircleHelp,
+  ExternalLink,
   History,
   LoaderCircle,
   RotateCcw,
@@ -23,9 +25,12 @@ import { getFormSchema } from '@/templates/form-schema';
 import type { TemplateCategory, TemplateField, TemplateFormValues, TemplateOrganization } from '@/templates/types';
 import {
   AI_DRAFTING_STYLES,
+  AI_PROVIDER_MODELS,
   buildDraftingWizardRequest,
   createInitialDraftFields,
+  getDefaultModelForProvider,
   type AiDraftingStyle,
+  type AiModelOption,
   type RealAiProviderName,
 } from '@/ai/drafting-wizard';
 
@@ -44,6 +49,7 @@ interface WizardState {
   style: AiDraftingStyle;
   customStyle: string;
   provider: RealAiProviderName;
+  model: string;
   apiKey: string;
   body: string;
   candidate: string;
@@ -65,6 +71,7 @@ const EMPTY_STATE: WizardState = {
   style: 'formal',
   customStyle: '',
   provider: 'openai',
+  model: 'gpt-4o-mini',
   apiKey: '',
   body: '',
   candidate: '',
@@ -115,6 +122,10 @@ export function AiDraftingWizardModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileCompareTab, setMobileCompareTab] = useState<'source' | 'draft'>('draft');
   const [selectedRange, setSelectedRange] = useState<{ start: number; end: number } | null>(null);
+  const [showApiKeyGuide, setShowApiKeyGuide] = useState(false);
+  const [discoveredModels, setDiscoveredModels] = useState<Partial<Record<RealAiProviderName, { models: string[]; recommended: string }>>>({});
+  const [discoveringModels, setDiscoveringModels] = useState(false);
+  const [discoveryFeedback, setDiscoveryFeedback] = useState<string | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const draftTextareaRef = useRef<HTMLTextAreaElement>(null);
@@ -125,6 +136,106 @@ export function AiDraftingWizardModal({
   const schema = selectedTemplate ? getFormSchema(selectedTemplate.schemaId) : undefined;
   const fields = schema?.fields ?? [];
   const hasRealKey = isUsableApiKey(state.apiKey);
+
+  const providerKeyInfo = useMemo(() => {
+    if (state.provider === 'gemini') {
+      return {
+        name: 'Google Gemini',
+        shortName: 'Gemini',
+        url: 'https://aistudio.google.com/app/apikey',
+        freeBadge: 'Miễn phí',
+        steps: [
+          'Nhấn "Mở trang lấy API key" bên dưới để truy cập Google AI Studio.',
+          'Đăng nhập tài khoản Google và nhấn "Create API key".',
+          'Sao chép chuỗi khóa và dán vào ô "Khóa API" bên dưới.',
+        ],
+      };
+    }
+    return {
+      name: 'OpenAI',
+      shortName: 'OpenAI',
+      url: 'https://platform.openai.com/api-keys',
+      freeBadge: '',
+      steps: [
+        'Nhấn "Mở trang lấy API key" bên dưới để truy cập OpenAI Platform.',
+        'Đăng nhập tài khoản OpenAI và mở mục "API keys".',
+        'Nhấn "Create new secret key", sao chép chuỗi khóa và dán vào ô "Khóa API" bên dưới.',
+      ],
+    };
+  }, [state.provider]);
+
+  const currentModels: AiModelOption[] = useMemo(() => {
+    const discovered = discoveredModels[state.provider];
+    if (discovered && discovered.models.length > 0) {
+      const known = AI_PROVIDER_MODELS[state.provider] || [];
+      const knownMap = new Map(known.map((m) => [m.id, m]));
+      return discovered.models.map((id) => {
+        const existing = knownMap.get(id);
+        if (existing) {
+          return {
+            ...existing,
+            isRecommended: id === discovered.recommended,
+          };
+        }
+        return {
+          id,
+          name: id,
+          description: id === discovered.recommended ? 'Mô hình tối ưu được đề xuất từ API' : 'Mô hình khả dụng từ tài khoản API của bạn',
+          isRecommended: id === discovered.recommended,
+        };
+      });
+    }
+    return AI_PROVIDER_MODELS[state.provider] || [];
+  }, [state.provider, discoveredModels]);
+  const isKnownModel = currentModels.some((m) => m.id === state.model);
+
+  const handleDiscoverModels = async () => {
+    if (!hasRealKey) {
+      updateState({ error: 'Vui lòng nhập khóa API trước khi kiểm tra danh sách mô hình.' });
+      return;
+    }
+    setDiscoveringModels(true);
+    setDiscoveryFeedback(null);
+    updateState({ error: null });
+
+    try {
+      const response = await fetch('/api/ai/models', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider: state.provider,
+          apiKey: state.apiKey,
+        }),
+      });
+      const data = await response.json() as { models?: string[]; recommended?: string; error?: string };
+      if (!response.ok) {
+        throw new Error(data.error || 'Không thể lấy danh sách mô hình từ API.');
+      }
+      if (!data.models || !data.models.length) {
+        throw new Error('Không tìm thấy mô hình tương thích nào cho API key này.');
+      }
+
+      setDiscoveredModels((prev) => ({
+        ...prev,
+        [state.provider]: { models: data.models!, recommended: data.recommended || data.models![0] },
+      }));
+
+      const nextModel = data.recommended || (data.models.includes(state.model) ? state.model : data.models[0]);
+      updateState({ model: nextModel });
+      try {
+        localStorage.setItem(`tvci_ai_model_${state.provider}`, nextModel);
+      } catch {
+        // ignore
+      }
+
+      setDiscoveryFeedback(`✓ Đã làm mới ${data.models.length} mô hình khả dụng từ API.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Kiểm tra mô hình thất bại.';
+      updateState({ error: msg });
+    } finally {
+      setDiscoveringModels(false);
+    }
+  };
 
   const filteredTemplates = useMemo(
     () => searchTemplates(searchQuery, { organization: orgFilter, category: categoryFilter }),
@@ -146,6 +257,7 @@ export function AiDraftingWizardModal({
         style: state.style,
         customStyle: state.customStyle,
         provider: state.provider,
+        model: state.model,
         body: state.body,
         history: state.history,
         usedAiForInitial: state.usedAiForInitial,
@@ -163,6 +275,7 @@ export function AiDraftingWizardModal({
     state.style,
     state.customStyle,
     state.provider,
+    state.model,
     state.body,
     state.history,
     state.usedAiForInitial,
@@ -316,6 +429,7 @@ export function AiDraftingWizardModal({
         customStyle: state.customStyle,
         instruction: isInitial ? '' : state.instruction,
         provider: state.provider,
+        model: state.model,
         apiKey: state.apiKey,
         selectedText: selectionText || undefined,
       });
@@ -395,7 +509,8 @@ export function AiDraftingWizardModal({
   const handleResetDraftSession = () => {
     if (!window.confirm('Xóa toàn bộ nội dung đang soạn thảo để bắt đầu lại từ đầu?')) return;
     clearSavedSession();
-    setState({ ...EMPTY_STATE, provider: loadSavedProvider() });
+    const resetProvider = loadSavedProvider();
+    setState({ ...EMPTY_STATE, provider: resetProvider, model: loadSavedModel(resetProvider) });
     setSearchQuery('');
     setOrgFilter('all');
     setCategoryFilter('all');
@@ -735,7 +850,16 @@ export function AiDraftingWizardModal({
                       id="wizard-provider"
                       aria-label="Nhà cung cấp AI"
                       value={state.provider}
-                      onChange={(event) => updateState({ provider: event.target.value as RealAiProviderName })}
+                      onChange={(event) => {
+                        const newProvider = event.target.value as RealAiProviderName;
+                        const newModel = loadSavedModel(newProvider);
+                        updateState({ provider: newProvider, model: newModel, error: null });
+                        try {
+                          localStorage.setItem('tvci_ai_provider', newProvider);
+                        } catch {
+                          // ignore
+                        }
+                      }}
                       className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                     >
                       <option value="openai">OpenAI</option>
@@ -743,21 +867,155 @@ export function AiDraftingWizardModal({
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="wizard-api-key" className="mb-1 block text-sm font-medium text-slate-800">
-                      Khóa API
-                    </label>
-                    <input
-                      id="wizard-api-key"
-                      aria-label="Khóa API"
-                      type="password"
-                      autoComplete="off"
-                      value={state.apiKey}
-                      onChange={(event) => updateState({ apiKey: event.target.value, error: null })}
-                      className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                      placeholder="Nhập API key để gọi AI thực..."
-                    />
+                    <div className="mb-1 flex items-center justify-between gap-1">
+                      <div className="flex items-center gap-1.5">
+                        <label htmlFor="wizard-model" className="text-sm font-medium text-slate-800">
+                          Mô hình (Model)
+                        </label>
+                        {currentModels.find((m) => m.id === state.model)?.isRecommended && (
+                          <span className="text-[11px] font-medium text-primary-600">
+                            ★ Khuyên dùng
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={handleDiscoverModels}
+                        disabled={discoveringModels || !hasRealKey}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline disabled:cursor-not-allowed disabled:text-slate-400 disabled:no-underline"
+                        title={hasRealKey ? 'Kiểm tra các mô hình API thực tế hỗ trợ và làm mới danh sách' : 'Vui lòng nhập khóa API để kiểm tra danh sách'}
+                        aria-label="Kiểm tra và làm mới danh sách mô hình"
+                      >
+                        {discoveringModels ? (
+                          <LoaderCircle className="h-3 w-3 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                        )}
+                        <span>{discoveringModels ? 'Đang kiểm tra…' : 'Làm mới'}</span>
+                      </button>
+                    </div>
+                    <select
+                      id="wizard-model"
+                      aria-label="Mô hình AI"
+                      value={isKnownModel ? state.model : '__custom__'}
+                      onChange={(event) => {
+                        const val = event.target.value;
+                        if (val === '__custom__') {
+                          updateState({ model: '', error: null });
+                        } else {
+                          updateState({ model: val, error: null });
+                          try {
+                            localStorage.setItem(`tvci_ai_model_${state.provider}`, val);
+                          } catch {
+                            // ignore
+                          }
+                        }
+                      }}
+                      className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    >
+                      {currentModels.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name} {m.isRecommended ? '★ (Khuyên dùng)' : ''}
+                        </option>
+                      ))}
+                      <option value="__custom__">-- Tùy chỉnh (nhập model ID khác)... --</option>
+                    </select>
+                    {!isKnownModel && (
+                      <input
+                        type="text"
+                        id="wizard-custom-model"
+                        aria-label="Mã model tùy chỉnh"
+                        value={state.model}
+                        onChange={(e) => updateState({ model: e.target.value, error: null })}
+                        placeholder="Nhập mã model ID (ví dụ: gpt-4o-2024-11-20)"
+                        className="mt-2 h-9 w-full rounded-md border border-slate-300 px-3 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                      />
+                    )}
+                    {discoveryFeedback ? (
+                      <p className="mt-1 text-[11px] leading-4 font-medium text-emerald-700">
+                        {discoveryFeedback}
+                      </p>
+                    ) : (
+                      <p className="mt-1 text-[11px] leading-4 text-slate-500">
+                        {isKnownModel
+                          ? currentModels.find((m) => m.id === state.model)?.description
+                          : 'Nhập chính xác mã định danh model được nhà cung cấp hỗ trợ.'}
+                      </p>
+                    )}
                   </div>
                 </div>
+                <div>
+                  <div className="mb-1 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <label htmlFor="wizard-api-key" className="text-sm font-medium text-slate-800">
+                        Khóa API
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowApiKeyGuide((prev) => !prev)}
+                        className="inline-flex items-center text-slate-400 hover:text-primary-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 rounded"
+                        title="Hướng dẫn nhanh cách lấy API key"
+                        aria-label="Hướng dẫn nhanh cách lấy API key"
+                      >
+                        <CircleHelp className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <a
+                      href={providerKeyInfo.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700 hover:underline"
+                      title={`Mở trang tạo API key của ${providerKeyInfo.name}`}
+                    >
+                      <span>Lấy API key {providerKeyInfo.shortName}</span>
+                      <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                    </a>
+                  </div>
+                  <input
+                    id="wizard-api-key"
+                    aria-label="Khóa API"
+                    type="password"
+                    autoComplete="off"
+                    value={state.apiKey}
+                    onChange={(event) => updateState({ apiKey: event.target.value, error: null })}
+                    className="h-10 w-full rounded-md border border-slate-300 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                    placeholder="Nhập API key để gọi AI thực..."
+                  />
+                </div>
+                {showApiKeyGuide && (
+                  <div className="rounded-md border border-primary-200 bg-primary-50/60 p-3 text-xs text-slate-700">
+                    <div className="mb-1.5 flex items-center justify-between font-medium text-primary-950">
+                      <span>
+                        Hướng dẫn lấy API key {providerKeyInfo.name}
+                        {providerKeyInfo.freeBadge ? ` (${providerKeyInfo.freeBadge})` : ''}:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowApiKeyGuide(false)}
+                        className="rounded p-0.5 text-slate-400 hover:text-slate-600"
+                        aria-label="Đóng hướng dẫn"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <ol className="list-decimal space-y-1 pl-4 text-slate-600">
+                      {providerKeyInfo.steps.map((step, idx) => (
+                        <li key={idx}>{step}</li>
+                      ))}
+                    </ol>
+                    <div className="mt-2.5 flex items-center justify-end border-t border-primary-200/60 pt-2">
+                      <a
+                        href={providerKeyInfo.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-primary-700 hover:underline"
+                      >
+                        <span>Mở trang lấy API key {providerKeyInfo.shortName}</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                )}
                 <p className="text-xs text-slate-600">
                   Khóa API chỉ được dùng cho phiên hiện tại và không lưu trữ. Nếu chưa có khóa API, bạn vẫn có thể tiếp tục soạn thủ công.
                 </p>
@@ -901,9 +1159,14 @@ export function AiDraftingWizardModal({
                 <div className="space-y-3">
                   <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
                     <div>
-                      <label htmlFor="wizard-refine-style" className="mb-1 block text-xs font-semibold text-slate-700">
-                        Phong cách cho lần viết lại
-                      </label>
+                      <div className="mb-1 flex items-center justify-between">
+                        <label htmlFor="wizard-refine-style" className="block text-xs font-semibold text-slate-700">
+                          Phong cách cho lần viết lại
+                        </label>
+                        <span className="text-[10px] text-slate-500">
+                          Model: <strong className="font-mono text-slate-700">{state.model || getDefaultModelForProvider(state.provider)}</strong>
+                        </span>
+                      </div>
                       <select
                         id="wizard-refine-style"
                         aria-label="Văn phong lần chỉnh sửa"
@@ -1198,16 +1461,29 @@ function loadSavedProvider(): RealAiProviderName {
   }
 }
 
+function loadSavedModel(provider: RealAiProviderName): string {
+  try {
+    const value = localStorage.getItem(`tvci_ai_model_${provider}`);
+    if (value && value.trim()) return value.trim();
+  } catch {
+    // ignore
+  }
+  return getDefaultModelForProvider(provider);
+}
+
 function loadInitialState(): WizardState {
+  const provider = loadSavedProvider();
   const base: WizardState = {
     ...EMPTY_STATE,
-    provider: loadSavedProvider(),
+    provider,
+    model: loadSavedModel(provider),
   };
   try {
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<WizardState>;
     if (!parsed || typeof parsed !== 'object') return base;
+    const activeProvider = parsed.provider === 'gemini' ? 'gemini' : base.provider;
     return {
       ...base,
       step: parsed.step && parsed.step >= 1 && parsed.step <= 5 ? parsed.step : 1,
@@ -1217,7 +1493,8 @@ function loadInitialState(): WizardState {
       sourceText: typeof parsed.sourceText === 'string' ? parsed.sourceText : '',
       style: typeof parsed.style === 'string' ? (parsed.style as AiDraftingStyle) : 'formal',
       customStyle: typeof parsed.customStyle === 'string' ? parsed.customStyle : '',
-      provider: parsed.provider === 'gemini' ? 'gemini' : base.provider,
+      provider: activeProvider,
+      model: typeof parsed.model === 'string' && parsed.model.trim() ? parsed.model.trim() : loadSavedModel(activeProvider),
       body: typeof parsed.body === 'string' ? parsed.body : '',
       history: Array.isArray(parsed.history) ? parsed.history : [],
       usedAiForInitial: Boolean(parsed.usedAiForInitial),

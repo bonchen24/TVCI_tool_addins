@@ -5,6 +5,7 @@ import { createSession, registerAccount } from '@/auth/service';
 import { POST as draftHandler } from '@app/api/ai/draft/route';
 import { POST as proofreadHandler } from '@app/api/ai/proofread/route';
 import { POST as templateFillHandler } from '@app/api/ai/template-fill/route';
+import { POST as modelsHandler } from '@app/api/ai/models/route';
 
 describe('Next.js AI API Routes', () => {
   let authCookie = '';
@@ -123,5 +124,34 @@ describe('Next.js AI API Routes', () => {
     expect(data.fields.KINH_GUI).toBe('Tập đoàn Than Khoáng sản Việt Nam');
     expect(data.fields.TRICH_YEU).toContain('V/v');
     expect(data.confidence).toBeGreaterThan(0.8);
+  });
+
+  it('POST /api/ai/models validates inputs and rejects invalid requests', async () => {
+    // Missing auth
+    const unauthReq = new Request('http://localhost:3000/api/ai/models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ provider: 'openai', apiKey: 'test' }),
+    });
+    const unauthRes = await modelsHandler(unauthReq);
+    expect(unauthRes.status).toBe(401);
+
+    // Invalid provider
+    const badProviderReq = new Request('http://localhost:3000/api/ai/models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ provider: 'unsupported', apiKey: 'test' }),
+    });
+    const badProviderRes = await modelsHandler(badProviderReq);
+    expect(badProviderRes.status).toBe(400);
+
+    // Missing key
+    const missingKeyReq = new Request('http://localhost:3000/api/ai/models', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: authCookie },
+      body: JSON.stringify({ provider: 'gemini', apiKey: '   ' }),
+    });
+    const missingKeyRes = await modelsHandler(missingKeyReq);
+    expect(missingKeyRes.status).toBe(400);
   });
 });
