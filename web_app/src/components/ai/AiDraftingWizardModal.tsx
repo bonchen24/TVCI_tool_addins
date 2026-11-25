@@ -16,6 +16,9 @@ import {
   X,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { SearchableSelect } from '@/components/ui/SearchableSelect';
+import { VietnameseDatePicker } from '@/components/ui/VietnameseDatePicker';
+import { getCatalogOptionsForField } from '@/templates/administrative-catalogs';
 import {
   getTemplateById,
   isOfficialTemplateVerified,
@@ -559,18 +562,18 @@ export function AiDraftingWizardModal({
         className="flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-5xl sm:rounded-xl sm:border sm:border-slate-200"
       >
         {/* Header */}
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-3 sm:px-6">
+        <header className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-2.5 sm:px-5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-primary-600" aria-hidden="true" />
-              <h2 id="ai-drafting-wizard-title" className="text-base font-semibold text-slate-900 sm:text-lg">
+              <h2 id="ai-drafting-wizard-title" className="text-base font-semibold text-slate-900">
                 Soạn thảo văn bản bằng AI
               </h2>
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                 Bước {state.step}/5
               </span>
             </div>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-0.5 text-[11px] text-slate-500">
               Nội dung chỉ được đưa vào biểu mẫu A4 sau khi bạn kiểm tra và xác nhận ở bước cuối.
             </p>
           </div>
@@ -599,8 +602,8 @@ export function AiDraftingWizardModal({
         </header>
 
         {/* Progress Bar */}
-        <nav aria-label="Các bước soạn thảo" className="border-b border-slate-200 bg-slate-50 px-3 py-2 sm:px-6">
-          <ol className="grid grid-cols-5 gap-1 sm:gap-2">
+        <nav aria-label="Các bước soạn thảo" className="border-b border-slate-200 bg-slate-50 px-3 py-1.5 sm:px-5">
+          <ol className="grid grid-cols-5 gap-1 sm:gap-1.5">
             {STEP_TITLES.map((title, index) => {
               const stepNumber = (index + 1) as WizardState['step'];
               const current = state.step === stepNumber;
@@ -609,7 +612,7 @@ export function AiDraftingWizardModal({
                 <li
                   key={title}
                   aria-current={current ? 'step' : undefined}
-                  className={`min-w-0 rounded-md px-1.5 py-1.5 text-center text-[10px] font-medium leading-tight sm:px-2 sm:text-xs ${
+                  className={`min-w-0 rounded-md px-1.5 py-1 text-center text-[10px] font-medium leading-tight sm:px-2 sm:text-xs ${
                     current
                       ? 'bg-primary-100 text-primary-900 ring-1 ring-primary-300'
                       : completed
@@ -629,7 +632,7 @@ export function AiDraftingWizardModal({
         </nav>
 
         {/* Main Content */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5 sm:py-3.5">
           {/* STEP 1: CHỌN BIỂU MẪU */}
           {state.step === 1 && (
             <section aria-labelledby="wizard-step-1" className="space-y-4">
@@ -1298,34 +1301,41 @@ export function AiDraftingWizardModal({
 
           {/* STEP 5: XÁC NHẬN TRƯỜNG VÀ ĐƯA VÀO BIỂU MẪU A4 */}
           {state.step === 5 && (
-            <section aria-labelledby="wizard-step-5" className="space-y-4">
+            <section aria-labelledby="wizard-step-5" className="space-y-3">
               <div>
-                <h3 id="wizard-step-5" tabIndex={-1} className="text-base font-semibold text-slate-900 focus:outline-none">
+                <h3 id="wizard-step-5" tabIndex={-1} className="text-sm font-semibold text-slate-900 focus:outline-none sm:text-base">
                   Bước 5 · Xác nhận trường và đưa vào biểu mẫu A4
                 </h3>
-                <p className="mt-0.5 text-sm text-slate-600">
+                <p className="mt-0.5 text-xs text-slate-600">
                   Kiểm tra các trường dữ liệu đã nhận diện cho mẫu <strong>{selectedTemplate?.name}</strong>. Các trường chưa có dữ kiện được để trống theo quy định.
                 </p>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
+              <div className="grid gap-3 lg:grid-cols-[1.15fr_0.85fr]">
                 {/* Left: Schema Fields */}
-                <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-                  <h4 className="text-sm font-semibold text-slate-900">Trường thông tin biểu mẫu</h4>
-                  <div className="grid gap-3">
+                <div className="space-y-2.5 rounded-lg border border-slate-200 bg-slate-50/80 p-3">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-700">Trường thông tin biểu mẫu</h4>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {fields
                       .filter((field) => field.id !== 'NOI_DUNG' && field.id !== 'NOI_DUNG_DE_XUAT' && field.id !== 'KET_QUA')
-                      .map((field) => renderReviewField(field, state.fields?.[field.id] || '', setFieldValue))}
+                      .map((field) =>
+                        renderReviewField(
+                          field,
+                          state.fields?.[field.id] || '',
+                          setFieldValue,
+                          state.fields?.DIA_DANH || state.fields?.place || selectedTemplate?.headerSetup.defaultLocation || 'Hà Nội'
+                        )
+                      )}
                   </div>
                 </div>
 
                 {/* Right: Body Preview */}
                 <div className="space-y-2">
-                  <h4 className="text-sm font-semibold text-slate-900">Xem trước nội dung thân văn bản</h4>
-                  <pre className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-sm leading-6 text-slate-800">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-700">Xem trước nội dung thân văn bản</h4>
+                  <pre className="max-h-[26rem] overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-3 text-xs leading-5 text-slate-800 sm:text-sm sm:leading-6">
                     {state.body}
                   </pre>
-                  <p className="rounded-md bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-950">
+                  <p className="rounded-md bg-amber-50 px-2.5 py-1.5 text-[11px] leading-4 text-amber-950">
                     Lưu ý: Không tự điền số công văn hoặc ngày ban hành nếu chưa có thông tin thực tế. Sau khi đưa vào A4, bạn có thể tiếp tục hoàn thiện và xuất DOCX.
                   </p>
                 </div>
@@ -1388,7 +1398,8 @@ export function AiDraftingWizardModal({
 function renderReviewField(
   field: TemplateField,
   value: string,
-  onChange: (fieldId: string, value: string) => void
+  onChange: (fieldId: string, value: string) => void,
+  place = 'Hà Nội'
 ) {
   const id = `wizard-field-${field.id}`;
   const helper = field.id === 'NGAY_BAN_HANH'
@@ -1396,12 +1407,27 @@ function renderReviewField(
     : field.id === 'SO_KY_HIEU'
       ? 'Để trống nếu văn thư chưa cấp số.'
       : field.helpText;
-  const className = 'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
+  const fieldMeta = field as TemplateField & { tag?: string; allowCustomValue?: boolean };
+  const catalogOptions = getCatalogOptionsForField(field.id, fieldMeta.tag, field.options);
+  const isDateField = field.type === 'date' || field.id === 'NGAY_BAN_HANH' || field.id === 'NGAY_THANG';
+  const isTextarea = field.type === 'textarea' || field.type === 'repeatable' || (field.id === 'KINH_GUI' && value.includes('\n'));
+  const isCombobox = !isDateField && !isTextarea && (field.type === 'select' || Boolean(catalogOptions));
+  const isFullWidth =
+    isTextarea ||
+    field.id === 'CO_QUAN_BAN_HANH' ||
+    field.id === 'agencyName' ||
+    field.id === 'CO_QUAN_CHU_QUAN' ||
+    field.id === 'parentAgencyName' ||
+    field.id === 'TRICH_YEU' ||
+    field.id === 'KINH_GUI' ||
+    field.id === 'NOI_NHAN';
+  const className = 'h-8 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500';
+
   return (
-    <div key={field.id} className="min-w-0">
+    <div key={field.id} className={`min-w-0 ${isFullWidth ? 'sm:col-span-2' : ''}`}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <label htmlFor={id} className="block text-xs font-medium text-slate-800">{field.label}</label>
-        {value && (
+        <label htmlFor={id} className="block text-[11px] font-semibold text-slate-700">{field.label}</label>
+        {value && !isCombobox && (
           <button
             type="button"
             onClick={() => onChange(field.id, '')}
@@ -1411,31 +1437,34 @@ function renderReviewField(
           </button>
         )}
       </div>
-      {field.type === 'textarea' || field.type === 'repeatable' || (field.id === 'KINH_GUI' && value.includes('\n')) ? (
+      {isDateField ? (
+        <VietnameseDatePicker
+          id={id}
+          value={value}
+          onChange={(newVal) => onChange(field.id, newVal)}
+          place={place}
+          placeholder={field.placeholder || 'dd/mm/yyyy'}
+        />
+      ) : isTextarea ? (
         <textarea
           id={id}
           aria-label={field.label}
           value={value}
           onChange={(event) => onChange(field.id, event.target.value)}
-          rows={3}
-          className={`${className} resize-y`}
+          rows={2}
+          className="w-full resize-y rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
           placeholder={field.placeholder || 'Để trống nếu chưa có dữ kiện'}
         />
-      ) : field.type === 'select' && Array.isArray(field.options) ? (
-        <select
+      ) : isCombobox ? (
+        <SearchableSelect
           id={id}
-          aria-label={field.label}
           value={value}
-          onChange={(event) => onChange(field.id, event.target.value)}
-          className={className}
-        >
-          <option value="">Chưa cung cấp</option>
-          {field.options.map((option) => {
-            const optionValue = typeof option === 'string' ? option : option.value;
-            const optionLabel = typeof option === 'string' ? option : option.label;
-            return <option key={optionValue} value={optionValue}>{optionLabel}</option>;
-          })}
-        </select>
+          onChange={(selected) => onChange(field.id, selected)}
+          options={catalogOptions || (Array.isArray(field.options) ? field.options : [])}
+          allowCustomValue={fieldMeta.allowCustomValue ?? field.type !== 'select'}
+          placeholder={field.placeholder || `Chọn hoặc nhập ${field.label.toLowerCase()}...`}
+          clearable={true}
+        />
       ) : (
         <input
           id={id}
@@ -1447,7 +1476,7 @@ function renderReviewField(
           placeholder={field.placeholder || 'Để trống nếu chưa có dữ kiện'}
         />
       )}
-      {helper && <p className="mt-1 text-[11px] leading-4 text-slate-600">{helper}</p>}
+      {helper && <p className="mt-0.5 text-[11px] leading-tight text-slate-500">{helper}</p>}
     </div>
   );
 }

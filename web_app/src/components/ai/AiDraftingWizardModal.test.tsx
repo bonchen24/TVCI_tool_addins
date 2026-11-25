@@ -22,6 +22,7 @@ describe('AI drafting wizard modal', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     sessionStorage.clear();
+    Element.prototype.scrollIntoView = vi.fn();
   });
 
   it('continues in manual mode through step 3 and 4 without calling AI when no API key is configured', () => {
@@ -293,5 +294,39 @@ describe('AI drafting wizard modal', () => {
 
     const modelSelect = screen.getByLabelText('Mô hình AI');
     expect(modelSelect).toHaveValue('gpt-4o');
+  });
+
+  it('renders searchable comboboxes with droplist and custom input plus date picker in step 5', () => {
+    const onApply = vi.fn((_result: DraftingWizardResult) => true);
+    render(<AiDraftingWizardModal onClose={vi.fn()} onApply={onApply} />);
+
+    selectTemplateAndPasteSource('Nội dung thử nghiệm bước 5.');
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục soạn thủ công' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp theo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp theo' }));
+
+    expect(screen.getByRole('heading', { name: /Bước 5/i })).toBeInTheDocument();
+
+    const agencyCombo = screen.getByRole('combobox', { name: 'Cơ quan ban hành' });
+    fireEvent.keyDown(agencyCombo, { key: 'ArrowDown' });
+    fireEvent.click(screen.getByRole('option', { name: /TRUNG TÂM THỬ NGHIỆM - KIỂM ĐỊNH CÔNG NGHIỆP \(TVCI\)/i }));
+
+    const placeCombo = screen.getByRole('combobox', { name: 'Địa danh' });
+    fireEvent.keyDown(placeCombo, { key: 'ArrowDown' });
+    fireEvent.change(placeCombo, { target: { value: 'Thị xã Đông Triều' } });
+    fireEvent.click(screen.getByRole('button', { name: /Dùng giá trị mới/i }));
+    expect(placeCombo).toHaveValue('Thị xã Đông Triều');
+
+    const dateInput = screen.getByLabelText('Ngày ban hành');
+    fireEvent.change(dateInput, { target: { value: '25/11/2026' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và tạo văn bản' }));
+
+    expect(onApply).toHaveBeenCalledTimes(1);
+    expect(onApply.mock.calls[0][0].fields).toMatchObject({
+      agencyName: 'TRUNG TÂM THỬ NGHIỆM - KIỂM ĐỊNH CÔNG NGHIỆP',
+      place: 'Thị xã Đông Triều',
+      NGAY_BAN_HANH: '25/11/2026',
+    });
   });
 });
