@@ -47,7 +47,7 @@ export function AdminUsersPanel({ initialUsers }: { initialUsers: AdminUser[] })
             <th scope="col" className="whitespace-nowrap p-3">Phiên bản đã đồng ý</th>
             <th scope="col" className="whitespace-nowrap p-3">Thời điểm đồng ý</th>
             <th scope="col" className="whitespace-nowrap p-3">Phiên bản hiện tại</th>
-            <th scope="col" aria-label="Google Drive" title="Trạng thái lưu trữ" className="whitespace-nowrap p-3">Lưu trữ</th>
+            <th scope="col" className="whitespace-nowrap p-3">Mục cá nhân</th>
             <th scope="col" className="whitespace-nowrap p-3">Đổi mật khẩu</th>
             <th scope="col" className="whitespace-nowrap p-3">Thao tác</th>
           </tr>
@@ -63,7 +63,7 @@ export function AdminUsersPanel({ initialUsers }: { initialUsers: AdminUser[] })
             <td className="whitespace-nowrap p-3">{user.acceptedTermsVersion ?? '—'}</td>
             <td className="whitespace-nowrap p-3">{user.acceptedTermsAt ?? '—'}</td>
             <td className="whitespace-nowrap p-3">{user.currentTermsVersion}</td>
-            <td className="whitespace-nowrap p-3">{user.driveConnected ? 'Có' : 'Không'}</td>
+            <td className="whitespace-nowrap p-3">{user.personalResourceCount}</td>
             <td className="whitespace-nowrap p-3">{user.mustChangePassword ? 'Có' : 'Không'}</td>
             <td className="space-x-2 whitespace-nowrap p-3">
               <button type="button" onClick={() => changeStatus(user)} className="text-indigo-700">{user.status === 'enabled' ? 'Vô hiệu hóa' : 'Bật lại'}</button>

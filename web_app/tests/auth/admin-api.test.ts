@@ -50,7 +50,7 @@ describe('superadmin account API', () => {
     const response = await adminListUsers(requestWithCookie('http://local/api/admin/users', session.token), database!);
     const listing = await response.json();
     expect(response.status).toBe(200);
-    expect(listing.users.find((row: any) => row.username === 'target_user')).toMatchObject({ status: 'enabled', driveConnected: false });
+    expect(listing.users.find((row: any) => row.username === 'target_user')).toMatchObject({ status: 'enabled', personalResourceCount: 0 });
     expect(JSON.stringify(listing)).not.toMatch(/credentials_ciphertext|content|knowledge|reference/i);
 
     const reset = await adminIssueRecovery(requestWithCookie('http://local/api/admin/users/u1/recovery', session.token, 'POST'), target.user.id, database!);

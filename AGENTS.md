@@ -45,6 +45,20 @@ Verification remains mandatory before claiming success.
 
 ---
 
+## Mandatory Documentation Governance
+
+Before creating, modifying, moving or deleting project documentation, read and follow [docs/DOCUMENTATION_RULES.md](docs/DOCUMENTATION_RULES.md).
+
+Do not create unnecessary Markdown files in the project root.
+
+Reuse existing documentation whenever possible.
+
+Keep [docs/README.md](docs/README.md) synchronized.
+
+These requirements apply to all agents and subagents.
+
+---
+
 ## 2. Project Tech Stack & Verification Commands
 
 - **Language & Runtime**: TypeScript (`tsconfig.json`), Node.js
@@ -143,3 +157,9 @@ Always run these before declaring work complete:
    - Cấm migration đồng thời lên database production.
    - Không dùng prisma db push trên production.
    - Quét phát hiện destructive SQL (DROP TABLE, DROP COLUMN) trước khi tích hợp.
+
+## 7. QUY TẮC DÀI HẠN VỀ BỘ NHỚ NGƯỜI DÙNG & LƯU TRỮ
+1. **Không phụ thuộc Google Drive**: Không sử dụng, không khôi phục và không yêu cầu kết nối Google Drive (OAuth, Drive API, thư mục Drive hay biến môi trường `GOOGLE_*` / `DRIVE_*`) để lưu trữ hoặc dùng làm bộ nhớ cá nhân.
+2. **Truy cập Khách ngay lập tức (Zero-Login Guest Mode)**: Trang chủ `/` phải cho phép người dùng sử dụng ngay không cần đăng nhập (chọn biểu mẫu, AI soạn thảo, biên tập A4, lưu bản nháp cục bộ trên trình duyệt, xóa dữ liệu cục bộ, xuất DOCX). Chỉ `/account` và `/admin` yêu cầu đăng nhập tài khoản đã xác thực.
+3. **Bộ nhớ cá nhân 6 nhóm do ứng dụng quản lý**: Dữ liệu của tài khoản đăng ký được tổ chức theo 6 nhóm (`Hồ sơ cá nhân`, `Phong cách viết`, `Thư viện văn bản cá nhân`, `Tri thức cá nhân`, `Lịch sử soạn thảo`, `Thiết lập cá nhân`), lưu trên PostgreSQL (hoặc SQLite fallback), cô lập tuyệt đối theo `user_id` (`401`/`403`/`404`) và luôn cho phép sao lưu/khôi phục JSON (`tvci-personal-memory-backup-v1`).
+4. **DOCX là đầu ra chính, AI là tùy chọn**: Mọi luồng lưu trữ/đồng bộ phải bảo toàn khả năng xuất DOCX chuẩn A4/NĐ30; AI phải hoạt động bình thường cả khi người dùng tắt hoặc chưa có bộ nhớ cá nhân, và ngữ cảnh bộ nhớ cá nhân chỉ nạp có chọn lọc (bounded, opt-in) mà không ghi đè chỉ dẫn trực tiếp hoặc thể thức văn bản.

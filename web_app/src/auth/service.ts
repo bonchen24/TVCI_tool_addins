@@ -27,7 +27,7 @@ export interface SafeUser {
 export type ConsentStatus = 'accepted' | 'needs_reacceptance' | 'not_accepted';
 
 export interface AdminUser extends SafeUser {
-  driveConnected: boolean;
+  personalResourceCount: number;
   acceptedTermsVersion: string | null;
   acceptedTermsAt: string | null;
   currentTermsVersion: string;
@@ -72,7 +72,7 @@ interface RecoveryCredentialRow {
 }
 
 interface AdminUserRow extends UserRow {
-  drive_connected: number;
+  personal_resource_count: number;
   accepted_terms_version: string | null;
   accepted_terms_at: string | null;
 }
@@ -333,10 +333,9 @@ export function acceptCurrentTerms(userId: string, db: DatabaseLike = getDatabas
 
 export function listAdminUsers(db: DatabaseLike = getDatabase()): AdminUser[] {
   const rows = db.prepare(`SELECT u.id, u.username, u.role, u.status, u.must_change_password, u.created_at,
-    CASE WHEN d.user_id IS NULL THEN 0 ELSE 1 END AS drive_connected,
+    (SELECT COUNT(*) FROM user_resources ur WHERE ur.user_id = u.id) AS personal_resource_count,
     ta.version AS accepted_terms_version, ta.accepted_at AS accepted_terms_at
     FROM users u
-    LEFT JOIN drive_connections d ON d.user_id = u.id
     LEFT JOIN terms_acceptances ta ON ta.id = (
       SELECT latest.id FROM terms_acceptances latest
       WHERE latest.user_id = u.id
@@ -358,7 +357,7 @@ export function listAdminUsers(db: DatabaseLike = getDatabase()): AdminUser[] {
 
       return {
         ...asSafeUser(row),
-        driveConnected: Boolean(row.drive_connected),
+        personalResourceCount: Number(row.personal_resource_count) || 0,
         acceptedTermsVersion,
         acceptedTermsAt,
         currentTermsVersion: TERMS_VERSION,

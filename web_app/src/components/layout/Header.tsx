@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
+  BookOpen,
   CheckCircle2,
   ChevronDown,
   Download,
@@ -10,9 +11,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
-  Sparkles,
   Save,
   Settings,
+  Sparkles,
   Upload,
   UserRound,
 } from 'lucide-react';
@@ -25,7 +26,7 @@ export interface HeaderProps {
   sidebarOpen: boolean;
   username: string;
   role: 'user' | 'superadmin';
-  driveConnected: boolean;
+  isGuest?: boolean;
   onTitleChange: (newTitle: string) => void;
   onToggleSidebar: () => void;
   onNewDocument: () => void;
@@ -33,9 +34,9 @@ export interface HeaderProps {
   onExportDocx: () => void;
   onOpenSettings: () => void;
   onOpenAiDrafting?: () => void;
-  onSaveToDrive: () => void;
-  onSaveAsToDrive: () => void;
-  onOpenDrive: () => void;
+  onSaveDocument: () => void;
+  onSaveAsDocument: () => void;
+  onOpenLibrary: () => void;
   onLogout: () => void;
   sidebarToggleRef?: React.Ref<HTMLButtonElement>;
   aiDraftingTriggerRef?: React.Ref<HTMLButtonElement>;
@@ -47,7 +48,7 @@ export function Header({
   sidebarOpen,
   username,
   role,
-  driveConnected,
+  isGuest: isGuestProp,
   onTitleChange,
   onToggleSidebar,
   onNewDocument,
@@ -55,13 +56,14 @@ export function Header({
   onExportDocx,
   onOpenSettings,
   onOpenAiDrafting,
-  onSaveToDrive,
-  onSaveAsToDrive,
-  onOpenDrive,
+  onSaveDocument,
+  onSaveAsDocument,
+  onOpenLibrary,
   onLogout,
   sidebarToggleRef,
   aiDraftingTriggerRef,
 }: HeaderProps) {
+  const isGuest = isGuestProp ?? username === 'khach';
   const [editingTitle, setEditingTitle] = useState(false);
   const [tempTitle, setTempTitle] = useState(documentTitle);
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
@@ -134,10 +136,12 @@ export function Header({
     action();
   };
 
-  const saveStatus = !driveConnected
-    ? { label: 'Chỉ trong phiên', variant: 'warning' as const, Icon: AlertCircle }
+  const saveStatus = isGuest
+    ? isSaved
+      ? { label: 'Đã lưu trên máy', variant: 'success' as const, Icon: CheckCircle2 }
+      : { label: 'Lưu cục bộ', variant: 'warning' as const, Icon: AlertCircle }
     : isSaved
-      ? { label: 'Đã lưu vào Drive', variant: 'success' as const, Icon: CheckCircle2 }
+      ? { label: 'Đã lưu', variant: 'success' as const, Icon: CheckCircle2 }
       : { label: 'Chưa lưu', variant: 'warning' as const, Icon: AlertCircle };
 
   return (
@@ -263,33 +267,31 @@ export function Header({
                   <Upload className="h-4 w-4 shrink-0" />
                   <span data-testid="header-import-label">Nhập DOCX</span>
                 </button>
-                {driveConnected && (
-                  <>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => runFileAction(onOpenDrive)}
-                      aria-label="Mở từ Drive"
-                      title="Mở tài liệu từ kho lưu trữ"
-                      data-testid="header-open-drive"
-                      className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                    >
-                      <span className="w-4 shrink-0 text-center text-base leading-none">↗</span>
-                      Kho tài liệu
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => runFileAction(onSaveAsToDrive)}
-                      aria-label="Lưu bản sao"
-                      title="Lưu bản sao vào kho lưu trữ"
-                      data-testid="header-save-as-drive"
-                      className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
-                    >
-                      <Save className="h-4 w-4 shrink-0" />
-                      Lưu bản sao
-                    </button>
-                  </>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => runFileAction(onOpenLibrary)}
+                  aria-label="Thư viện"
+                  title="Mở thư viện văn bản và bộ nhớ cá nhân"
+                  data-testid="header-open-library"
+                  className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  <BookOpen className="h-4 w-4 shrink-0" />
+                  <span>{isGuest ? 'Bản nháp trên máy' : 'Thư viện cá nhân'}</span>
+                </button>
+                {!isGuest && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => runFileAction(onSaveAsDocument)}
+                    aria-label="Lưu bản sao"
+                    title="Lưu thành bản mới trong thư viện"
+                    data-testid="header-save-as"
+                    className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                  >
+                    <Save className="h-4 w-4 shrink-0" />
+                    Lưu bản sao
+                  </button>
                 )}
                 <div role="separator" className="my-1 border-t border-slate-100" />
                 <button
@@ -297,7 +299,7 @@ export function Header({
                   role="menuitem"
                   onClick={() => runFileAction(onOpenSettings)}
                   aria-label="Cài đặt"
-                  title="Cài đặt"
+                  title="Hồ sơ, phong cách và quyền riêng tư"
                   data-testid="header-settings"
                   className="flex h-9 w-full items-center gap-2 rounded-lg px-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
                 >
@@ -308,46 +310,21 @@ export function Header({
             )}
           </div>
 
-          {driveConnected ? (
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              onClick={onSaveToDrive}
-              title="Lưu tài liệu vào kho lưu trữ"
-              aria-label="Lưu vào Drive"
-              data-testid="header-save-to-drive"
-              className="h-8 w-8 shrink-0 lg:h-8 lg:w-auto lg:px-2.5 text-xs shadow-2xs"
-            >
-              <Save className="h-3.5 w-3.5 text-indigo-500" />
-              <span className="sr-only lg:not-sr-only lg:inline">Lưu tài liệu</span>
-            </Button>
-          ) : username === 'khach' ? (
-            <button
-              type="button"
-              onClick={onSaveToDrive}
-              aria-label="Lưu trên máy"
-              title="Văn bản lưu tự động trên máy này"
-              data-testid="header-connect-drive"
-              className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-md border border-slate-300 bg-slate-50 px-2 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2.5 sm:text-xs shadow-2xs cursor-pointer"
-            >
-              <Save className="h-3.5 w-3.5 text-slate-500" />
-              <span className="hidden lg:inline">Lưu trên máy</span>
-            </button>
-          ) : (
-            /* Keep full-page navigation so the server's OAuth redirect is followed by the browser. */
-            /* eslint-disable-next-line @next/next/no-html-link-for-pages */
-            <a
-              href="/api/drive/connect"
-              aria-label="Kết nối Google Drive để lưu"
-              title="Kết nối Google Drive để lưu"
-              data-testid="header-connect-drive"
-              className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center gap-1 rounded-md bg-indigo-600 px-2 text-[11px] font-semibold text-white hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2.5 sm:text-xs shadow-2xs"
-            >
-              <Save className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Kết nối Google Drive để lưu</span>
-            </a>
-          )}
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            onClick={onSaveDocument}
+            title={isGuest ? 'Lưu bản nháp vào trình duyệt của thiết bị này' : 'Lưu tài liệu vào thư viện tài khoản'}
+            aria-label={isGuest ? 'Lưu trên máy' : 'Lưu tài liệu'}
+            data-testid={isGuest ? 'header-save-local' : 'header-save-document'}
+            className="h-8 w-8 shrink-0 lg:h-8 lg:w-auto lg:px-2.5 text-xs shadow-2xs"
+          >
+            <Save className={`h-3.5 w-3.5 ${isGuest ? 'text-slate-600' : 'text-indigo-500'}`} />
+            <span className="sr-only lg:not-sr-only lg:inline">
+              {isGuest ? 'Lưu trên máy' : 'Lưu tài liệu'}
+            </span>
+          </Button>
 
           <Button
             type="button"
@@ -372,23 +349,46 @@ export function Header({
               variant="ghost"
               size="icon"
               onClick={() => setAccountMenuOpen((open) => !open)}
-              aria-label={`Tài khoản ${username}`}
+              aria-label={isGuest ? 'Tài khoản Khách' : `Tài khoản ${username}`}
               aria-haspopup="menu"
               aria-expanded={accountMenuOpen}
               aria-controls={accountMenuOpen ? 'header-account-menu' : undefined}
               className="h-8 w-8 gap-1 lg:h-8 lg:w-auto lg:max-w-36 lg:px-2 text-xs"
             >
               <UserRound className="h-4 w-4 shrink-0" />
-              <span className="hidden truncate lg:inline">{username}</span>
-              <span className="sr-only">{driveConnected ? 'Kho lưu trữ đã kết nối' : 'Kho lưu trữ chưa kết nối'}</span>
+              <span className="hidden truncate lg:inline">{isGuest ? 'Khách' : username}</span>
             </Button>
             {accountMenuOpen && (
-              <div id="header-account-menu" className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-slate-200 bg-white p-2 shadow-xl" role="menu" aria-label="Menu tài khoản">
-                <p className="truncate px-2 py-1 text-xs font-semibold text-slate-700">{username}</p>
-                <p className="px-2 pb-2 text-[11px] text-slate-500">Kho lưu trữ: {driveConnected ? 'Đã kết nối (Máy chủ TVCI)' : 'Chưa kết nối'}</p>
-                <a role="menuitem" href="/account" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Tài khoản</a>
-                {role === 'superadmin' && <a role="menuitem" href="/admin" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Quản trị</a>}
-                <button role="menuitem" type="button" onClick={onLogout} className="block min-h-9 w-full rounded-lg px-2 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Đăng xuất</button>
+              <div id="header-account-menu" className="absolute right-0 top-10 z-50 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl" role="menu" aria-label="Menu tài khoản">
+                <p className="truncate px-2 py-1 text-xs font-semibold text-slate-700">
+                  {isGuest ? 'Chế độ Khách' : username}
+                </p>
+                <p className="px-2 pb-2 text-[11px] text-slate-500">
+                  {isGuest ? 'Lưu cục bộ trên thiết bị này' : 'Bộ nhớ đồng bộ theo tài khoản'}
+                </p>
+                <button
+                  role="menuitem"
+                  type="button"
+                  onClick={() => {
+                    setAccountMenuOpen(false);
+                    onOpenSettings();
+                  }}
+                  className="block w-full rounded-lg px-2 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
+                >
+                  Hồ sơ &amp; Cài đặt
+                </button>
+                {isGuest ? (
+                  <>
+                    <a role="menuitem" href="/login" className="block rounded-lg px-2 py-2 text-sm text-indigo-700 font-medium hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Đăng nhập đồng bộ</a>
+                    <a role="menuitem" href="/register" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Tạo tài khoản mới</a>
+                  </>
+                ) : (
+                  <>
+                    <a role="menuitem" href="/account" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Quản lý tài khoản</a>
+                    {role === 'superadmin' && <a role="menuitem" href="/admin" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Quản trị</a>}
+                    <button role="menuitem" type="button" onClick={onLogout} className="block min-h-9 w-full rounded-lg px-2 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Đăng xuất</button>
+                  </>
+                )}
               </div>
             )}
           </div>

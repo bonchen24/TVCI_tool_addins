@@ -23,8 +23,11 @@ const session = (overrides: Partial<SessionUser> = {}): SessionUser => ({
 });
 
 describe('protected route decisions', () => {
-  it('redirects unauthenticated editor requests to login', () => {
-    expect(protectedRedirect(null, '/')).toBe('/login');
+  it('allows immediate guest access on / and redirects unauthenticated or guest requests on /account or /admin to login', () => {
+    expect(protectedRedirect(null, '/')).toBeNull();
+    expect(protectedRedirect(null, '/account')).toBe('/login');
+    expect(protectedRedirect(null, '/admin')).toBe('/login');
+    expect(protectedRedirect(session({ username: 'khach' }), '/account')).toBe('/login');
   });
 
   it('requires current terms and first-login password change before editor access', () => {

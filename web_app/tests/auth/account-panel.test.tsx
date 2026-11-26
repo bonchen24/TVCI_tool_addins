@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 function renderPanel(props: Partial<ComponentProps<typeof AccountPanel>> = {}) {
-  return render(<AccountPanel username="writer_01" driveConnected={false} mustChangePassword={false} role="user" {...props} />);
+  return render(<AccountPanel username="writer_01" mustChangePassword={false} role="user" {...props} />);
 }
 
 describe('account settings panel', () => {
@@ -61,14 +61,14 @@ describe('account settings panel', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('states that account metadata is deleted while all Google Drive files remain', () => {
+  it('states clearly that deleting the account permanently wipes local/app personal data', () => {
     renderPanel();
 
     expect(screen.getByRole('heading', { name: 'Vùng nguy hiểm' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Xóa tài khoản' })).toBeInTheDocument();
-    expect(screen.getByText('Xóa tài khoản TVCI sẽ xóa thông tin tài khoản/bảo mật cục bộ của ứng dụng.')).toBeInTheDocument();
-    expect(screen.getByText('Tệp Documents, Templates/Thư viện, Knowledge/Tri thức và References đã lưu trong Google Drive của người dùng KHÔNG bị xóa.')).toBeInTheDocument();
-    expect(screen.getByText('Nếu muốn xóa file Drive, người dùng tự thực hiện trong Google Drive.')).toBeInTheDocument();
+    expect(screen.getByText(/Xóa tài khoản TVCI sẽ xóa vĩnh viễn thông tin đăng nhập/i)).toBeInTheDocument();
+    expect(screen.getByText(/tệp sao lưu JSON/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Google Drive/i)).not.toBeInTheDocument();
     expect(screen.getByRole('checkbox')).toBeInTheDocument();
     expect(screen.getByLabelText('Nhập lại tên đăng nhập để xác nhận')).toBeInTheDocument();
   });

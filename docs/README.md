@@ -44,8 +44,11 @@ Mục lục tài liệu chính thức của repository `TVCI_word_addins`.
 
 ### Kế hoạch & Đặc tả Superpowers (`docs/superpowers/`)
 - `docs/superpowers/specs/` — Các tài liệu đặc tả thiết kế tính năng (`*-design.md`).
+  - [word-addin-v2-design.md](superpowers/specs/2026-11-25-word-addin-v2-design.md) — Đặc tả thiết kế Word Add-in v2 (Phương án 1).
 - `docs/superpowers/plans/` — Các kế hoạch triển khai chi tiết (`*-plan.md`).
+  - [word-addin-v2-plan.md](superpowers/plans/2026-11-25-word-addin-v2-plan.md) — Kế hoạch triển khai 8 giai đoạn Word Add-in v2.
 - [web-app-ai-drafting-wizard](superpowers/plans/2026-11-18-web-app-ai-drafting-wizard.md) — Kế hoạch luồng soạn thảo AI năm bước trong web app.
+- [user-memory-remove-google-drive-plan](superpowers/plans/2026-11-27-user-memory-remove-google-drive-plan.md) — Kế hoạch tái cấu trúc bộ nhớ cá nhân và loại bỏ Google Drive Memory.
 
 ### Bài báo khoa học & Bằng chứng (`docs/article-assets/`)
 - [article-assets/ARTICLE_FEATURE_INVENTORY.md](article-assets/ARTICLE_FEATURE_INVENTORY.md)

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "webpack --mode production",
+    "docs:check": "node scripts/check-docs.mjs",
     "dev-server": "webpack serve --mode development",
     "test": "jest",
     "test:watch": "jest --watch",

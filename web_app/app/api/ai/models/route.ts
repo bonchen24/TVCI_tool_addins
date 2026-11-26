@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { discoverAvailableModels } from '@/ai/model-discovery';
-import { protectedApiResponse } from '@/auth/access-control';
+import { guardAiRouteRequest } from '@/ai/route-guard';
 import type { RealAiProviderName } from '@/ai/drafting-wizard';
 
 export async function POST(request: Request) {
-  const authError = protectedApiResponse(request);
+  const authError = guardAiRouteRequest(request);
   if (authError) return authError;
 
   try {

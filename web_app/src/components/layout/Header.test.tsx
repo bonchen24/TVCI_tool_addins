@@ -10,7 +10,7 @@ function renderHeader(overrides: Partial<HeaderProps> = {}) {
     sidebarOpen: true,
     username: 'nguyen.van.a',
     role: 'user',
-    driveConnected: true,
+    isGuest: false,
     onTitleChange: vi.fn(),
     onToggleSidebar: vi.fn(),
     onNewDocument: vi.fn(),
@@ -18,9 +18,9 @@ function renderHeader(overrides: Partial<HeaderProps> = {}) {
     onExportDocx: vi.fn(),
     onOpenSettings: vi.fn(),
     onOpenAiDrafting: vi.fn(),
-    onSaveToDrive: vi.fn(),
-    onSaveAsToDrive: vi.fn(),
-    onOpenDrive: vi.fn(),
+    onSaveDocument: vi.fn(),
+    onSaveAsDocument: vi.fn(),
+    onOpenLibrary: vi.fn(),
     onLogout: vi.fn(),
     ...overrides,
   };
@@ -43,7 +43,7 @@ describe('Header responsive actions', () => {
     expect(screen.getByTestId('header-action-group').className).toContain('w-full');
     expect(screen.getByTestId('header-export-label')).toBeVisible();
     expect(exportButton.className).toContain('h-9');
-    expect(screen.getByTestId('header-save-status').getAttribute('aria-label')).toBe('Đã lưu vào Drive');
+    expect(screen.getByTestId('header-save-status').getAttribute('aria-label')).toBe('Đã lưu');
   });
 
   it('opens the Tệp menu and runs the selected action', () => {
@@ -55,8 +55,8 @@ describe('Header responsive actions', () => {
     expect(menu).toBeVisible();
     expect(screen.getByTestId('header-new-document')).toBeVisible();
     expect(screen.getByTestId('header-import-docx')).toBeVisible();
-    expect(screen.getByTestId('header-open-drive')).toBeVisible();
-    expect(screen.getByTestId('header-save-as-drive')).toBeVisible();
+    expect(screen.getByTestId('header-open-library')).toBeVisible();
+    expect(screen.getByTestId('header-save-as')).toBeVisible();
     expect(screen.getByTestId('header-settings')).toBeVisible();
 
     fireEvent.click(screen.getByTestId('header-new-document'));
@@ -67,8 +67,8 @@ describe('Header responsive actions', () => {
 
   it.each([
     ['header-import-docx', 'onImportDocx'],
-    ['header-open-drive', 'onOpenDrive'],
-    ['header-save-as-drive', 'onSaveAsToDrive'],
+    ['header-open-library', 'onOpenLibrary'],
+    ['header-save-as', 'onSaveAsDocument'],
     ['header-settings', 'onOpenSettings'],
   ] as const)('runs the %s menu action', (testId, callbackName) => {
     const { props } = renderHeader();
@@ -99,14 +99,15 @@ describe('Header responsive actions', () => {
     expect(screen.queryByRole('menu', { name: 'Tệp' })).not.toBeInTheDocument();
   });
 
-  it('keeps Drive save and export actions available in the header', () => {
+  it('keeps save and export actions available in the header without Google Drive prompts', () => {
     const { props } = renderHeader();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu vào Drive' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu tài liệu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Xuất DOCX' }));
 
-    expect(props.onSaveToDrive).toHaveBeenCalledOnce();
+    expect(props.onSaveDocument).toHaveBeenCalledOnce();
     expect(props.onExportDocx).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('link', { name: /Google Drive/i })).not.toBeInTheDocument();
   });
 
   it('opens AI drafting from a prominent workspace action', () => {
@@ -119,11 +120,15 @@ describe('Header responsive actions', () => {
     expect(onOpenAiDrafting).toHaveBeenCalledOnce();
   });
 
-  it('keeps the OAuth connection link available when Drive is disconnected', () => {
-    renderHeader({ driveConnected: false });
+  it('shows local save action and login CTA in Guest mode without Google Drive', () => {
+    const { props } = renderHeader({ isGuest: true, username: 'khach', isSaved: false });
 
-    expect(screen.getByRole('link', { name: 'Kết nối Google Drive để lưu' })).toHaveAttribute('href', '/api/drive/connect');
-    expect(screen.queryByRole('button', { name: 'Lưu vào Drive' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lưu trên máy' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu trên máy' }));
+    expect(props.onSaveDocument).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Tài khoản Khách' }));
+    expect(screen.getByRole('menuitem', { name: /Đăng nhập/i })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('link', { name: /Google Drive/i })).not.toBeInTheDocument();
   });
 
   it('keeps account, sidebar, rename, and export callbacks wired', () => {

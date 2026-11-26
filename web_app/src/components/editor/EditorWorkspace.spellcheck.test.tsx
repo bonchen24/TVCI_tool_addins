@@ -41,15 +41,15 @@ vi.mock('@/spellcheck/dictionary', () => ({
   }),
 }));
 vi.mock('@/components/layout/Header', () => ({
-  Header: ({ documentTitle, driveConnected, isSaved, onTitleChange, onExportDocx, onSaveToDrive, onSaveAsToDrive, onOpenAiDrafting }: { documentTitle: string; driveConnected: boolean; isSaved: boolean; onTitleChange: (title: string) => void; onExportDocx: () => void; onSaveToDrive: () => void; onSaveAsToDrive: () => void; onOpenAiDrafting?: () => void }) => (
+  Header: ({ documentTitle, isGuest, isSaved, onTitleChange, onExportDocx, onSaveDocument, onSaveAsDocument, onOpenAiDrafting }: { documentTitle: string; isGuest?: boolean; isSaved: boolean; onTitleChange: (title: string) => void; onExportDocx: () => void; onSaveDocument: () => void; onSaveAsDocument: () => void; onOpenAiDrafting?: () => void }) => (
     <div>
       <output data-testid="document-title">{documentTitle}</output>
-      <output data-testid="drive-connected">{driveConnected ? 'connected' : 'disconnected'}</output>
+      <output data-testid="library-mode">{isGuest ? 'guest-local' : 'account-memory'}</output>
       <output data-testid="saved-state">{isSaved ? 'saved' : 'unsaved'}</output>
-      <button type="button" data-testid="save-as-drive" onClick={onSaveAsToDrive}>Save copy</button>
+      <button type="button" data-testid="save-as-document" onClick={onSaveAsDocument}>Save copy</button>
       <button type="button" data-testid="change-title" onClick={() => onTitleChange('Draft title.docx')}>Change title</button>
       <button type="button" data-testid="export-docx" onClick={onExportDocx}>Xuất DOCX</button>
-      <button type="button" data-testid="save-drive" onClick={onSaveToDrive}>Lưu Drive</button>
+      <button type="button" data-testid="save-document" onClick={onSaveDocument}>Lưu tài liệu</button>
       <button type="button" data-testid="open-ai-drafting" onClick={() => onOpenAiDrafting?.()}>Soạn thảo AI</button>
     </div>
   ),
@@ -85,24 +85,24 @@ vi.mock('@/components/layout/Sidebar', () => ({
     onApplySpellcheckSuggestion: (issue: { id: string; text: string; suggestions: string[] }, suggestion: string) => void;
     onIgnoreSpellcheckIssue: (issue: { id: string; text: string; suggestions: string[] }) => void;
     onAddSpellcheckTerm: (issue: { id: string; text: string; suggestions: string[] }) => void;
-    onOpenDriveDocument: (resource: import('@/drive/resources').ResourceEntry) => void;
-    onApplyPersonalTemplate: (resource: import('@/drive/resources').ResourceEntry) => void;
-    selectedContextItems: import('@/drive/resources').ResourceEntry[];
-    onSelectedContextItemsChange: (items: import('@/drive/resources').ResourceEntry[]) => void;
+    onOpenDriveDocument: (resource: import('@/memory/types').ResourceEntry) => void;
+    onApplyPersonalTemplate: (resource: import('@/memory/types').ResourceEntry) => void;
+    selectedContextItems: import('@/memory/types').ResourceEntry[];
+    onSelectedContextItemsChange: (items: import('@/memory/types').ResourceEntry[]) => void;
   }) => (
     <section aria-label="Spellcheck results" data-active-tab={activeTab}>
       <output data-testid="selected-references">{selectedContextItems.map((item) => item.fileId).join(',')}</output>
       <button type="button" data-testid="select-reference" onClick={() => onSelectedContextItemsChange([{
         fileId: 'reference-1', category: 'knowledge', title: 'Reference', createdAt: '', updatedAt: '', schemaVersion: 1,
       }])}>Select reference</button>
-      <button type="button" data-testid="open-drive-document" onClick={() => onOpenDriveDocument({
-        fileId: 'drive-2', category: 'documents', title: 'Saved Drive document', createdAt: '', updatedAt: '', schemaVersion: 1,
-        content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Drive document content' }] }] },
-      })}>Open Drive document</button>
-      <button type="button" data-testid="open-other-drive-document" onClick={() => onOpenDriveDocument({
-        fileId: 'drive-3', category: 'documents', title: 'Other Drive document', createdAt: '', updatedAt: '', schemaVersion: 1,
+      <button type="button" data-testid="open-saved-document" onClick={() => onOpenDriveDocument({
+        fileId: 'doc-2', category: 'documents', title: 'Saved library document', createdAt: '', updatedAt: '', schemaVersion: 1,
+        content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Library document content' }] }] },
+      })}>Open saved document</button>
+      <button type="button" data-testid="open-other-saved-document" onClick={() => onOpenDriveDocument({
+        fileId: 'doc-3', category: 'documents', title: 'Other library document', createdAt: '', updatedAt: '', schemaVersion: 1,
         content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Other document content' }] }] },
-      })}>Open other Drive document</button>
+      })}>Open other saved document</button>
       <button type="button" data-testid="apply-personal-template" onClick={() => onApplyPersonalTemplate({
         fileId: 'template-1', category: 'templates', title: 'Personal template', createdAt: '', updatedAt: '', schemaVersion: 1,
         content: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Template content' }] }] },
@@ -130,7 +130,18 @@ describe('EditorWorkspace spell-check integration', () => {
     accountDictionaryWords = [];
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
-      if (url === '/api/drive/status') return new Response(JSON.stringify({ connected: true }), { status: 200 });
+      if (url === '/api/memory/settings') {
+        return new Response(JSON.stringify({
+          success: true,
+          settings: {
+            profile: { fullName: '', jobTitle: '', department: '', organization: '', defaultLocation: '', defaultSymbolPrefix: '', commonRecipients: [] },
+            writingStyle: { defaultTone: 'formal', customInstruction: '', presentationNotes: '' },
+            preferences: { useProfileInAi: false, useKnowledgeInAi: false, defaultRuleProfile: 'tvci-standard' },
+            updatedAt: '2026-10-02T00:00:00.000Z',
+          },
+        }), { status: 200 });
+      }
+      if (url.startsWith('/api/memory/resources/knowledge?')) return new Response(JSON.stringify({ resources: [] }), { status: 200 });
       if (url === '/api/spellcheck/dictionary') {
         if (init?.method === 'POST') {
           const payload = JSON.parse(String(init.body)) as { term: string };
@@ -142,7 +153,7 @@ describe('EditorWorkspace spell-check integration', () => {
         }
         return new Response(JSON.stringify({ success: true, words: accountDictionaryWords }), { status: 200 });
       }
-      return new Response(JSON.stringify({ success: true, resource: { fileId: 'drive-1' } }), { status: 200 });
+      return new Response(JSON.stringify({ success: true, resource: { fileId: 'doc-1' } }), { status: 200 });
     }));
   });
 
@@ -153,25 +164,25 @@ describe('EditorWorkspace spell-check integration', () => {
     fireEvent.click(screen.getByTestId('edit-document'));
     fireEvent.click(screen.getByTestId('open-ai-drafting'));
 
-    expect(screen.getByRole('dialog', { name: 'Soạn thảo văn bản bằng AI' })).toBeVisible();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Mẫu văn bản chính thức' }), { target: { value: 'tvci-cv' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Tiếp theo' }));
+    expect(screen.getByRole('dialog', { name: 'Trợ lý soạn thảo văn bản' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: /Công văn TVCI chuẩn/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Nội dung nguồn' }), { target: { value: 'Kính gửi: Công ty A\nKính gửi: Trung tâm B' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục soạn thủ công' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Tiếp theo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hiệu chỉnh bản thảo' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Bản nháp nội dung' }), { target: { value: 'Nội dung đã duyệt trong wizard.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Tiếp theo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và tạo văn bản' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra và hoàn thiện văn bản' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đưa vào văn bản A4' }));
 
     expect(confirmSpy).toHaveBeenCalledOnce();
-    expect(screen.getByRole('dialog', { name: 'Soạn thảo văn bản bằng AI' })).toBeVisible();
+    expect(screen.getByRole('dialog', { name: 'Trợ lý soạn thảo văn bản' })).toBeVisible();
     expect(screen.getByTestId('editor-text')).toHaveTextContent('!');
     expect(screen.getByText('Nội dung đã duyệt trong wizard.')).toBeVisible();
 
     confirmSpy.mockReturnValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận và tạo văn bản' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Đưa vào văn bản A4' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Soạn thảo văn bản bằng AI' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Trợ lý soạn thảo văn bản' })).not.toBeInTheDocument());
     expect(screen.getByTestId('editor-text')).toHaveTextContent('Công ty A');
     expect(screen.getByTestId('editor-text')).toHaveTextContent('Trung tâm B');
     expect(screen.getByTestId('editor-text')).toHaveTextContent('Nội dung đã duyệt trong wizard.');
@@ -227,7 +238,7 @@ describe('EditorWorkspace spell-check integration', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Bỏ qua một lần' })).not.toBeInTheDocument());
   });
 
-  it('asks before export and Drive save when spelling findings remain, then honors the answer', async () => {
+  it('asks before export and library save when spelling findings remain, then honors the answer', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
     fireEvent.click(screen.getByRole('button', { name: 'Chèn văn bản kiểm thử' }));
@@ -243,28 +254,28 @@ describe('EditorWorkspace spell-check integration', () => {
 
     confirm.mockClear();
     confirm.mockImplementation(() => false);
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu Drive' }));
+    fireEvent.click(screen.getByTestId('save-document'));
     await waitFor(() => expect(confirm).toHaveBeenCalled());
     expect(confirm.mock.calls.at(-1)?.[0]).toContain('lưu');
-    expect(fetch).not.toHaveBeenCalledWith('/api/drive/documents', expect.anything());
+    expect(fetch).not.toHaveBeenCalledWith('/api/memory/resources/documents', expect.anything());
 
     confirm.mockImplementation(() => true);
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu Drive' }));
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/drive/documents', expect.objectContaining({ method: 'POST' })));
+    fireEvent.click(screen.getByTestId('save-document'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/resources/documents', expect.objectContaining({ method: 'POST' })));
     confirm.mockRestore();
   });
 
-  it('keeps local export unsaved and preserves the Drive file for the next save', async () => {
+  it('keeps local export unsaved and preserves the saved document id for the next save', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
     await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/));
-    await waitFor(() => expect(screen.getByTestId('drive-connected')).toHaveTextContent('connected'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/settings'));
 
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByTestId('save-drive'));
+    fireEvent.click(screen.getByTestId('save-document'));
     await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^saved$/));
-    expect(fetch).toHaveBeenCalledWith('/api/drive/documents', expect.objectContaining({ method: 'POST' }));
+    expect(fetch).toHaveBeenCalledWith('/api/memory/resources/documents', expect.objectContaining({ method: 'POST' }));
 
     fireEvent.click(screen.getByTestId('edit-document'));
     await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/));
@@ -286,17 +297,17 @@ describe('EditorWorkspace spell-check integration', () => {
     await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/);
 
-    fireEvent.click(screen.getByTestId('save-drive'));
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/drive/documents/drive-1', expect.objectContaining({ method: 'PUT' })));
+    fireEvent.click(screen.getByTestId('save-document'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/resources/documents/doc-1', expect.objectContaining({ method: 'PUT' })));
     await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^saved$/));
     confirm.mockRestore();
     alert.mockRestore();
   });
 
-  it('allows only one rapid Drive save across save variants and releases the guard after an error', async () => {
+  it('allows only one rapid library save across save variants and releases the guard after an error', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
-    await waitFor(() => expect(screen.getByTestId('drive-connected')).toHaveTextContent('connected'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/settings'));
 
     const fetchMock = vi.mocked(fetch);
     const fallbackFetch = fetchMock.getMockImplementation();
@@ -304,41 +315,41 @@ describe('EditorWorkspace spell-check integration', () => {
     const firstSave = new Promise<Response>((resolve) => { resolveFirstSave = resolve; });
     let saveAttempts = 0;
     fetchMock.mockImplementation(async (input, init) => {
-      if (String(input) === '/api/drive/documents') {
+      if (String(input) === '/api/memory/resources/documents') {
         saveAttempts += 1;
         if (saveAttempts === 1) return firstSave;
-        return new Response(JSON.stringify({ success: true, resource: { fileId: 'drive-1' } }), { status: 200 });
+        return new Response(JSON.stringify({ success: true, resource: { fileId: 'doc-1' } }), { status: 200 });
       }
       return fallbackFetch!(input, init);
     });
 
-    fireEvent.click(screen.getByTestId('save-drive'));
-    fireEvent.click(screen.getByTestId('save-as-drive'));
+    fireEvent.click(screen.getByTestId('save-document'));
+    fireEvent.click(screen.getByTestId('save-as-document'));
     await waitFor(() => expect(saveAttempts).toBe(1));
-    expect(fetchMock.mock.calls.filter(([input]) => String(input) === '/api/drive/documents')).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([input]) => String(input) === '/api/memory/resources/documents')).toHaveLength(1);
 
-    resolveFirstSave(new Response(JSON.stringify({ error: 'Drive save failed' }), { status: 503 }));
-    await screen.findByText('Drive save failed');
+    resolveFirstSave(new Response(JSON.stringify({ error: 'Library save failed' }), { status: 503 }));
+    await screen.findByText('Library save failed');
     const documentTitle = screen.getByTestId('document-title').textContent ?? '';
-    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Drive save failed');
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Library save failed');
 
-    fireEvent.click(screen.getByTestId('save-drive'));
+    fireEvent.click(screen.getByTestId('save-document'));
     await waitFor(() => expect(saveAttempts).toBe(2));
     await waitFor(() => expect(document.querySelector('[aria-live="polite"]')?.textContent).toContain(documentTitle));
-    expect(fetchMock.mock.calls.filter(([input]) => String(input) === '/api/drive/documents')).toHaveLength(2);
+    expect(fetchMock.mock.calls.filter(([input]) => String(input) === '/api/memory/resources/documents')).toHaveLength(2);
     confirm.mockRestore();
   });
 
   it('confirms before replacing a changed draft, preserves it on cancel, and skips confirmation when unchanged', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
-    await waitFor(() => expect(screen.getByTestId('drive-connected')).toHaveTextContent('connected'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/settings'));
 
-    fireEvent.click(screen.getByTestId('open-drive-document'));
-    await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Drive document content'));
+    fireEvent.click(screen.getByTestId('open-saved-document'));
+    await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Library document content'));
     expect(confirm).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByTestId('open-other-drive-document'));
+    fireEvent.click(screen.getByTestId('open-other-saved-document'));
     await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Other document content'));
     expect(confirm).not.toHaveBeenCalled();
 
@@ -348,7 +359,7 @@ describe('EditorWorkspace spell-check integration', () => {
     await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/));
     const draftText = screen.getByTestId('editor-text').textContent;
 
-    fireEvent.click(screen.getByTestId('open-drive-document'));
+    fireEvent.click(screen.getByTestId('open-saved-document'));
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(confirm.mock.calls[0][0]).toMatch(/thay thế/i);
     expect(screen.getByTestId('editor-text').textContent).toBe(draftText);
@@ -357,8 +368,8 @@ describe('EditorWorkspace spell-check integration', () => {
     expect(screen.getByTestId('selected-references')).toHaveTextContent('reference-1');
 
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByTestId('save-drive'));
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/drive/documents/drive-3', expect.objectContaining({ method: 'PUT' })));
+    fireEvent.click(screen.getByTestId('save-document'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/resources/documents/doc-3', expect.objectContaining({ method: 'PUT' })));
 
     fireEvent.click(screen.getByTestId('edit-document'));
     fireEvent.click(screen.getByTestId('apply-personal-template'));
@@ -367,12 +378,12 @@ describe('EditorWorkspace spell-check integration', () => {
     expect(screen.getByTestId('document-title')).toHaveTextContent('Personal template - Bản mới');
     expect(screen.getByTestId('selected-references')).toBeEmptyDOMElement();
 
-    fireEvent.click(screen.getByTestId('save-drive'));
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/drive/documents', expect.objectContaining({ method: 'POST' })));
+    fireEvent.click(screen.getByTestId('save-document'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/resources/documents', expect.objectContaining({ method: 'POST' })));
     confirm.mockRestore();
   });
 
-  it('asks before importing a DOCX over a dirty Drive document and preserves it when declined', async () => {
+  it('asks before importing a DOCX over a dirty saved document and preserves it when declined', async () => {
     const importedContent: JSONContent = {
       type: 'doc',
       content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Imported DOCX content' }] }],
@@ -382,8 +393,8 @@ describe('EditorWorkspace spell-check integration', () => {
 
     try {
       render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
-      fireEvent.click(screen.getByTestId('open-drive-document'));
-      await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Drive document content'));
+      fireEvent.click(screen.getByTestId('open-saved-document'));
+      await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Library document content'));
       fireEvent.click(screen.getByTestId('edit-document'));
       await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/));
 
@@ -399,8 +410,8 @@ describe('EditorWorkspace spell-check integration', () => {
       expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/);
 
       confirm.mockReturnValue(true);
-      fireEvent.click(screen.getByTestId('save-drive'));
-      await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/drive/documents/drive-2', expect.objectContaining({ method: 'PUT' })));
+      fireEvent.click(screen.getByTestId('save-document'));
+      await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/resources/documents/doc-2', expect.objectContaining({ method: 'PUT' })));
     } finally {
       confirm.mockRestore();
     }
@@ -474,7 +485,7 @@ describe('EditorWorkspace spell-check integration', () => {
     };
 
     try {
-      await waitFor(() => expect(screen.getByTestId('drive-connected')).toHaveTextContent('connected'));
+      await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/settings'));
       expect(listenerCalls(addListener.mock.calls)).toHaveLength(0);
       expect(dispatchBeforeUnload().event.defaultPrevented).toBe(false);
 
@@ -489,18 +500,18 @@ describe('EditorWorkspace spell-check integration', () => {
 
       const fetchMock = vi.mocked(fetch);
       const fallbackFetch = fetchMock.getMockImplementation();
-      let resolveDriveSave!: (response: Response) => void;
-      const pendingDriveSave = new Promise<Response>((resolve) => { resolveDriveSave = resolve; });
+      let resolveSave!: (response: Response) => void;
+      const pendingSave = new Promise<Response>((resolve) => { resolveSave = resolve; });
       fetchMock.mockImplementation(async (input, init) => {
-        if (String(input) === '/api/drive/documents') return pendingDriveSave;
+        if (String(input) === '/api/memory/resources/documents') return pendingSave;
         return fallbackFetch!(input, init);
       });
 
-      fireEvent.click(screen.getByTestId('save-drive'));
-      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/drive/documents', expect.objectContaining({ method: 'POST' })));
+      fireEvent.click(screen.getByTestId('save-document'));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/memory/resources/documents', expect.objectContaining({ method: 'POST' })));
       expect(dispatchBeforeUnload().event.defaultPrevented).toBe(true);
 
-      resolveDriveSave(new Response(JSON.stringify({ success: true, resource: { fileId: 'drive-1' } }), { status: 200 }));
+      resolveSave(new Response(JSON.stringify({ success: true, resource: { fileId: 'doc-1' } }), { status: 200 }));
       await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^saved$/));
       await waitFor(() => expect(listenerCalls(removeListener.mock.calls)).toHaveLength(1));
       expect(dispatchBeforeUnload().event.defaultPrevented).toBe(false);
@@ -578,7 +589,7 @@ describe('EditorWorkspace spell-check integration', () => {
     confirm.mockRestore();
   });
 
-  it('does not apply a recovery result after the active Drive document changes during loading', async () => {
+  it('does not apply a recovery result after the active saved document changes during loading', async () => {
     const snapshot = makeRecoverySnapshot({ localDocumentId: 'recovery-a', title: 'Recovered draft.docx', revision: 3 });
     recoveryHarness.list.mockResolvedValue({ ok: true, value: [snapshot] });
     let finishRecovery!: (result: { ok: true; value: typeof snapshot }) => void;
@@ -586,13 +597,13 @@ describe('EditorWorkspace spell-check integration', () => {
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Restore Recovered draft.docx' }));
-    fireEvent.click(screen.getByTestId('open-drive-document'));
-    await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Drive document content'));
+    fireEvent.click(screen.getByTestId('open-saved-document'));
+    await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Library document content'));
 
     await act(async () => finishRecovery({ ok: true, value: snapshot }));
 
-    expect(screen.getByTestId('editor-text')).toHaveTextContent('Drive document content');
-    expect(screen.getByTestId('document-title')).toHaveTextContent('Saved Drive document');
+    expect(screen.getByTestId('editor-text')).toHaveTextContent('Library document content');
+    expect(screen.getByTestId('document-title')).toHaveTextContent('Saved library document');
     expect(await screen.findByRole('status', { name: 'Recovery status' })).toHaveTextContent(/editor changed while recovery was loading/i);
   });
 
@@ -618,7 +629,7 @@ describe('EditorWorkspace spell-check integration', () => {
     const clearTimeout = vi.spyOn(window, 'clearTimeout');
     const view = render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
 
-    await waitFor(() => expect(screen.getByTestId('drive-connected')).toHaveTextContent('connected'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/settings'));
     fireEvent.click(screen.getByTestId('edit-document'));
     view.unmount();
 
@@ -633,7 +644,7 @@ describe('EditorWorkspace spell-check integration', () => {
 
     fireEvent.click(screen.getByTestId('edit-document'));
 
-    expect(await screen.findByRole('status', { name: 'Recovery status' })).toHaveTextContent(/storage is full/i);
+    expect(await screen.findByRole('status', { name: 'Recovery status' })).toHaveTextContent(/đã đầy/i);
     expect(screen.getByTestId('editor-text')).toBeInTheDocument();
   });
 
@@ -645,7 +656,7 @@ describe('EditorWorkspace spell-check integration', () => {
     expect(screen.getByTestId('editor-text')).toBeInTheDocument();
   });
 
-  it('keeps recovery snapshots after a failed Drive save and prunes only matching saved revisions after success', async () => {
+  it('keeps recovery snapshots after a failed library save and prunes only matching saved revisions after success', async () => {
     const restored = makeRecoverySnapshot({ localDocumentId: 'recovery-a', title: 'Recovered draft.docx', revision: 2 });
     const older = makeRecoverySnapshot({ localDocumentId: 'recovery-a', title: 'Older version.docx', revision: 1 });
     const newer = makeRecoverySnapshot({ localDocumentId: 'recovery-a', title: 'Newer version.docx', revision: 99 });
@@ -669,21 +680,21 @@ describe('EditorWorkspace spell-check integration', () => {
     const fetchMock = vi.mocked(fetch);
     const fallbackFetch = fetchMock.getMockImplementation();
     fetchMock.mockImplementation(async (input, init) => {
-      if (String(input) === '/api/drive/documents') return new Response(JSON.stringify({ error: 'Drive unavailable' }), { status: 503 });
+      if (String(input) === '/api/memory/resources/documents') return new Response(JSON.stringify({ error: 'Library unavailable' }), { status: 503 });
       return fallbackFetch!(input, init);
     });
-    fireEvent.click(screen.getByTestId('save-drive'));
-    await screen.findByText('Drive unavailable');
+    fireEvent.click(screen.getByTestId('save-document'));
+    await screen.findByText('Library unavailable');
     expect(recoveryHarness.remove).not.toHaveBeenCalled();
 
     fetchMock.mockImplementation(async (input, init) => {
-      if (String(input) === '/api/drive/documents') return new Response(JSON.stringify({ success: true, resource: { fileId: 'saved-copy' } }), { status: 200 });
+      if (String(input) === '/api/memory/resources/documents') return new Response(JSON.stringify({ success: true, resource: { fileId: 'saved-copy' } }), { status: 200 });
       return fallbackFetch!(input, init);
     });
-    fireEvent.click(screen.getByTestId('save-drive'));
+    fireEvent.click(screen.getByTestId('save-document'));
     await waitFor(() => expect(screen.getByTestId('saved-state')).toHaveTextContent(/^saved$/));
     await waitFor(() => expect(recoveryHarness.remove).toHaveBeenCalled());
-    expect(fetchMock).toHaveBeenCalledWith('/api/drive/documents', expect.objectContaining({ method: 'POST' }));
+    expect(fetchMock).toHaveBeenCalledWith('/api/memory/resources/documents', expect.objectContaining({ method: 'POST' }));
 
     const removedKeys = recoveryHarness.remove.mock.calls.map((call) => call.slice(0, 3));
     expect(removedKeys).toEqual([['writer', 'recovery-a', latestSnapshot.revision]]);

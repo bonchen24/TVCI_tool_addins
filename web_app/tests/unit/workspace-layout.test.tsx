@@ -182,7 +182,8 @@ describe('Workspace sidebar layout and interaction', () => {
     expect(aiTab).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(personalTab);
     expect(personalTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/Drive cần thiết/i)).toBeInTheDocument();
+    expect(screen.getByTestId('personal-library-panel')).toBeInTheDocument();
+    expect(screen.queryByText(/Kết nối Google Drive/i)).not.toBeInTheDocument();
     expect(spellcheckTab).toHaveAttribute('aria-selected', 'false');
     expect(auditTab).toHaveAttribute('aria-selected', 'false');
   });

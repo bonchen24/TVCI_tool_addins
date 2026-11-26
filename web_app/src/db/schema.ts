@@ -1,3 +1,5 @@
+import { cleanupLegacyGoogleDriveTables } from './legacy-drive-migration';
+
 export interface DatabaseLike {
   exec(sql: string): void;
   prepare(sql: string): {
@@ -15,9 +17,8 @@ const LEGACY_CONTENT_TABLES = [
 ] as const;
 
 /**
- * Removes the legacy content schema before installing the account-only schema.
- * secure_delete + VACUUM + WAL checkpoint prevents old document pages remaining
- * silently recoverable in the active SQLite database after this migration.
+ * Removes legacy unused content tables and Google Drive OAuth/connection tables,
+ * then initializes the account + app-managed personal memory SQLite schema.
  */
 export function initializeDatabase(db: DatabaseLike): void {
   db.exec('PRAGMA foreign_keys = ON;');
@@ -38,6 +39,8 @@ export function initializeDatabase(db: DatabaseLike): void {
     db.exec('VACUUM;');
     db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
   }
+
+  cleanupLegacyGoogleDriveTables(db, existingTables);
 
   db.exec('PRAGMA journal_mode = WAL;');
   db.exec(`
@@ -76,17 +79,6 @@ export function initializeDatabase(db: DatabaseLike): void {
     );
     CREATE INDEX IF NOT EXISTS idx_terms_user_time ON terms_acceptances(user_id, accepted_at DESC);
 
-    CREATE TABLE IF NOT EXISTS drive_connections (
-      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-      credentials_ciphertext TEXT NOT NULL,
-      credentials_iv TEXT NOT NULL,
-      credentials_tag TEXT NOT NULL,
-      root_folder_id TEXT,
-      folders_json TEXT NOT NULL DEFAULT '{}',
-      connected_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    );
-
     CREATE TABLE IF NOT EXISTS spellcheck_user_dictionary (
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       normalized_term TEXT NOT NULL,
@@ -96,13 +88,27 @@ export function initializeDatabase(db: DatabaseLike): void {
     );
     CREATE INDEX IF NOT EXISTS idx_spellcheck_dictionary_user ON spellcheck_user_dictionary(user_id, normalized_term);
 
-    CREATE TABLE IF NOT EXISTS oauth_states (
-      state_hash TEXT PRIMARY KEY,
-      session_hash TEXT NOT NULL REFERENCES sessions(token_hash) ON DELETE CASCADE,
+    CREATE TABLE IF NOT EXISTS user_resources (
+      id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-      expires_at TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      category TEXT NOT NULL CHECK (category IN ('documents', 'templates', 'knowledge', 'references')),
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      tags TEXT NOT NULL DEFAULT '[]',
+      doc_type TEXT,
+      source_format TEXT,
+      schema_version INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
-    CREATE INDEX IF NOT EXISTS idx_oauth_state_expiry ON oauth_states(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_user_resources_owner_cat ON user_resources(user_id, category, updated_at DESC);
+
+    CREATE TABLE IF NOT EXISTS user_memory_settings (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      profile_json TEXT NOT NULL DEFAULT '{}',
+      writing_style_json TEXT NOT NULL DEFAULT '{}',
+      preferences_json TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT NOT NULL
+    );
   `);
 }

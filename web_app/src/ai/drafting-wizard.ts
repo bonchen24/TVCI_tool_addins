@@ -108,6 +108,8 @@ export interface BuildDraftingWizardRequestInput {
   apiKey: string;
   model?: string;
   selectedText?: string;
+  presetAction?: 'rewrite_all' | 'rewrite_selection' | 'shorten' | 'clarify';
+  personalContext?: string;
 }
 
 const STYLE_INSTRUCTIONS: Record<AiDraftingStyle, string> = {
@@ -120,13 +122,84 @@ const STYLE_INSTRUCTIONS: Record<AiDraftingStyle, string> = {
 };
 
 const BODY_FIELD_BY_SCHEMA: Record<string, string> = {
+  cong_van: 'NOI_DUNG',
+  thong_bao: 'NOI_DUNG',
   quyet_dinh: 'QUYET_DINH_DIEU',
   to_trinh: 'NOI_DUNG_DE_XUAT',
   bao_cao: 'KET_QUA',
   ke_hoach: 'NOI_DUNG_KE_HOACH',
   bien_ban: 'DIEN_BIEN',
+  hop_dong: 'DOI_TUONG_HOP_DONG',
   thu_moi: 'THOI_GIAN_DIA_DIEM',
+  don_nghi_phep: 'LY_DO',
+  chuong_trinh_cong_tac: 'NOI_DUNG',
+  ban_cam_ket: 'NOI_DUNG',
+  giay_gioi_thieu: 'TRICH_YEU',
 };
+
+export function getPrimaryBodyFieldId(schemaId: string): string {
+  return BODY_FIELD_BY_SCHEMA[schemaId] || 'NOI_DUNG';
+}
+
+export function resolveCandidateFullText(
+  currentBody: string,
+  candidate: { text: string; mode: 'full' | 'selection' | 'proofread'; selectionRange?: { start: number; end: number }; originalSelection?: string }
+): string {
+  if (candidate.mode === 'selection' && candidate.selectionRange) {
+    const { start, end } = candidate.selectionRange;
+    if (
+      start >= 0 &&
+      end > start &&
+      end <= currentBody.length &&
+      (!candidate.originalSelection || currentBody.slice(start, end) === candidate.originalSelection)
+    ) {
+      return `${currentBody.slice(0, start)}${candidate.text}${currentBody.slice(end)}`;
+    }
+  }
+  return candidate.text;
+}
+
+export function migrateWizardFieldsOnTemplateChange(
+  prevFields: Record<string, string>,
+  userTouchedFields: string[],
+  nextTemplateId: string,
+  sourceText: string
+): { fields: Record<string, string>; userTouchedFields: string[] } {
+  const nextTemplate = requireVerifiedTemplate(nextTemplateId);
+  const nextSchema = getFormSchema(nextTemplate.schemaId);
+  if (!nextSchema) {
+    throw new Error(`Không tìm thấy biểu mẫu cho mẫu ${nextTemplate.name}.`);
+  }
+
+  const extracted = createInitialDraftFields(nextTemplateId, sourceText);
+  const touchedSet = new Set(userTouchedFields);
+  const nextFieldIds = new Set(nextSchema.fields.map((f) => f.id));
+  const nextValues: Record<string, string> = { ...extracted };
+  const survivingTouched: string[] = [];
+
+  for (const field of nextSchema.fields) {
+    // Never invent document number or issue date automatically
+    const directPrev = prevFields[field.id];
+    const aliasPrev = field.aliases?.map((a) => prevFields[a]).find((v) => typeof v === 'string' && v.trim() !== '');
+    const candidatePrev = typeof directPrev === 'string' && directPrev.trim() !== '' ? directPrev : aliasPrev;
+
+    const wasTouched = touchedSet.has(field.id) || (field.aliases?.some((a) => touchedSet.has(a)) ?? false);
+    if (wasTouched && typeof candidatePrev === 'string') {
+      nextValues[field.id] = candidatePrev;
+      survivingTouched.push(field.id);
+    } else if (typeof candidatePrev === 'string' && !nextValues[field.id]) {
+      nextValues[field.id] = candidatePrev;
+    }
+  }
+
+  for (const id of userTouchedFields) {
+    if (nextFieldIds.has(id) && !survivingTouched.includes(id)) {
+      survivingTouched.push(id);
+    }
+  }
+
+  return { fields: nextValues, userTouchedFields: survivingTouched };
+}
 
 /**
  * Trích xuất người nhận từ dòng hoặc khối "Kính gửi:".
@@ -244,7 +317,15 @@ export function buildDraftingWizardRequest(input: BuildDraftingWizardRequestInpu
 
   if (input.selectedText?.trim()) {
     userPromptLines.push(
-      `NGƯỜI DÙNG YÊU CẦU CHỈ VIẾT LẠI ĐOẠN ĐƯỢC CHỌN SAU ĐÂY TRONG TOÀN BỘ BẢN THẢO:\n"${input.selectedText.trim()}"\nChỉ viết lại đoạn này cho phù hợp với phong cách và ngữ cảnh toàn bài, giữ nguyên các đoạn còn lại.`
+      `NGƯỜI DÙNG YÊU CẦU CHỈ VIẾT LẠI ĐOẠN ĐƯỢC CHỌN SAU ĐÂY:\n"${input.selectedText.trim()}"\nCHỈ TRẢ VỀ NGUYÊN ĐOẠN VĂN BẢN THAY THẾ CHO ĐOẠN ĐƯỢC CHỌN NÀY (không lặp lại các đoạn khác trong bản thảo, không thêm lời giải thích hay định dạng Markdown).`
+    );
+  } else if (input.presetAction === 'shorten') {
+    userPromptLines.push(
+      'Rút gọn bản nháp hiện tại cho súc tích, cô đọng hơn nhưng giữ nguyên 100% tên riêng, số liệu, mã model và ngày tháng.'
+    );
+  } else if (input.presetAction === 'clarify') {
+    userPromptLines.push(
+      'Diễn đạt lại bản nháp hiện tại rõ ràng, mạch lạc và dễ hiểu hơn, không thêm hoặc bớt dữ kiện thực tế.'
     );
   } else if (input.currentDraft.trim()) {
     userPromptLines.push(
@@ -264,6 +345,7 @@ export function buildDraftingWizardRequest(input: BuildDraftingWizardRequestInpu
     input.currentDraft.trim()
       ? `BẢN NHÁP ĐANG ĐƯỢC NGƯỜI DÙNG RÀ SOÁT / CHỈNH SỬA:\n${input.currentDraft}`
       : '',
+    input.personalContext?.trim() ? input.personalContext.trim() : '',
   ].filter(Boolean).join('\n\n');
 
   const config: AiClientConfig = {

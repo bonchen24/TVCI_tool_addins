@@ -16,10 +16,7 @@ import {
   sessionCookie,
   verifyAccountPassword,
 } from './service';
-import { loadEncryptedCredentials } from '@/drive/crypto';
-import { GoogleDriveClient } from '@/drive/google-api';
-
-type AccountDriveEnvironment = { DRIVE_TOKEN_ENCRYPTION_KEY?: string };
+import { deleteAllPostgresUserData } from '@/storage/postgres';
 
 function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...headers } });
@@ -128,8 +125,6 @@ export async function changePassword(request: Request, db: DatabaseLike = getDat
 export async function deleteAccount(
   request: Request,
   db: DatabaseLike = getDatabase(),
-  env: AccountDriveEnvironment = {},
-  fetcher: typeof fetch = fetch,
 ): Promise<Response> {
   const session = sessionFromRequest(request, db);
   if (!session) return json({ success: false, error: 'Authentication required.' }, 401);
@@ -138,7 +133,7 @@ export async function deleteAccount(
   try {
     const body = await readJson(request);
     if (body.confirmedDataDeletion !== true) {
-      return json({ success: false, error: 'Vui lòng xác nhận bạn hiểu dữ liệu Drive không bị xóa.' }, 400);
+      return json({ success: false, error: 'Vui lòng xác nhận bạn muốn xóa vĩnh viễn tài khoản và dữ liệu cá nhân.' }, 400);
     }
     const usernameConfirmation = typeof body.usernameConfirmation === 'string' ? body.usernameConfirmation.trim().toLowerCase() : '';
     if (usernameConfirmation !== session.username.toLowerCase()) {
@@ -148,20 +143,10 @@ export async function deleteAccount(
       return json({ success: false, error: 'Thông tin xác thực không hợp lệ.' }, 400);
     }
 
-    const encryptionKey = env.DRIVE_TOKEN_ENCRYPTION_KEY || process.env.DRIVE_TOKEN_ENCRYPTION_KEY;
-    if (encryptionKey) {
-      try {
-        const credentials = loadEncryptedCredentials(session.id, encryptionKey, db);
-        if (credentials) {
-          try {
-            await new GoogleDriveClient(credentials.accessToken, fetcher).revoke(credentials.refreshToken);
-          } catch {
-            // A failed remote revoke must not retain the local account or credentials.
-          }
-        }
-      } catch {
-        // Unreadable credentials or a missing/invalid encryption key still allow local deletion.
-      }
+    try {
+      await deleteAllPostgresUserData(session.id);
+    } catch {
+      // Deleting the local account proceeds even if remote Postgres cleanup fails.
     }
 
     db.prepare('DELETE FROM users WHERE id = ?').run(session.id);

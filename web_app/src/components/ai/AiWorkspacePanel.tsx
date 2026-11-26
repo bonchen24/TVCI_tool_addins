@@ -39,7 +39,13 @@ import {
 } from '@/templates';
 import { DiffPreviewModal } from './DiffPreviewModal';
 import { combineSelectedContext } from '@/ai/context';
-import type { ResourceEntry } from '@/drive/resources';
+import {
+  getAiRuntimeConfig,
+  setAiRuntimeApiKey,
+  setAiRuntimeProvider,
+  useAiRuntimeConfig,
+} from '@/ai/runtime-config-store';
+import type { ResourceEntry } from '@/memory/types';
 import type { TemplateFormValues } from '@/templates/types';
 
 export interface AiWorkspacePanelProps {
@@ -183,9 +189,13 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
     document.getElementById(`ai-tab-${nextTab}`)?.focus();
   };
 
-  // Settings State
+  // Settings State (shares real provider & in-memory API key with drafting wizard)
+  const runtimeConfig = useAiRuntimeConfig();
   const [provider, setProvider] = useState<AiProviderName>('mock');
-  const [apiKey, setApiKey] = useState<string>('');
+  const apiKey = provider === 'mock' ? '' : runtimeConfig.apiKey;
+  const setApiKey = (nextKey: string) => {
+    setAiRuntimeApiKey(nextKey);
+  };
   const [showSettings, setShowSettings] = useState<boolean>(false);
   const normalizedApiKey = apiKey.trim();
   const hasConfiguredRealProvider = provider !== 'mock'
@@ -253,7 +263,12 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
     }
     try {
       const savedProvider = localStorage.getItem('tvci_ai_provider') as AiProviderName;
-      if (savedProvider) setProvider(savedProvider);
+      if (savedProvider) {
+        setProvider(savedProvider);
+        if (savedProvider === 'openai' || savedProvider === 'gemini') {
+          setAiRuntimeProvider(savedProvider);
+        }
+      }
     } catch {
       // LocalStorage not available
     }
@@ -265,12 +280,16 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
     } catch {
       // Ignore
     }
+    if (provider === 'openai' || provider === 'gemini') {
+      setAiRuntimeProvider(provider);
+    }
     setShowSettings(false);
   };
 
   const getClientConfig = (): AiClientConfig => ({
     provider,
     apiKey: apiKey.trim() || 'mock',
+    ...(provider !== 'mock' && getAiRuntimeConfig().model ? { model: getAiRuntimeConfig().model } : {}),
   });
 
   // --- DRAFTING SUBMISSION ---
@@ -567,7 +586,13 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
             <select
               id="ai-provider-select"
               value={provider}
-              onChange={(e) => setProvider(e.target.value as AiProviderName)}
+              onChange={(e) => {
+                const next = e.target.value as AiProviderName;
+                setProvider(next);
+                if (next === 'openai' || next === 'gemini') {
+                  setAiRuntimeProvider(next);
+                }
+              }}
               className="w-full px-2 py-1 text-xs rounded border border-slate-300 bg-white"
             >
               <option value="mock">Chế độ minh họa (không gọi AI thực)</option>

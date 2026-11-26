@@ -21,7 +21,7 @@ describe('sidebar navigation tabs', () => {
   it('keeps all five tab labels on one line with the issue badge out of the label flow', () => {
     renderSidebar();
 
-    const labels = ['Chuẩn hóa', 'Chính tả', 'Cá nhân', 'Biểu mẫu', 'AI Trợ lý'];
+    const labels = ['Chuẩn hóa', 'Chính tả', 'Thư viện', 'Biểu mẫu', 'AI Trợ lý'];
     labels.forEach((label) => {
       expect(screen.getByText(label, { exact: true })).toHaveClass('whitespace-nowrap');
     });
@@ -43,7 +43,7 @@ describe('sidebar navigation tabs', () => {
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Chính tả' }), { key: 'ArrowLeft' });
     expect(onTabChange).toHaveBeenLastCalledWith('audit');
 
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Cá nhân' }), { key: 'Home' });
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Thư viện' }), { key: 'Home' });
     expect(onTabChange).toHaveBeenLastCalledWith('audit');
 
     fireEvent.keyDown(auditTab, { key: 'End' });

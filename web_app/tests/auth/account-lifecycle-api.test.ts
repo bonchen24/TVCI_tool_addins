@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { initializeDatabase, type DatabaseLike } from '@/db/schema';
 import * as authApi from '@/auth/api';
@@ -12,15 +12,13 @@ import {
   sessionCookie,
   verifyPassword,
 } from '@/auth/service';
-import { saveEncryptedCredentials } from '@/drive/crypto';
 
 const nodeRequire = createRequire(process.cwd() + '/package.json');
 const { DatabaseSync } = nodeRequire('node:sqlite');
 const CURRENT_PASSWORD = 'current-password-fixture-71';
 const NEW_PASSWORD = 'new-password-fixture-84';
-const encryptionKey = () => randomBytes(32).toString('base64');
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
-const api = authApi as unknown as { deleteAccount?: (request: Request, db: DatabaseLike, env?: { DRIVE_TOKEN_ENCRYPTION_KEY?: string }, fetcher?: typeof fetch) => Promise<Response> };
+const api = authApi as unknown as { deleteAccount?: (request: Request, db: DatabaseLike) => Promise<Response> };
 
 describe('account lifecycle APIs', () => {
   let database: (DatabaseLike & { close(): void }) | undefined;
@@ -132,55 +130,32 @@ describe('account lifecycle APIs', () => {
     expect(database!.prepare('SELECT id FROM users WHERE id = ?').get(userId)).toBeTruthy();
   });
 
-  it('deletes the normal account and cascaded metadata after best-effort credential revocation only', async () => {
-    const key = encryptionKey();
+  it('deletes the normal account and cascades app-managed user memory and metadata without calling any Google endpoints', async () => {
     const currentToken = decodeURIComponent(cookie.split('=')[1]);
-    const currentSessionHash = sha256(currentToken);
+    void sha256(currentToken);
     createSession(userId, database!);
-    database!.prepare('INSERT INTO oauth_states (state_hash, session_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?, ?)')
-      .run(sha256('oauth-state-fixture'), currentSessionHash, userId, '2099-01-01T00:00:00.000Z', '2026-10-02T00:00:00.000Z');
     database!.prepare('INSERT INTO spellcheck_user_dictionary (user_id, normalized_term, term, added_at) VALUES (?, ?, ?, ?)')
       .run(userId, 'fixture-term', 'fixture-term', '2026-10-02T00:00:00.000Z');
-    saveEncryptedCredentials(userId, { accessToken: 'access-token-fixture', refreshToken: 'refresh-token-fixture', expiresAt: Date.now() + 3_600_000 }, key, database!);
-    const requests: Array<{ url: string; method: string }> = [];
-    const fetcher: typeof fetch = async (input, init) => {
-      requests.push({ url: String(input), method: String(init?.method || 'GET') });
-      return new Response(null, { status: 200 });
-    };
+    database!.prepare(`INSERT INTO user_resources (id, user_id, category, title, content, tags, schema_version, created_at, updated_at)
+      VALUES (?, ?, 'knowledge', ?, ?, '[]', 1, ?, ?)`)
+      .run('res-1', userId, 'Personal Rule', '"Body"', '2026-10-02T00:00:00.000Z', '2026-10-02T00:00:00.000Z');
+    database!.prepare(`INSERT INTO user_memory_settings (user_id, profile_json, writing_style_json, preferences_json, updated_at)
+      VALUES (?, '{}', '{}', '{}', ?)`).run(userId, '2026-10-02T00:00:00.000Z');
 
     expect(api.deleteAccount).toBeTypeOf('function');
     const response = await api.deleteAccount!(new Request('http://localhost/api/account', {
       method: 'DELETE', headers: { Cookie: cookie, 'Content-Type': 'application/json' },
       body: JSON.stringify({ currentPassword: CURRENT_PASSWORD, confirmedDataDeletion: true, usernameConfirmation: ' LIFECYCLE_USER ' }),
-    }), database!, { DRIVE_TOKEN_ENCRYPTION_KEY: key }, fetcher);
+    }), database!);
     const body = await response.json();
 
     expect(response.status).toBe(200);
     expect(body).toEqual({ success: true });
-    expect(requests).toEqual([{ url: 'https://oauth2.googleapis.com/revoke', method: 'POST' }]);
-    expect(requests.some(({ url }) => /\/drive\/v3\/files|trash/i.test(url))).toBe(false);
     expect(response.headers.get('set-cookie')).toMatch(/^tvci_session=; HttpOnly; SameSite=Lax; Path=\/; Max-Age=0$/);
-    for (const table of ['users', 'sessions', 'recovery_credentials', 'terms_acceptances', 'drive_connections', 'spellcheck_user_dictionary', 'oauth_states']) {
+    for (const table of ['users', 'sessions', 'recovery_credentials', 'terms_acceptances', 'spellcheck_user_dictionary', 'user_resources', 'user_memory_settings']) {
       expect(database!.prepare(`SELECT COUNT(*) AS count FROM ${table}`).get()).toMatchObject({ count: 0 });
     }
     expect(JSON.stringify(body)).not.toMatch(/password|hash|token|credential|fixture/i);
-  });
-
-  it('deletes the local account even when Google credential revocation fails', async () => {
-    const key = encryptionKey();
-    saveEncryptedCredentials(userId, { accessToken: 'access-token-fixture', refreshToken: 'refresh-token-fixture', expiresAt: Date.now() + 3_600_000 }, key, database!);
-    const revoke = vi.fn(async () => { throw new Error('revocation failed'); }) as unknown as typeof fetch;
-
-    expect(api.deleteAccount).toBeTypeOf('function');
-    const response = await api.deleteAccount!(new Request('http://localhost/api/account', {
-      method: 'DELETE', headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ currentPassword: CURRENT_PASSWORD, confirmedDataDeletion: true, usernameConfirmation: 'lifecycle_user' }),
-    }), database!, { DRIVE_TOKEN_ENCRYPTION_KEY: key }, revoke);
-
-    expect(response.status).toBe(200);
-    expect(revoke).toHaveBeenCalledTimes(1);
-    expect(database!.prepare('SELECT id FROM users WHERE id = ?').get(userId)).toBeUndefined();
-    expect(database!.prepare('SELECT user_id FROM drive_connections WHERE user_id = ?').get(userId)).toBeUndefined();
   });
 
   it('blocks superadmin self-deletion', async () => {

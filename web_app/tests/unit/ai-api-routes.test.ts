@@ -19,13 +19,26 @@ describe('Next.js AI API Routes', () => {
     authCookie = `tvci_session=${createSession(account.user.id, getDatabase()).token}`;
   });
 
-  it('rejects AI requests without a server-validated account session', async () => {
-    const req = new Request('http://localhost:3000/api/ai/draft', {
+  it('allows guest AI requests without a session while rejecting invalid session cookies with 401', async () => {
+    const guestReq = new Request('http://localhost:3000/api/ai/draft', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        docType: 'cong_van',
+        section: 'noi_dung',
+        userPrompt: 'Soạn nhanh ở chế độ khách',
+        config: { provider: 'mock', apiKey: 'mock' },
+      }),
+    });
+    const guestRes = await draftHandler(guestReq);
+    expect(guestRes.status).toBe(200);
+
+    const invalidSessionReq = new Request('http://localhost:3000/api/ai/draft', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: 'tvci_session=tampered-or-expired-token-1234567890' },
       body: JSON.stringify({ docType: 'cong_van', section: 'noi_dung', userPrompt: 'draft' }),
     });
-    const res = await draftHandler(req);
-    expect(res.status).toBe(401);
+    const invalidRes = await draftHandler(invalidSessionReq);
+    expect(invalidRes.status).toBe(401);
   });
 
   it('POST /api/ai/draft should return drafted content with mock config', async () => {
@@ -127,10 +140,13 @@ describe('Next.js AI API Routes', () => {
   });
 
   it('POST /api/ai/models validates inputs and rejects invalid requests', async () => {
-    // Missing auth
+    // Tampered session token still rejected with 401
     const unauthReq = new Request('http://localhost:3000/api/ai/models', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: 'tvci_session=invalid-session-token-1234567890abcdef',
+      },
       body: JSON.stringify({ provider: 'openai', apiKey: 'test' }),
     });
     const unauthRes = await modelsHandler(unauthReq);

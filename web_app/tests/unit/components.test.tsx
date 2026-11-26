@@ -48,10 +48,10 @@ describe('UI & Layout Components', () => {
         onOpenSettings={vi.fn()}
         username="component_user"
         role="user"
-        driveConnected={false}
-        onSaveToDrive={vi.fn()}
-        onSaveAsToDrive={vi.fn()}
-        onOpenDrive={vi.fn()}
+        isGuest={false}
+        onSaveDocument={vi.fn()}
+        onSaveAsDocument={vi.fn()}
+        onOpenLibrary={vi.fn()}
         onLogout={vi.fn()}
       />
     );
@@ -62,7 +62,7 @@ describe('UI & Layout Components', () => {
     fireEvent.click(screen.getByTestId('header-file-menu-trigger'));
     fireEvent.click(screen.getByTestId('header-new-document'));
     expect(handleNewDoc).toHaveBeenCalledOnce();
-    expect(screen.getByTestId('header-save-status')).toHaveAttribute('aria-label', 'Ch\u1ec9 trong phi\u00ean');
+    expect(screen.getByTestId('header-save-status')).toHaveAttribute('aria-label', 'Đã lưu');
 
     const exportBtn = screen.getByTestId('header-export-docx');
     fireEvent.click(exportBtn);

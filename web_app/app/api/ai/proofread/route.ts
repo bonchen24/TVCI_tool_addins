@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
 import { proofreadAdministrativeText } from '@/ai/proofreading';
 import { AiServiceError } from '@/ai/types';
-import { protectedApiResponse } from '@/auth/access-control';
+import { guardAiRouteRequest } from '@/ai/route-guard';
 
 export async function POST(request: Request) {
-  const authError = protectedApiResponse(request);
+  const authError = guardAiRouteRequest(request);
   if (authError) return authError;
   try {
     const body = await request.json();

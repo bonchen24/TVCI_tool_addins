@@ -1,15 +1,15 @@
-# Privacy storage migration
+# Storage & Legacy Drive Cleanup Migration
 
-At first database initialization after this change, the app checks for the legacy
-`documents`, `document_versions`, `user_templates`, and `audit_logs` tables. If
-any are present, it drops them in foreign-key-safe order, enables SQLite secure
-deletion, vacuums the database, and truncates the WAL before creating the
-account/security/Drive tables. Legacy editor content is intentionally not copied
-or backed up to another TVCI location. Users should export any legacy documents
-they still need before the updated server initializes its database.
+During database initialization (`initializeDatabase`), TVCI runs two idempotent privacy and storage maintenance steps:
 
-The active schema retains only usernames, password hashes, roles/status,
-sessions/recovery hashes, accepted terms versions/timestamps, encrypted Drive
-credentials and minimal Drive folder state, plus short-lived hashed OAuth state.
-Document bodies, personal templates, Knowledge, References, AI prompts/results,
-and editor audit history are not stored in the TVCI SQLite database.
+1. **Legacy content table purge**: Checks for deprecated legacy document tables (`documents`, `document_versions`, `user_templates`, `audit_logs`). If present, drops them in foreign-key-safe order and performs vacuum / WAL truncation.
+2. **Legacy Google Drive OAuth & connection cleanup (`cleanupLegacyGoogleDriveTables`)**:
+   - Attempts best-effort AES-256-GCM decryption and token revocation (`oauth2.googleapis.com/revoke`) for any remaining rows in `drive_connections` when `DRIVE_TOKEN_ENCRYPTION_KEY` is still present in environment variables.
+   - Never deletes, trashes, moves, or modifies any user files stored in Google Drive.
+   - Safely drops `oauth_states` and `drive_connections` tables while preserving registered user accounts (`users`, `sessions`, `recovery_credentials`, `terms_acceptances`, `spellcheck_user_dictionary`).
+
+The active schema adds app-managed personal memory tables:
+- `user_resources` (partitioned strictly by `user_id` and `category` across `documents`, `templates`, `knowledge`, `references`)
+- `user_memory_settings` (6-group profile, writing style, and opt-in AI preferences per `user_id`)
+
+In multi-instance PostgreSQL deployments, `web_app/src/storage/postgres.ts` manages the matching `user_resources` and `user_memory_settings` tables automatically on first request.

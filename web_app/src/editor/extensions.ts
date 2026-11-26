@@ -551,7 +551,7 @@ export const AdminRule = Node.create({
   },
 });
 
-const baseEditorExtensions = [
+export const baseEditorExtensions = [
   Document,
   AdministrativeParagraph,
   AdministrativeHeading.configure({ levels: [1, 2, 3, 4] }),

@@ -10,6 +10,7 @@ import { defaultDocumentState } from '@/editor/schema';
 import { createRecoveryStore, type RecoveryFailureReason, type RecoverySnapshot, type RecoverySnapshotInput } from '@/editor/recovery-store';
 import { Header } from '@/components/layout/Header';
 import { AiDraftingWizardModal, type DraftingWizardResult } from '@/components/ai/AiDraftingWizardModal';
+import { UserSettingsModal } from '@/components/memory/UserSettingsModal';
 import { Sidebar, type SidebarTab } from '@/components/layout/Sidebar';
 import { StatusBar } from '@/components/layout/StatusBar';
 import { EditorToolbar } from '@/components/editor/EditorToolbar';
@@ -19,8 +20,20 @@ import { importDocx, exportDocx, downloadDocx } from '@/docx';
 import { useDocumentAudit } from '@/hooks/useDocumentAudit';
 import { applySafeFixes, applySingleFix } from '@/rules/auto-fixer';
 import type { ValidationIssue } from '@/rules/models';
-import type { ResourceEntry } from '@/drive/resources';
-import { buildSelectedAiContext } from '@/drive/client-context';
+import {
+  createDefaultUserMemorySettings,
+  type ResourceEntry,
+  type UserMemorySettings,
+} from '@/memory/types';
+import { buildSelectedAiContext } from '@/memory/client-context';
+import { buildBoundedPersonalAiContext } from '@/memory/context-builder';
+import {
+  clearAllGuestLocalData,
+  loadGuestMemorySettings,
+  saveGuestLocalDraft,
+  saveGuestMemorySettings,
+} from '@/memory/guest-local-store';
+import { useAiRuntimeConfig } from '@/ai/runtime-config-store';
 import { runSpellcheckPreflight } from '@/spellcheck/preflight';
 import type { SpellcheckIssue } from '@/spellcheck/types';
 import {
@@ -28,7 +41,8 @@ import {
   saveTemplateDraftState,
 } from '@/templates/form-draft-store';
 import { getTemplateById, isOfficialTemplateVerified } from '@/templates/catalog';
-import { renderDraftingWizardTemplate } from '@/ai/drafting-wizard';
+import { extractTemplateValuesFromDoc, fillTemplateFieldsInDoc } from '@/templates/engine';
+import { getPrimaryBodyFieldId, renderDraftingWizardTemplate } from '@/ai/drafting-wizard';
 import type { AdministrativeTemplate, TemplateFormValues } from '@/templates';
 
 type WorkspaceUser = { username: string; role: 'user' | 'superadmin' };
@@ -42,7 +56,8 @@ export default function EditorWorkspace({ user }: { user: WorkspaceUser }) {
 
 function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const router = useRouter();
-  const [currentDriveFileId, setCurrentDriveFileId] = useState<string | null>(null);
+  const isGuest = user.username === 'khach';
+  const [currentDocumentId, setCurrentDocumentId] = useState<string | null>(null);
   const [documentTitle, setDocumentTitle] = useState(DEFAULT_DOCUMENT_TITLE);
   const documentTitleRef = useRef(documentTitle);
   documentTitleRef.current = documentTitle;
@@ -50,11 +65,14 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const localDocumentIdRef = useRef(localDocumentId);
   const [isSaved, setIsSaved] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [driveConnected, setDriveConnected] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<SidebarTab>('audit');
   const [showOnboarding, setShowOnboarding] = useState(true);
   const [aiDraftingWizardOpen, setAiDraftingWizardOpen] = useState(false);
+  const [userSettingsOpen, setUserSettingsOpen] = useState(false);
+  const [memorySettings, setMemorySettings] = useState<UserMemorySettings>(() => createDefaultUserMemorySettings());
+  const [knowledgeItems, setKnowledgeItems] = useState<ResourceEntry[]>([]);
+  const runtimeConfig = useAiRuntimeConfig();
 
   // Lifted Template Form State
   const initialDraftRef = useRef(loadTemplateDraftState());
@@ -163,12 +181,17 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const recoveryWriteQueueRef = useRef<Promise<void>>(Promise.resolve());
   const recoveryMountedRef = useRef(true);
   const suppressDraftTrackingRef = useRef(false);
+  const syncingFormFromEditorRef = useRef(false);
+  const selectedTemplateRef = useRef<AdministrativeTemplate | null>(selectedTemplate);
+  selectedTemplateRef.current = selectedTemplate;
+  const templateFormValuesRef = useRef<TemplateFormValues>(templateFormValues);
+  templateFormValuesRef.current = templateFormValues;
   const editorRef = useRef<Editor | null>(null);
   const documentSessionGenerationRef = useRef(0);
   const spellcheckControlsRef = useRef<SpellcheckControls | null>(null);
   const hasUnsavedChangesRef = useRef(false);
   const draftChangeRevisionRef = useRef(0);
-  const driveSaveInFlightRef = useRef(false);
+  const saveInFlightRef = useRef(false);
   const ignoredSpellcheckIssueIdsRef = useRef(new Set<string>());
   const userDictionaryWordsRef = useRef<string[]>([]);
   const spellcheckErrorRef = useRef<string | null>(null);
@@ -229,13 +252,56 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     if (!sidebarOpen) sidebarToggleRef.current?.focus();
   }, [sidebarOpen]);
 
+  const refreshPersonalMemory = useCallback(async () => {
+    if (isGuest) {
+      setMemorySettings(loadGuestMemorySettings());
+      setKnowledgeItems([]);
+      return;
+    }
+    try {
+      const settingsRes = await fetch('/api/memory/settings');
+      if (settingsRes.ok) {
+        const data = await settingsRes.json();
+        if (data?.settings) {
+          setMemorySettings(data.settings as UserMemorySettings);
+        }
+      }
+    } catch {
+      // Memory settings unavailable; drafting continues normally.
+    }
+    try {
+      const listRes = await fetch('/api/memory/resources/knowledge');
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const entries = Array.isArray(listData?.resources) ? (listData.resources as ResourceEntry[]) : [];
+        const topKnowledge = await Promise.all(
+          entries.slice(0, 6).map(async (entry) => {
+            try {
+              const detailRes = await fetch(`/api/memory/resources/knowledge/${entry.fileId}`);
+              if (!detailRes.ok) return entry;
+              const detailData = await detailRes.json();
+              return (detailData?.resource as ResourceEntry) || entry;
+            } catch {
+              return entry;
+            }
+          })
+        );
+        setKnowledgeItems(topKnowledge);
+      }
+    } catch {
+      // Knowledge retrieval failure must never interrupt drafting.
+    }
+  }, [isGuest]);
+
   useEffect(() => {
-    let active = true;
-    void fetch('/api/drive/status').then((response) => response.json()).then((result) => {
-      if (active && result.connected) setDriveConnected(true);
-    }).catch(() => { /* The default disconnected state remains in effect. */ });
-    return () => { active = false; };
-  }, []);
+    void refreshPersonalMemory();
+  }, [refreshPersonalMemory]);
+
+  useEffect(() => {
+    if (!isGuest && (aiDraftingWizardOpen || activeTab === 'ai')) {
+      void refreshPersonalMemory();
+    }
+  }, [aiDraftingWizardOpen, activeTab, isGuest, refreshPersonalMemory]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -292,7 +358,24 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     onUpdate: ({ editor: updatedEditor }) => {
-      if (!suppressDraftTrackingRef.current) markDraftChanged();
+      if (!suppressDraftTrackingRef.current) {
+        markDraftChanged();
+        const activeTemplate = selectedTemplateRef.current;
+        if (activeTemplate) {
+          const docJson = updatedEditor.getJSON();
+          const hasAdminHeader = Array.isArray(docJson.content)
+            && docJson.content.some((n) => n.type === 'table' && n.attrs?.tableType === 'admin-header');
+          if (hasAdminHeader) {
+            syncingFormFromEditorRef.current = true;
+            setTemplateFormValues(
+              extractTemplateValuesFromDoc(docJson, activeTemplate, templateFormValuesRef.current)
+            );
+            queueMicrotask(() => {
+              syncingFormFromEditorRef.current = false;
+            });
+          }
+        }
+      }
       calculateStats(updatedEditor);
     },
   });
@@ -532,13 +615,13 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     beginLocalDocument(recovered.sourceDriveFileId, recovered.localDocumentId, highestKnownRevision);
     setEditorContentWithoutTracking(activeEditor, recovered.content);
     calculateStats(activeEditor);
-    setCurrentDriveFileId(null);
+    setCurrentDocumentId(null);
     updateTitle(recovered.title);
     markDraftChanged();
     setIsSaved(false);
     setSelectedAiResources([]);
     setRecoveryMessage(null);
-    showToast('Local recovery restored. Save to Drive when ready.');
+    showToast('Đã khôi phục bản nháp cục bộ từ trình duyệt.');
   };
 
   useEffect(() => {
@@ -596,7 +679,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       calculateStats(editor);
     }
     markDraftClean();
-    setCurrentDriveFileId(null);
+    setCurrentDocumentId(null);
     recoverySourceDriveFileIdRef.current = undefined;
     updateTitle(DEFAULT_DOCUMENT_TITLE);
     setIsSaved(false);
@@ -621,7 +704,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       beginLocalDocument();
       setEditorContentWithoutTracking(editor, importedJson);
       calculateStats(editor);
-      setCurrentDriveFileId(null);
+      setCurrentDocumentId(null);
       recoverySourceDriveFileIdRef.current = undefined;
       updateTitle(file.name);
       markDraftChanged();
@@ -743,26 +826,18 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     }
   };
 
-  const handleSaveToDrive = async (saveAs = false) => {
-    if (driveSaveInFlightRef.current) return;
-    if (!editor || !driveConnected) {
-      if (user.username === 'khach') {
-        showToast('Văn bản đang được tự động lưu tạm trên máy này');
-      } else if (!driveConnected) {
-        showToast('Kết nối Google Drive để lưu dài hạn');
-      }
-      return;
-    }
-    driveSaveInFlightRef.current = true;
+  const handleSaveDocument = async (saveAs = false) => {
+    if (saveInFlightRef.current || !editor) return;
+    saveInFlightRef.current = true;
     try {
       const requestedSessionGeneration = documentSessionGenerationRef.current;
       const requestedLocalDocumentId = localDocumentIdRef.current;
-      if (!await runPreflight(saveAs ? 'lưu bản sao vào Google Drive' : 'lưu vào Google Drive')) return;
+      if (!await runPreflight(saveAs ? 'lưu bản sao văn bản' : 'lưu văn bản')) return;
       if (
         documentSessionGenerationRef.current !== requestedSessionGeneration ||
         localDocumentIdRef.current !== requestedLocalDocumentId
       ) {
-        showToast('The active document changed during the save check. Retry saving the current document.');
+        showToast('Văn bản đang mở đã thay đổi trong lúc kiểm tra. Vui lòng thử lưu lại.');
         return;
       }
       const content = editor.getJSON();
@@ -771,24 +846,53 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       const savedRecoveryRevision = recoveryRevisionRef.current;
       const savedSessionGeneration = documentSessionGenerationRef.current;
       const savedTitle = documentTitleRef.current;
-      const endpoint = !saveAs && currentDriveFileId ? `/api/drive/documents/${currentDriveFileId}` : '/api/drive/documents';
+
+      if (isGuest) {
+        try {
+          const savedDraft = saveGuestLocalDraft({
+            id: !saveAs && currentDocumentId ? currentDocumentId : undefined,
+            title: savedTitle,
+            content,
+          });
+          const stillInSavedDocument =
+            localDocumentIdRef.current === savedLocalDocumentId &&
+            documentSessionGenerationRef.current === savedSessionGeneration;
+          if (stillInSavedDocument) {
+            setCurrentDocumentId(savedDraft.id);
+            const savedCurrentRevision = draftChangeRevisionRef.current === saveRevision;
+            if (savedCurrentRevision) markDraftClean();
+            setIsSaved(savedCurrentRevision);
+          }
+          await pruneSafelySavedRecovery(savedLocalDocumentId, savedRecoveryRevision, savedTitle, content);
+          showToast(saveAs ? `Đã lưu bản sao "${savedTitle}" trên thiết bị này` : `Đã lưu bản nháp "${savedTitle}" trên thiết bị này`);
+        } catch {
+          showToast('Không thể lưu bản nháp vào bộ nhớ trình duyệt trên thiết bị này.');
+        }
+        return;
+      }
+
+      const endpoint =
+        !saveAs && currentDocumentId
+          ? `/api/memory/resources/documents/${encodeURIComponent(currentDocumentId)}`
+          : '/api/memory/resources/documents';
       try {
         const response = await fetch(endpoint, {
-          method: currentDriveFileId && !saveAs ? 'PUT' : 'POST',
+          method: currentDocumentId && !saveAs ? 'PUT' : 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ title: savedTitle, content }),
         });
         const result = await response.json();
         if (!response.ok) {
-          showToast(result.error || 'Không thể lưu vào Google Drive');
+          showToast(result.error || 'Không thể lưu văn bản vào kho lưu trữ tài khoản.');
           return;
         }
+        const savedId: string | undefined = result.resource?.fileId || result.resource?.id;
         const stillInSavedDocument =
           localDocumentIdRef.current === savedLocalDocumentId &&
           documentSessionGenerationRef.current === savedSessionGeneration;
-        if (result.resource?.fileId && stillInSavedDocument) {
-          setCurrentDriveFileId(result.resource.fileId);
-          recoverySourceDriveFileIdRef.current = result.resource.fileId;
+        if (savedId && stillInSavedDocument) {
+          setCurrentDocumentId(savedId);
+          recoverySourceDriveFileIdRef.current = savedId;
         }
         const savedCurrentRevision = stillInSavedDocument && draftChangeRevisionRef.current === saveRevision;
         if (stillInSavedDocument) {
@@ -796,29 +900,30 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           setIsSaved(savedCurrentRevision);
         }
         await pruneSafelySavedRecovery(savedLocalDocumentId, savedRecoveryRevision, savedTitle, content);
-        showToast(saveAs ? `Đã lưu bản sao "${savedTitle}" vào Drive` : `Đã lưu "${savedTitle}" vào Drive`);
+        showToast(saveAs ? `Đã lưu bản sao "${savedTitle}" vào Thư viện tài khoản` : `Đã lưu "${savedTitle}" vào Thư viện tài khoản`);
       } catch {
-        showToast('Không thể kết nối Google Drive. Nội dung vẫn chỉ nằm trong phiên hiện tại.');
+        showToast('Không thể kết nối máy chủ lưu trữ. Bản nháp cục bộ vẫn được giữ an toàn.');
       }
     } finally {
-      driveSaveInFlightRef.current = false;
+      saveInFlightRef.current = false;
     }
   };
 
-  const handleOpenDriveDocument = (document: ResourceEntry) => {
+  const handleOpenSavedDocument = (document: ResourceEntry) => {
     if (!editor || document.content === undefined) return;
     if (!confirmDraftReplacement()) return;
     flushRecoverySnapshot();
-    beginLocalDocument(document.fileId);
+    const savedId = document.fileId;
+    beginLocalDocument(savedId);
     setEditorContentWithoutTracking(editor, document.content as JSONContent);
     calculateStats(editor);
     markDraftClean();
-    setCurrentDriveFileId(document.fileId);
-    recoverySourceDriveFileIdRef.current = document.fileId;
+    setCurrentDocumentId(savedId);
+    recoverySourceDriveFileIdRef.current = savedId;
     updateTitle(document.title);
     setIsSaved(true);
     setSelectedAiResources([]);
-    showToast(`Đã mở "${document.title}" từ Drive`);
+    showToast(`Đã mở "${document.title}"`);
   };
 
   const handleApplyPersonalTemplate = (template: ResourceEntry) => {
@@ -828,7 +933,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     beginLocalDocument();
     setEditorContentWithoutTracking(editor, template.content as JSONContent);
     calculateStats(editor);
-    setCurrentDriveFileId(null);
+    setCurrentDocumentId(null);
     recoverySourceDriveFileIdRef.current = undefined;
     updateTitle(`${template.title} - Bản mới`);
     markDraftChanged();
@@ -856,14 +961,24 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       return false;
     }
 
-    if (editor.getText().trim() && !window.confirm('A4 hiện tại đã có nội dung. Áp dụng mẫu mới sẽ thay thế nội dung đó. Bạn có muốn tiếp tục?')) {
+    const hasExistingActiveDocument =
+      Boolean(editor.getText().trim()) &&
+      (hasUnsavedChangesRef.current || Boolean(currentDocumentId) || Boolean(selectedTemplate));
+
+    if (hasExistingActiveDocument && !window.confirm('A4 hiện tại đã có nội dung. Áp dụng mẫu mới sẽ thay thế nội dung đó. Bạn có muốn tiếp tục?')) {
       return false;
     }
 
+    const bodyFieldId = getPrimaryBodyFieldId(template.schemaId);
+    const syncedValues: TemplateFormValues = {
+      ...result.fields,
+      [bodyFieldId]: result.body,
+    };
+
     editor.commands.setContent(nextDocument, { emitUpdate: true });
     setSelectedTemplate(template);
-    setTemplateFormValues(result.fields);
-    setDraftsByTemplate((current) => ({ ...current, [template.id]: result.fields }));
+    setTemplateFormValues(syncedValues);
+    setDraftsByTemplate((current) => ({ ...current, [template.id]: syncedValues }));
     setShowOnboarding(false);
     setSidebarOpen(true);
     setActiveTab('templates');
@@ -890,7 +1005,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     router.replace('/login');
   };
 
-  const handleOpenDrive = () => {
+  const handleOpenLibrary = () => {
     setSidebarOpen(true);
     setActiveTab('personal');
   };
@@ -900,6 +1015,41 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     () => buildSelectedAiContext(selectedAiResources, selectedAiResources.map((resource) => resource.fileId)),
     [selectedAiResources]
   );
+  const getWizardPersonalContext = useCallback((docType: string, promptOrSource: string) => {
+    try {
+      return buildBoundedPersonalAiContext({
+        settings: memorySettings,
+        knowledgeItems,
+        selectedContextItems: selectedAiResources,
+        promptOrSource,
+        docType,
+      });
+    } catch {
+      return undefined;
+    }
+  }, [memorySettings, knowledgeItems, selectedAiResources]);
+
+  const handleSaveMemorySettings = async (nextSettings: UserMemorySettings) => {
+    if (isGuest) {
+      setMemorySettings(saveGuestMemorySettings(nextSettings));
+      return;
+    }
+    const res = await fetch('/api/memory/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(nextSettings),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Không thể lưu thiết lập cá nhân.');
+    if (data?.settings) setMemorySettings(data.settings as UserMemorySettings);
+  };
+
+  const handleClearGuestData = async () => {
+    await clearAllGuestLocalData();
+    setMemorySettings(createDefaultUserMemorySettings());
+    setRecoverySnapshots([]);
+    showToast('Đã xóa sạch bản nháp và dữ liệu cục bộ trên thiết bị.');
+  };
   const handleSelectedContextItemsChange = useCallback((items: ResourceEntry[]) => setSelectedAiResources(items), []);
   const handleSelectedContextConsumed = useCallback(() => setSelectedAiResources([]), []);
   const handleRemoveSelectedContextItem = useCallback((fileId: string) => {
@@ -923,7 +1073,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
         sidebarOpen={sidebarOpen}
         username={user.username}
         role={user.role}
-        driveConnected={driveConnected}
+        isGuest={isGuest}
         onTitleChange={(title) => {
           if (title !== documentTitle) {
             updateTitle(title);
@@ -937,11 +1087,11 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
         onNewDocument={handleNewDocument}
         onImportDocx={() => fileInputRef.current?.click()}
         onExportDocx={handleExportDocx}
-        onSaveToDrive={() => void handleSaveToDrive()}
-        onSaveAsToDrive={() => void handleSaveToDrive(true)}
-        onOpenDrive={handleOpenDrive}
+        onSaveDocument={() => void handleSaveDocument()}
+        onSaveAsDocument={() => void handleSaveDocument(true)}
+        onOpenLibrary={handleOpenLibrary}
         onLogout={() => void handleLogout()}
-        onOpenSettings={() => showToast('Cài đặt AI có trong bảng Trợ lý AI')}
+        onOpenSettings={() => setUserSettingsOpen(true)}
       />
       <div className={`relative flex flex-1 overflow-hidden ${isResizingSidebar ? 'select-none cursor-col-resize' : ''}`}>
         <Sidebar
@@ -957,7 +1107,23 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
             if (tpl) setShowOnboarding(false);
           }}
           formValues={templateFormValues}
-          onFormValuesChange={setTemplateFormValues}
+          onFormValuesChange={(nextValuesOrUpdater) => {
+            const resolvedValues = typeof nextValuesOrUpdater === 'function'
+              ? nextValuesOrUpdater(templateFormValuesRef.current)
+              : nextValuesOrUpdater;
+            setTemplateFormValues(resolvedValues);
+            if (!syncingFormFromEditorRef.current && editor && selectedTemplate) {
+              const currentDoc = editor.getJSON();
+              const hasAdminHeader = Array.isArray(currentDoc.content)
+                && currentDoc.content.some((n) => n.type === 'table' && n.attrs?.tableType === 'admin-header');
+              if (hasAdminHeader) {
+                const { doc: updatedDoc } = fillTemplateFieldsInDoc(currentDoc, resolvedValues);
+                setEditorContentWithoutTracking(editor, updatedDoc);
+                calculateStats(editor);
+                markDraftChanged();
+              }
+            }
+          }}
           draftsByTemplate={draftsByTemplate}
           onDraftsByTemplateChange={setDraftsByTemplate}
           healthScore={healthScore}
@@ -977,13 +1143,24 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           onAddSpellcheckTerm={handleAddSpellcheckTerm}
           onRemoveSpellcheckTerm={handleRemoveSpellcheckTerm}
           editor={editor}
-          driveConnected={driveConnected}
           currentDocument={currentDocument}
-          onOpenDriveDocument={handleOpenDriveDocument}
+          onOpenDriveDocument={handleOpenSavedDocument}
           onApplyPersonalTemplate={handleApplyPersonalTemplate}
+          onOpenCommonTemplates={() => {
+            setSidebarOpen(true);
+            setActiveTab('templates');
+          }}
+          onClearGuestData={handleClearGuestData}
+          useKnowledgeInAi={memorySettings.preferences.useKnowledgeInAi}
+          onToggleKnowledgeInAi={(enabled) => {
+            void handleSaveMemorySettings({
+              ...memorySettings,
+              preferences: { ...memorySettings.preferences, useKnowledgeInAi: enabled },
+            });
+          }}
           selectedContextItems={selectedAiResources}
           onSelectedContextItemsChange={handleSelectedContextItemsChange}
-          selectedContext={selectedAiContext}
+          selectedContext={getWizardPersonalContext(selectedTemplate?.schemaId || 'cong_van', '') || selectedAiContext}
           onRemoveSelectedContextItem={handleRemoveSelectedContextItem}
           onSelectedContextConsumed={handleSelectedContextConsumed}
         />
@@ -1009,7 +1186,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           {(offeredRecoverySnapshots.length > 0 || recoveryMessage) && <section aria-label="Local recovery" className="mx-3 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 sm:mx-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h2 className="font-semibold">Local recovery</h2>
-              <p className="text-amber-800">These copies stay on this device and are not saved to Drive.</p>
+              <p className="text-amber-800">Bản sao này lưu cục bộ trên thiết bị và có thể mất nếu xóa dữ liệu trình duyệt.</p>
             </div>
             {recoveryMessage && <p role="status" aria-label="Recovery status" aria-live="polite" className="mt-1">{recoveryMessage}</p>}
             {offeredRecoverySnapshots.length > 0 && <ul className="mt-2 space-y-1">
@@ -1029,6 +1206,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           {showOnboarding && !selectedTemplate && (
             <div className="px-3 pt-2 sm:px-4">
               <DocumentOnboardingCard
+                onOpenAiDrafting={() => setAiDraftingWizardOpen(true)}
                 onSelectTemplate={() => {
                   setShowOnboarding(false);
                   setSidebarOpen(true);
@@ -1060,8 +1238,59 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           onClose={() => setAiDraftingWizardOpen(false)}
           onApply={handleApplyDraftingWizard}
           returnFocusRef={aiDraftingTriggerRef}
+          getPersonalContext={getWizardPersonalContext}
         />
       )}
+      <UserSettingsModal
+        isOpen={userSettingsOpen}
+        isGuest={isGuest}
+        username={user.username}
+        settings={memorySettings}
+        activeRuleProfile={activeProfile}
+        aiProvider={runtimeConfig.provider}
+        aiModel={runtimeConfig.model}
+        onClose={() => setUserSettingsOpen(false)}
+        onSaveSettings={handleSaveMemorySettings}
+        onRuleProfileChange={setProfile}
+        onExportBackup={isGuest ? undefined : async () => {
+          const res = await fetch('/api/memory/backup');
+          if (!res.ok) throw new Error('Không thể xuất bản sao lưu.');
+          const blob = new Blob([await res.text()], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `tvci-memory-backup-${user.username}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+        }}
+        onImportBackup={isGuest ? undefined : async (backupJson) => {
+          const res = await fetch('/api/memory/backup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(backupJson),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Không thể nhập tệp sao lưu.');
+          const sRes = await fetch('/api/memory/settings');
+          if (sRes.ok) {
+            const sData = await sRes.json();
+            if (sData?.settings) setMemorySettings(sData.settings as UserMemorySettings);
+          }
+        }}
+        onWipePersonalData={isGuest ? handleClearGuestData : async () => {
+          const res = await fetch('/api/memory/backup', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ confirmed: true }),
+          });
+          if (!res.ok) throw new Error('Không thể xóa dữ liệu cá nhân.');
+          setMemorySettings(createDefaultUserMemorySettings());
+          setKnowledgeItems([]);
+          setSelectedAiResources([]);
+          setUserDictionaryWords([]);
+          userDictionaryWordsRef.current = [];
+        }}
+      />
     </div>
   );
 }
@@ -1092,7 +1321,7 @@ function mergeRecoverySnapshots(...groups: RecoverySnapshot[][]): RecoverySnapsh
 function recoveryFailureMessage(reason: RecoveryFailureReason): string {
   switch (reason) {
     case 'unavailable': return 'Local recovery is unavailable in this browser.';
-    case 'quota': return 'Local recovery storage is full. Free browser storage space or save a copy to Drive.';
+    case 'quota': return 'Bộ nhớ phục hồi cục bộ đã đầy. Hãy xóa bớt bản nháp cũ hoặc xuất tệp DOCX.';
     case 'too-large': return 'This document is too large for local recovery.';
     case 'invalid': return 'This local recovery copy could not be validated.';
     case 'storage': return 'Local recovery is temporarily unavailable.';

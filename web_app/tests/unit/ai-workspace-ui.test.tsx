@@ -76,7 +76,7 @@ describe('AI Workspace UI & Diff Workflow', () => {
   it('keeps optional drafting details across tabs and sends labeled details with the selected context', async () => {
     const request = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response(JSON.stringify({ content: 'Draft output', paragraphs: ['Draft output'], tokensUsed: 1 }), { status: 200 }));
     vi.stubGlobal('fetch', request);
-    render(<AiWorkspacePanel selectedContext="Tài liệu Drive đã chọn" />);
+    render(<AiWorkspacePanel selectedContext="Tài liệu Thư viện đã chọn" />);
 
     fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'quyet_dinh' } });
     expect(screen.getByText('Quyết định cần ban hành hoặc xác lập việc gì?')).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe('AI Workspace UI & Diff Workflow', () => {
     await waitFor(() => expect(request).toHaveBeenCalled());
     const body = JSON.parse(String(request.mock.calls[0]?.[1]?.body || '{}'));
 
-    expect(body.context).toContain('Tài liệu Drive đã chọn');
+    expect(body.context).toContain('Tài liệu Thư viện đã chọn');
     expect(body.context).toContain('Mục đích: Phê duyệt kế hoạch kiểm tra');
     expect(body.context).toContain('Đối tượng: Các đơn vị trực thuộc');
     expect(body.context).toContain('Yêu cầu thực hiện: Gửi báo cáo kết quả');

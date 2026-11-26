@@ -756,7 +756,7 @@ export function searchTemplates(
 ): AdministrativeTemplate[] {
   const normQuery = normalizeVietnamese(query);
 
-  return ADMINISTRATIVE_TEMPLATES.filter((template) => {
+  const matched = ADMINISTRATIVE_TEMPLATES.filter((template) => {
     if (!isOfficialTemplateVerified(template)) return false;
     // Org filter
     if (options?.organization && options.organization !== 'all') {
@@ -778,6 +778,8 @@ export function searchTemplates(
     const normName = normalizeVietnamese(template.name);
     const normTitle = normalizeVietnamese(template.title);
     const normDesc = normalizeVietnamese(template.description);
+    const normCat = normalizeVietnamese(template.vietnameseCategory);
+    const normOrg = normalizeVietnamese(template.organization);
     const normKeywords = template.keywords.map(normalizeVietnamese).join(' ');
 
     return (
@@ -785,9 +787,30 @@ export function searchTemplates(
       normName.includes(normQuery) ||
       normTitle.includes(normQuery) ||
       normDesc.includes(normQuery) ||
+      normCat.includes(normQuery) ||
+      normOrg.includes(normQuery) ||
       normKeywords.includes(normQuery)
     );
   });
+
+  // Prioritize TVCI official operational templates first, then other verified organizations
+  const orgRank = (template: AdministrativeTemplate): number => {
+    if (template.organization === 'TVCI') {
+      return template.id === 'tvci-sample' ? 1 : 0;
+    }
+    if (template.organization === 'IEMM') return 2;
+    if (template.organization === 'TKV') return 3;
+    if (template.organization === 'DANG') return 4;
+    return 5;
+  };
+
+  return matched
+    .map((template, index) => ({ template, index }))
+    .sort((a, b) => {
+      const rankDiff = orgRank(a.template) - orgRank(b.template);
+      return rankDiff !== 0 ? rankDiff : a.index - b.index;
+    })
+    .map((entry) => entry.template);
 }
 
 export const searchAdministrativeTemplates = searchTemplates;

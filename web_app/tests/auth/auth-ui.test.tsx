@@ -180,19 +180,19 @@ describe('admin consent evidence table', () => {
     render(<AdminUsersPanel initialUsers={[
       {
         id: 'accepted-user', username: 'accepted_user', role: 'user', status: 'enabled',
-        createdAt: '2026-09-01T00:00:00.000Z', driveConnected: false, mustChangePassword: false,
+        createdAt: '2026-09-01T00:00:00.000Z', personalResourceCount: 0, mustChangePassword: false,
         acceptedTermsVersion: 'terms-2026-v2', acceptedTermsAt: '2026-09-02T03:04:05.000Z',
         currentTermsVersion: 'terms-2026-v3', consentStatus: 'accepted',
       },
       {
         id: 'old-user', username: 'old_user', role: 'user', status: 'disabled',
-        createdAt: '2026-09-03T00:00:00.000Z', driveConnected: true, mustChangePassword: true,
+        createdAt: '2026-09-03T00:00:00.000Z', personalResourceCount: 3, mustChangePassword: true,
         acceptedTermsVersion: 'terms-2026-v2', acceptedTermsAt: '2026-09-04T03:04:05.000Z',
         currentTermsVersion: 'terms-2026-v3', consentStatus: 'needs_reacceptance',
       },
       {
         id: 'new-user', username: 'new_user', role: 'superadmin', status: 'enabled',
-        createdAt: '2026-09-05T00:00:00.000Z', driveConnected: false, mustChangePassword: true,
+        createdAt: '2026-09-05T00:00:00.000Z', personalResourceCount: 0, mustChangePassword: true,
         acceptedTermsVersion: null, acceptedTermsAt: null,
         currentTermsVersion: 'terms-2026-v3', consentStatus: 'not_accepted',
       },
@@ -209,7 +209,7 @@ describe('admin consent evidence table', () => {
     expect(screen.getByRole('columnheader', { name: 'Phiên bản đã đồng ý' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Thời điểm đồng ý' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Phiên bản hiện tại' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Google Drive' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Mục cá nhân' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Đổi mật khẩu' })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: 'Thao tác' })).toBeInTheDocument();
     expect(screen.getAllByText('terms-2026-v2')).toHaveLength(2);

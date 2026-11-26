@@ -43,9 +43,20 @@ describe('account dictionary API', () => {
     });
   }
 
-  it('requires an authenticated accepted account for dictionary reads', async () => {
-    const response = await getUserDictionary(new Request('http://localhost/api/spellcheck/dictionary'), database!);
-    expect(response.status).toBe(401);
+  it('returns empty dictionary for unauthenticated Guest reads and requires authenticated account for mutations', async () => {
+    const readRes = await getUserDictionary(new Request('http://localhost/api/spellcheck/dictionary'), database!);
+    expect(readRes.status).toBe(200);
+    expect(await readRes.json()).toMatchObject({ words: [] });
+
+    const writeRes = await addUserDictionaryTerm(
+      new Request('http://localhost/api/spellcheck/dictionary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ term: 'Khách' }),
+      }),
+      database!
+    );
+    expect(writeRes.status).toBe(401);
   });
 
   it('stores only the submitted term and keeps each account dictionary separate', async () => {

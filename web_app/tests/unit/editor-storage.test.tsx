@@ -26,15 +26,15 @@ vi.mock('@/components/editor/A4Canvas', () => ({ A4Canvas: () => null }));
 vi.mock('@/docx', () => ({ importDocx: vi.fn(), exportDocx: vi.fn(async () => new Blob(['docx'])), downloadDocx: vi.fn() }));
 vi.mock('@/components/ai/AiWorkspacePanel', () => ({ AiWorkspacePanel: () => null }));
 
-describe('editor storage privacy when Drive is disconnected', () => {
+describe('editor storage privacy without server upload on DOCX export', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: true, connected: false, words: [] })));
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ success: true, words: [], resources: [] })));
   });
 
-  it('exports the current document locally without sending content to the TVCI server', async () => {
+  it('exports the current document locally without sending content to the TVCI server or Google Drive', async () => {
     render(<EditorWorkspace user={{ username: 'local_user', role: 'user' }} />);
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/drive/status'));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/memory/settings'));
 
     fireEvent.click(screen.getByRole('button', { name: 'Xuất DOCX' }));
 
@@ -42,6 +42,7 @@ describe('editor storage privacy when Drive is disconnected', () => {
     expect(downloadDocx).toHaveBeenCalledOnce();
     expect(fetch).not.toHaveBeenCalledWith('/api/documents', expect.anything());
     expect(fetch).not.toHaveBeenCalledWith('/api/audits', expect.anything());
+    expect(fetch).not.toHaveBeenCalledWith('/api/drive/status', expect.anything());
     expect(vi.mocked(fetch).mock.calls.some(([, init]) => ['POST', 'PUT'].includes(String(init?.method)))).toBe(false);
   });
 });

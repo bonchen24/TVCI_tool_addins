@@ -34,22 +34,7 @@ export function LoginForm() {
   }
 
   async function loginAsGuest() {
-    setBusy(true);
-    setError('');
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ guest: true }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || 'Không thể vào chế độ khách.');
-      window.location.assign('/');
-    } catch (cause) {
-      setError((cause as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    window.location.assign('/');
   }
 
   return (

@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { handleResourceCollection, handleResourceItem, adminSetStatus, adminIssueRecovery } = vi.hoisted(() => ({
-  handleResourceCollection: vi.fn(),
-  handleResourceItem: vi.fn(),
+const { handleMemoryResourceCollection, handleMemoryResourceItem, adminSetStatus, adminIssueRecovery } = vi.hoisted(() => ({
+  handleMemoryResourceCollection: vi.fn(),
+  handleMemoryResourceItem: vi.fn(),
   adminSetStatus: vi.fn(),
   adminIssueRecovery: vi.fn(),
 }));
 
-vi.mock('@/drive/resource-api', () => ({ handleResourceCollection, handleResourceItem }));
+vi.mock('@/memory/api', () => ({ handleMemoryResourceCollection, handleMemoryResourceItem }));
 vi.mock('@/auth/admin-api', () => ({ adminSetStatus, adminIssueRecovery }));
 
-import * as driveCollectionRoute from '@app/api/drive/[category]/route';
-import * as driveItemRoute from '@app/api/drive/[category]/[id]/route';
+import * as memoryCollectionRoute from '@app/api/memory/resources/[category]/route';
+import * as memoryItemRoute from '@app/api/memory/resources/[category]/[id]/route';
 import * as adminStatusRoute from '@app/api/admin/users/[id]/route';
 import * as adminRecoveryRoute from '@app/api/admin/users/[id]/recovery/route';
 
@@ -23,23 +23,23 @@ describe('Next 15 async route params', () => {
     vi.clearAllMocks();
   });
 
-  it('resolves category params for Drive collection methods', async () => {
-    await driveCollectionRoute.GET(request, context({ category: 'templates' }));
-    await driveCollectionRoute.POST(request, context({ category: 'templates' }));
+  it('resolves category params for memory resource collection methods', async () => {
+    await memoryCollectionRoute.GET(request, context({ category: 'templates' }));
+    await memoryCollectionRoute.POST(request, context({ category: 'templates' }));
 
-    expect(handleResourceCollection.mock.calls).toEqual([
+    expect(handleMemoryResourceCollection.mock.calls).toEqual([
       [request, 'templates'],
       [request, 'templates'],
     ]);
   });
 
-  it('resolves category and id params for Drive item methods', async () => {
-    await driveItemRoute.GET(request, context({ category: 'templates', id: 'doc-1' }));
-    await driveItemRoute.PUT(request, context({ category: 'templates', id: 'doc-1' }));
-    await driveItemRoute.PATCH(request, context({ category: 'templates', id: 'doc-1' }));
-    await driveItemRoute.DELETE(request, context({ category: 'templates', id: 'doc-1' }));
+  it('resolves category and id params for memory resource item methods', async () => {
+    await memoryItemRoute.GET(request, context({ category: 'templates', id: 'doc-1' }));
+    await memoryItemRoute.PUT(request, context({ category: 'templates', id: 'doc-1' }));
+    await memoryItemRoute.PATCH(request, context({ category: 'templates', id: 'doc-1' }));
+    await memoryItemRoute.DELETE(request, context({ category: 'templates', id: 'doc-1' }));
 
-    expect(handleResourceItem.mock.calls).toEqual([
+    expect(handleMemoryResourceItem.mock.calls).toEqual([
       [request, 'templates', 'doc-1'],
       [request, 'templates', 'doc-1'],
       [request, 'templates', 'doc-1'],

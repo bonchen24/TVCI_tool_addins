@@ -1,10 +1,24 @@
-import { getSession, SESSION_COOKIE_NAME } from './service';
+import { GUEST_USERNAME, getSession, SESSION_COOKIE_NAME } from './service';
 import type { SessionUser } from './service';
 import { getDatabase } from '@/db/client';
 import type { DatabaseLike } from '@/db/schema';
 
+export function isGuestSession(session: SessionUser | null | undefined): boolean {
+  return !session || session.username === GUEST_USERNAME;
+}
+
 export function protectedRedirect(session: SessionUser | null, path: string): string | null {
+  if (path === '/') {
+    if (!session) return null;
+    if (!session.termsAccepted) return '/consent';
+    if (session.mustChangePassword) return '/account';
+    return null;
+  }
+
   if (!session) return '/login';
+  if (session.username === GUEST_USERNAME && (path === '/account' || path === '/admin')) {
+    return '/login';
+  }
   if (!session.termsAccepted && path !== '/consent') return '/consent';
   if (session.mustChangePassword && path !== '/account') return '/account';
   return null;

@@ -19,7 +19,7 @@ import {
   Plus,
   Trash2,
   Calendar,
-  HardDrive,
+  FolderOpen,
   Languages,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -46,8 +46,8 @@ import {
 } from '@/templates/form-field-semantics';
 import { normalizeTemplateFormValues } from '@/templates/form-validation';
 import { AiWorkspacePanel } from '@/components/ai/AiWorkspacePanel';
-import { PersonalStoragePanel } from '@/components/drive/PersonalStoragePanel';
-import type { ResourceEntry } from '@/drive/resources';
+import { PersonalLibraryPanel } from '@/components/memory/PersonalLibraryPanel';
+import type { ResourceEntry } from '@/memory/types';
 import { SpellcheckPanel } from '@/components/editor/SpellcheckPanel';
 import type { SpellcheckIssue } from '@/spellcheck/types';
 import { SearchableSelect } from '@/components/ui/SearchableSelect';
@@ -71,10 +71,13 @@ export interface SidebarProps {
   onFixIssue?: (issue: ValidationIssue) => void;
   editor?: Editor | null;
   onApplyTemplate?: (templateId: string, values: TemplateFormValues, mode: 'insert' | 'fill') => void;
-  driveConnected?: boolean;
   currentDocument?: { title: string; content: unknown };
   onOpenDriveDocument?: (document: ResourceEntry) => void;
   onApplyPersonalTemplate?: (template: ResourceEntry) => void;
+  onOpenCommonTemplates?: () => void;
+  onClearGuestData?: () => Promise<void> | void;
+  useKnowledgeInAi?: boolean;
+  onToggleKnowledgeInAi?: (enabled: boolean) => void;
   selectedContextItems?: ResourceEntry[];
   onSelectedContextItemsChange?: (items: ResourceEntry[]) => void;
   selectedContext?: string;
@@ -148,10 +151,13 @@ export function Sidebar({
   onFixIssue,
   editor,
   onApplyTemplate,
-  driveConnected = false,
   currentDocument,
   onOpenDriveDocument,
   onApplyPersonalTemplate,
+  onOpenCommonTemplates,
+  onClearGuestData,
+  useKnowledgeInAi,
+  onToggleKnowledgeInAi,
   selectedContextItems = [],
   onSelectedContextItemsChange,
   selectedContext,
@@ -442,7 +448,7 @@ export function Sidebar({
   }> = {
     audit: { label: 'Chuẩn hóa', icon: ShieldCheck, issueCount: effectiveIssueCount },
     spellcheck: { label: 'Chính tả', icon: Languages, issueCount: spellcheckIssues.length },
-    personal: { label: isGuest ? 'Lưu máy' : 'Cá nhân', icon: HardDrive },
+    personal: { label: 'Thư viện', icon: FolderOpen },
     templates: { label: 'Biểu mẫu', icon: LayoutTemplate },
     ai: { label: 'AI Trợ lý', icon: Sparkles },
   };
@@ -1135,12 +1141,15 @@ export function Sidebar({
           <AiWorkspacePanel editor={editor} onApplyTemplate={onApplyTemplate} selectedContext={selectedContext} selectedContextItems={selectedContextItems} onRemoveSelectedContextItem={onRemoveSelectedContextItem} onSelectedContextConsumed={onSelectedContextConsumed} />
         )}
         {activeTab === 'personal' && (
-          <PersonalStoragePanel
-            driveConnected={driveConnected}
+          <PersonalLibraryPanel
             isGuest={isGuest}
             currentDocument={currentDocument}
             onOpenDocument={onOpenDriveDocument}
             onApplyTemplate={onApplyPersonalTemplate}
+            onOpenCommonTemplates={onOpenCommonTemplates}
+            onClearGuestData={onClearGuestData}
+            useKnowledgeInAi={useKnowledgeInAi}
+            onToggleKnowledgeInAi={onToggleKnowledgeInAi}
             selectedContextItems={selectedContextItems}
             onSelectedContextItemsChange={onSelectedContextItemsChange}
           />

@@ -19,10 +19,10 @@ function renderHeader() {
       onOpenSettings={vi.fn()}
       username="responsive_user"
       role="user"
-      driveConnected={false}
-      onSaveToDrive={vi.fn()}
-      onSaveAsToDrive={vi.fn()}
-      onOpenDrive={vi.fn()}
+      isGuest={false}
+      onSaveDocument={vi.fn()}
+      onSaveAsDocument={vi.fn()}
+      onOpenLibrary={vi.fn()}
       onLogout={vi.fn()}
     />
   );
@@ -45,7 +45,8 @@ describe('responsive workspace chrome', () => {
     expect(menuTrigger).not.toHaveAttribute('aria-controls');
     expect(screen.getByTestId('header-export-label')).toBeVisible();
     expect(screen.getByTestId('header-export-label').className).not.toContain('hidden');
-    expect(screen.getByRole('link', { name: /Kết nối Google Drive/i })).toHaveAttribute('href', '/api/drive/connect');
+    expect(screen.queryByRole('link', { name: /Google Drive/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lưu tài liệu' })).toBeInTheDocument();
     const exportButton = screen.getByTestId('header-export-label').closest('button');
     expect(exportButton).not.toBeNull();
     expect(exportButton!.className).toContain('bg-action-500');
@@ -65,7 +66,7 @@ describe('responsive workspace chrome', () => {
     expect(screen.getByRole('menuitem', { name: 'Văn bản mới' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Nhập DOCX' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Cài đặt' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Kết nối Google Drive/i })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Thư viện' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Xuất DOCX' })).toBeInTheDocument();
   });
 

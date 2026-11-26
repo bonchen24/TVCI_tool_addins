@@ -718,12 +718,47 @@ export function fillTemplateFieldsInDoc(
 
   const place = firstTextValue(values, 'place', 'diaDanh', 'DIA_DANH', 'location') || '[Địa danh]';
   const rawDate = firstTextValue(values, 'NGAY_BAN_HANH', 'NGAY_THANG', 'issueDate', 'date');
-  const newDateStr = rawDate ? formatAdministrativeDate(place, rawDate) : null;
-  const newDocNumber = firstTextValue(values, 'SO_KY_HIEU', 'documentNumber') || null;
-  const newSubject = firstTextValue(values, 'TRICH_YEU', 'subject') || null;
-  const newSigner = firstTextValue(values, 'NGUOI_KY', 'signerName') || null;
-  const newRole = firstTextValue(values, 'signerRole', 'CHUC_VU') || null;
+  const suppliedDateStr = firstTextValue(values, 'dateStr');
+  const newDateStr = suppliedDateStr || (rawDate ? formatAdministrativeDate(place, rawDate) : null);
+  const newDocNumber = firstTextValue(values, 'SO_KY_HIEU', 'documentNumber', 'contractNumber') || null;
+  const newSubject = firstTextValue(values, 'TRICH_YEU', 'subject', 'TEN_BIEN_BAN', 'LY_DO') || null;
+  const newAddressee = firstTextValue(values, 'KINH_GUI', 'directRecipients', 'NOI_NHAN_TRUC_TIEP') || null;
+  const newAgencyName = firstTextValue(values, 'agencyName', 'CO_QUAN_BAN_HANH') || null;
+  const newParentAgencyName = firstTextValue(values, 'parentAgencyName', 'CO_QUAN_CHU_QUAN') || null;
+  const newSigner = firstTextValue(values, 'NGUOI_KY', 'signerName', 'HO_TEN_NGUOI_KY') || null;
+  const newRole = firstTextValue(values, 'signerRole', 'CHUC_VU', 'CHUC_VU_NGUOI_KY') || null;
   const newRecipients = values.NOI_NHAN || values.recipients || null;
+
+  // Update root-level non-Cong-Van abstract & addressee paragraphs if present
+  if (Array.isArray(clonedDoc.content)) {
+    for (let i = 0; i < clonedDoc.content.length; i++) {
+      const node = clonedDoc.content[i];
+      const nextNode = clonedDoc.content[i + 1];
+
+      if (
+        newSubject &&
+        node.type === 'paragraph' &&
+        nextNode?.type === 'adminRule' &&
+        nextNode.attrs?.kind === 'ABSTRACT'
+      ) {
+        node.content = [{ type: 'text', marks: [{ type: 'bold' }], text: newSubject }];
+        updatedFields.push('TRICH_YEU');
+      }
+
+      if (newAddressee && node.type === 'paragraph' && Array.isArray(node.content)) {
+        const fullParagraph = node.content.map((c) => c.text || '').join('');
+        const hasTemplateTags = /\{\{[A-Z0-9_]+\}\}|\[[A-Z0-9_]+\]/.test(fullParagraph);
+        const addresseeMatch = !hasTemplateTags ? /^(Kính\s+(?:gửi|mời)\s*:\s*)/iu.exec(fullParagraph) : null;
+        if (addresseeMatch) {
+          node.content = [
+            { type: 'text', marks: [{ type: 'bold' }], text: addresseeMatch[1] },
+            { type: 'text', text: newAddressee },
+          ];
+          updatedFields.push('KINH_GUI');
+        }
+      }
+    }
+  }
 
   function walk(node: JSONContent) {
     if (!node) return;
@@ -732,15 +767,31 @@ export function fillTemplateFieldsInDoc(
     if (node.type === 'tableCell' && node.attrs?.cellType) {
       const cellType = node.attrs.cellType;
 
-      if (cellType === 'header-left') {
-        if (node.content && (newDocNumber || newSubject)) {
+      if (cellType === 'header-left' && node.content) {
+        const ruleIndex = node.content.findIndex((child) => child.type === 'adminRule' && child.attrs?.kind === 'AGENCY');
+        if (ruleIndex >= 1 && newAgencyName) {
+          const agencyPara = node.content[ruleIndex - 1];
+          if (agencyPara?.type === 'paragraph') {
+            agencyPara.content = [{ type: 'text', marks: [{ type: 'bold' }], text: newAgencyName }];
+            updatedFields.push('agencyName');
+          }
+          if (ruleIndex >= 2 && newParentAgencyName) {
+            const parentPara = node.content[0];
+            if (parentPara?.type === 'paragraph' && ruleIndex - 1 > 0) {
+              parentPara.content = [{ type: 'text', text: newParentAgencyName }];
+              updatedFields.push('parentAgencyName');
+            }
+          }
+        }
+
+        if (newDocNumber || newSubject) {
           for (const p of node.content) {
             if (newDocNumber && p.content && p.content.some((t) => t.text?.includes('Số:'))) {
               const cleanDocNum = cleanDocumentNumber(newDocNumber);
               p.content = [{ type: 'text', text: `Số: ${cleanDocNum}` }];
               updatedFields.push('SO_KY_HIEU');
             } else if (newSubject && p.content && p.content.some((t) => t.text?.startsWith('V/v'))) {
-              const displaySubject = newSubject.startsWith('V/v') ? newSubject : `V/v ${newSubject}`;
+              const displaySubject = /^V\/v\b/i.test(newSubject.trim()) ? newSubject.trim() : `V/v ${newSubject.trim()}`;
               p.content = [{ type: 'text', marks: [{ type: 'italic' }], text: displaySubject }];
               updatedFields.push('TRICH_YEU');
             }
@@ -749,7 +800,7 @@ export function fillTemplateFieldsInDoc(
       } else if (cellType === 'header-right') {
         if (newDateStr && node.content) {
           for (const p of node.content) {
-            if (p.content && p.content.some((t) => t.text && /ngày\s+\d+\s+tháng/iu.test(t.text))) {
+            if (p.content && p.content.some((t) => t.text && /ngày\s+(?:\d+|\.{2,}|…)\s+tháng/iu.test(t.text))) {
               p.content = [{ type: 'text', marks: [{ type: 'italic' }], text: newDateStr }];
               updatedFields.push('NGAY_BAN_HANH');
             }
@@ -869,4 +920,167 @@ export function applyTemplateFieldsToEditor(
   }
 
   return report;
+}
+
+function getPlainParagraphText(node: JSONContent | undefined): string {
+  if (!node?.content) return '';
+  return node.content.map((child) => child.text || '').join('').trim();
+}
+
+/**
+ * Extracts editable template field values back from a Tiptap A4 document AST
+ * for two-way synchronization between direct canvas edits and Sidebar form fields.
+ */
+export function extractTemplateValuesFromDoc(
+  doc: JSONContent,
+  template: AdministrativeTemplate,
+  prevValues: TemplateFormValues = {}
+): TemplateFormValues {
+  const nextValues: TemplateFormValues = { ...prevValues };
+  const rootNodes = Array.isArray(doc.content) ? doc.content : [];
+
+  let headerTable: JSONContent | undefined;
+  let footerTable: JSONContent | undefined;
+  const bodyLines: string[] = [];
+
+  for (let i = 0; i < rootNodes.length; i++) {
+    const node = rootNodes[i];
+    if (node.type === 'table') {
+      const tableType = node.attrs?.tableType;
+      if (tableType === 'admin-header') {
+        headerTable = node;
+        continue;
+      }
+      if (tableType === 'admin-footer') {
+        footerTable = node;
+        continue;
+      }
+    }
+
+    if (node.type === 'paragraph') {
+      const text = getPlainParagraphText(node);
+      if (!text) continue;
+
+      const nextNode = rootNodes[i + 1];
+      if (nextNode?.type === 'adminRule' && nextNode.attrs?.kind === 'ABSTRACT') {
+        if (!/^\[.*\]$/.test(text)) {
+          nextValues.TRICH_YEU = text;
+        }
+        continue;
+      }
+
+      const prevNode = rootNodes[i - 1];
+      if (prevNode?.type === 'table' && prevNode.attrs?.tableType === 'admin-header' && text === text.toUpperCase() && text.length < 48) {
+        continue;
+      }
+
+      const addresseeMatch = /^Kính\s+(?:gửi|mời)\s*:\s*(.+)$/iu.exec(text);
+      if (addresseeMatch) {
+        const val = addresseeMatch[1].trim();
+        if (!/^\[.*\]$/.test(val)) {
+          nextValues.KINH_GUI = val;
+        }
+        continue;
+      }
+
+      if (!/^\[Nhập nội dung/.test(text)) {
+        bodyLines.push(text);
+      }
+    }
+  }
+
+  // Extract from Header table
+  const headerRow = headerTable?.content?.[0];
+  const headerCells = Array.isArray(headerRow?.content) ? headerRow.content : [];
+  for (const cell of headerCells) {
+    const cellType = cell.attrs?.cellType;
+    const cellNodes = Array.isArray(cell.content) ? cell.content : [];
+
+    if (cellType === 'header-left') {
+      const ruleIdx = cellNodes.findIndex((n) => n.type === 'adminRule');
+      if (ruleIdx >= 1) {
+        const agencyText = getPlainParagraphText(cellNodes[ruleIdx - 1]);
+        if (agencyText) nextValues.agencyName = agencyText;
+        if (ruleIdx >= 2) {
+          const parentText = getPlainParagraphText(cellNodes[0]);
+          if (parentText) nextValues.parentAgencyName = parentText;
+        }
+      }
+      for (const p of cellNodes) {
+        if (p.type !== 'paragraph') continue;
+        const text = getPlainParagraphText(p);
+        if (text.startsWith('Số:')) {
+          const rawNum = text.replace(/^Số:\s*/iu, '').trim();
+          nextValues.SO_KY_HIEU = /^\[.*\]$/.test(rawNum) ? '' : rawNum;
+        } else if (/^V\/v\b/i.test(text)) {
+          const rawSub = text.replace(/^V\/v\s*:?\s*/iu, '').trim();
+          if (!/^\[.*\]$/.test(rawSub)) {
+            nextValues.TRICH_YEU = rawSub;
+          }
+        }
+      }
+    } else if (cellType === 'header-right') {
+      for (const p of cellNodes) {
+        if (p.type !== 'paragraph') continue;
+        const text = getPlainParagraphText(p);
+        const dateMatch = /^([^,]+),\s*ngày\s+(\d{1,2}|\.{2,}|…)\s+tháng\s+(\d{1,2}|\.{2,}|…)\s+năm\s+(\d{4}|\.{2,}|…)$/iu.exec(text);
+        if (dateMatch) {
+          const extractedPlace = dateMatch[1].trim();
+          if (extractedPlace && extractedPlace !== '[Địa danh]') {
+            nextValues.place = extractedPlace;
+          }
+          const d = Number(dateMatch[2]);
+          const m = Number(dateMatch[3]);
+          const y = Number(dateMatch[4]);
+          if (Number.isInteger(d) && Number.isInteger(m) && Number.isInteger(y)) {
+            nextValues.NGAY_BAN_HANH = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+          }
+        }
+      }
+    }
+  }
+
+  // Extract from Footer table
+  const footerRow = footerTable?.content?.[0];
+  const footerCells = Array.isArray(footerRow?.content) ? footerRow.content : [];
+  for (const cell of footerCells) {
+    const cellType = cell.attrs?.cellType;
+    const cellNodes = Array.isArray(cell.content) ? cell.content : [];
+    if (cellType === 'footer-recipients') {
+      const recLines = cellNodes
+        .filter((n) => n.type === 'paragraph')
+        .map(getPlainParagraphText)
+        .filter((t) => t && !/^Nơi nhận:/i.test(t));
+      if (recLines.length > 0) {
+        nextValues.NOI_NHAN = recLines.join('\n');
+      }
+    } else if (cellType === 'footer-signer') {
+      const sigParas = cellNodes.filter((n) => n.type === 'paragraph').map(getPlainParagraphText);
+      const roleText = sigParas[0];
+      const signerText = sigParas[sigParas.length - 1];
+      if (roleText && !/^\[.*\]$/.test(roleText)) {
+        nextValues.signerRole = roleText;
+      }
+      if (signerText && !/^\[.*\]$/.test(signerText) && signerText !== roleText) {
+        nextValues.NGUOI_KY = signerText;
+      }
+    }
+  }
+
+  if (bodyLines.length > 0) {
+    const bodyFieldKey = template.schemaId === 'quyet_dinh'
+      ? 'QUYET_DINH_DIEU'
+      : template.schemaId === 'to_trinh'
+        ? 'NOI_DUNG_DE_XUAT'
+        : template.schemaId === 'bao_cao'
+          ? 'KET_QUA'
+          : template.schemaId === 'ke_hoach'
+            ? 'NOI_DUNG_KE_HOACH'
+            : template.schemaId === 'bien_ban'
+              ? 'DIEN_BIEN'
+              : 'NOI_DUNG';
+    nextValues[bodyFieldKey] = bodyLines.join('\n');
+  }
+
+  return nextValues;
 }

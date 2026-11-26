@@ -45,8 +45,8 @@ Hệ thống giúp cán bộ, chuyên viên và kỹ sư tạo và rà soát vă
 
 - Kiểm tra thể thức và AI là công cụ hỗ trợ; không thay thế việc người dùng xác minh nội dung, thẩm quyền, căn cứ pháp luật, số liệu và tính phù hợp trước khi phát hành.
 - Tài liệu này không khẳng định DOCX nhập vào sẽ giữ nguyên mọi bố cục hoặc mọi loại bảng; phải đánh giá theo bộ tài liệu và luồng tương thích thực tế.
-- Word Add-in và web app không có đồng bộ tài liệu/cấu hình tự động chỉ vì cùng nằm trong repository.
-- Tích hợp Google Drive và nhà cung cấp AI cần thông tin cấu hình và thao tác của người dùng; không phải năng lực ngoại tuyến.
+- Word Add-in và web app không có đồng bộ tài liệu tự động chỉ vì cùng nằm trong repository; hai sản phẩm hỗ trợ trao đổi hồ sơ/tri thức cá nhân thông qua định dạng sao lưu JSON chuẩn hoặc thao tác đồng bộ chủ động từ người dùng.
+- Tích hợp AI cần thông tin cấu hình và thao tác của người dùng; không phải năng lực ngoại tuyến. Bộ nhớ cá nhân là tính năng bổ trợ tùy chọn, không sử dụng Google Drive và không phải điều kiện để soạn thảo hay gọi AI.
 
 ## 3. Bản đồ kiến trúc
 
@@ -67,12 +67,14 @@ flowchart LR
     Browser["Trình duyệt"]
     Next["Next.js App Router và API routes"]
     Editor["Tiptap editor, rule engine, DOCX và spellcheck"]
-    AuthDb["SQLite: tài khoản và metadata bảo mật"]
-    ResourceStore["Google Drive hoặc provider tài nguyên cấu hình riêng"]
+    AuthDb["SQLite: tài khoản, bảo mật & bộ nhớ dự phòng"]
+    ResourceStore["Bộ nhớ cá nhân do app quản lý (PostgreSQL / SQLite fallback)"]
+    GuestLocal["Chế độ Khách: LocalStorage & IndexedDB trình duyệt"]
     Browser --> Next
     Next --> Editor
     Next --> AuthDb
     Next --> ResourceStore
+    Browser --> GuestLocal
   end
 
   AI["OpenAI / Gemini khi người dùng gọi AI"]
@@ -80,7 +82,7 @@ flowchart LR
   Next --> AI
 ```
 
-Sơ đồ thể hiện các ranh giới logic. Tài liệu, cấu hình và xác thực của hai app không được xem là chia sẻ với nhau. Mũi tên đến dịch vụ AI chỉ được dùng trong thao tác AI mà người dùng chủ động gửi; phần lưu trữ tài nguyên hiện có sai lệch được ghi ở mục 11.
+Sơ đồ thể hiện các ranh giới logic. Mũi tên đến dịch vụ AI chỉ được dùng trong thao tác AI mà người dùng chủ động gửi; Google Drive Memory không còn tồn tại trong kiến trúc hệ thống.
 
 ## 4. Ứng dụng A — TVCI Word Tools
 
@@ -129,7 +131,8 @@ Các thư mục trên là ranh giới module quan sát được, không phải c
 
 - Ứng dụng web độc lập nằm trong web_app/, dùng Next.js App Router, React 18 và Tiptap/ProseMirror để soạn thảo.
 - web_app/app/ chứa page/layout và route handlers. Route groups public/protected tách luồng đăng nhập/đăng ký/khôi phục/đồng ý điều khoản khỏi editor và admin.
-- web_app/src/editor/ quản lý schema, extension, adapter và recovery local; src/docx/ xử lý nhập/xuất DOCX; src/rules/ đánh giá và safe fixes; src/templates/ catalog/schema/form fill; src/ai/ luồng AI; src/spellcheck/ engine và tích hợp chính tả; src/auth/, src/db/ và src/drive/ phụ trách xác thực, metadata và provider tài nguyên.
+- `web_app/src/editor/` quản lý schema, extension, adapter và recovery local; `src/docx/` xử lý nhập/xuất DOCX; `src/rules/` đánh giá và safe fixes; `src/templates/` catalog/schema/form fill; `src/ai/` luồng AI; `src/spellcheck/` engine và tích hợp chính tả; `src/auth/`, `src/db/`, `src/memory/` và `src/storage/` phụ trách xác thực, schema SQLite, bộ nhớ cá nhân có phân quyền và provider PostgreSQL.
+- Người dùng mở ứng dụng (`/` ) có thể soạn thảo, dùng biểu mẫu, gọi AI (theo giới hạn chống lạm dụng) và xuất DOCX ngay ở **Chế độ Khách** mà không bắt buộc đăng nhập; dữ liệu của Khách lưu cục bộ trên trình duyệt (`IndexedDB` / `localStorage`).
 - Editor là ứng dụng riêng, không nhúng Office.js và không thao tác tài liệu Word đang mở. DOCX được nhập/xuất như file của web app.
 - Các profile chuẩn, rule engine, schemas và catalog giữa web_app và Word Add-in hiện là hai phần code riêng. Tương tự về tên hoặc mục tiêu không tự chứng minh hai app cho kết quả giống nhau.
 
@@ -139,16 +142,18 @@ Các thư mục trên là ranh giới module quan sát được, không phải c
 - DOCX importer đọc cấu trúc OpenXML, chuyển đổi nội dung phù hợp sang schema editor và có xử lý fallback cho các trường hợp được hỗ trợ.
 - Exporter tạo DOCX từ trạng thái editor. Round-trip không được xem là hoàn hảo nếu chưa được kiểm chứng với bộ tài liệu đại diện; merged cells, Content Controls, page breaks, hình ảnh và bố cục phức tạp cần kiểm thử riêng.
 - Kiểm tra thể thức và sửa an toàn chạy trên nội dung editor. Kết quả kiểm tra chính tả là gợi ý; không âm thầm thay từ hoặc chỉnh tài liệu.
-- web_app/src/editor/recovery-store.ts lưu snapshot phục hồi trong IndexedDB của trình duyệt. Đây là dữ liệu cục bộ để khôi phục, không đồng nghĩa với một bản đã Save vào Drive hoặc một dịch vụ đồng bộ; module không đưa ra cam kết mã hóa dữ liệu local.
+- web_app/src/editor/recovery-store.ts lưu snapshot phục hồi trong IndexedDB của trình duyệt. Đây là dữ liệu cục bộ để khôi phục trên thiết bị hiện tại, không đồng nghĩa với bản đã lưu trên tài khoản máy chủ; module không đưa ra cam kết mã hóa dữ liệu local.
 
-### 5.3. Tài khoản và quyền
+### 5.3. Tài khoản, chế độ Khách và quyền
 
-- Tài khoản TVCI dùng username và password; Google OAuth được dùng cho Drive, không phải để đăng nhập TVCI.
+- **Hai chế độ sử dụng rõ ràng**:
+  1. **Chế độ Khách (Không cần đăng nhập)**: Truy cập trực tiếp trình soạn thảo A4 tại `/`, sử dụng đầy đủ chọn biểu mẫu, nhập liệu, AI hỗ trợ soạn thảo (có giới hạn tần suất), chỉnh sửa A4, xuất DOCX và lưu bản nháp cục bộ trên thiết bị (`IndexedDB`/`localStorage`); có nút xóa toàn bộ bản nháp và dữ liệu cục bộ kèm cảnh báo mất dữ liệu khi xóa trình duyệt. Không truy cập kho lưu trữ tài khoản trên máy chủ.
+  2. **Chế độ Tài khoản**: Tài khoản TVCI dùng `username` và `password` (`scrypt`); Google OAuth / Google Drive Memory đã bị loại bỏ hoàn toàn. Người dùng có tài khoản được đồng bộ 6 nhóm bộ nhớ cá nhân qua cơ sở dữ liệu ứng dụng (Hồ sơ cá nhân, Phong cách viết, Thư viện cá nhân, Tri thức cá nhân, Lịch sử soạn thảo/Văn bản đã lưu, Thiết lập cá nhân).
 - Password lưu dạng hash; session và recovery credentials không lưu token/code thô trong database.
-- Vai trò gồm user và superadmin; trạng thái account có enabled/disabled. Đăng nhập, điều khoản hiện hành và yêu cầu đổi mật khẩu có thể giới hạn quyền truy cập app/API.
-- Người dùng chỉ được xem hoặc sửa dữ liệu thuộc tài khoản của mình. Admin quản lý metadata tài khoản và bằng chứng chấp nhận điều khoản, không được đọc nội dung cá nhân trên Drive.
+- Vai trò gồm `user` và `superadmin`; trạng thái account có `enabled`/`disabled`. Đăng nhập, điều khoản hiện hành và yêu cầu đổi mật khẩu kiểm soát truy cập các route tài khoản/bộ nhớ/quản trị (`/account`, `/admin`, `/api/memory/*`).
+- Người dùng chỉ được xem hoặc sửa dữ liệu thuộc tài khoản của mình (`WHERE user_id = ?`). Admin quản lý metadata tài khoản và bằng chứng chấp nhận điều khoản, không được đọc nội dung tài liệu hay tri thức cá nhân của tài khoản khác.
 - Điều khoản chỉ được ghi nhận qua hành động của chính người dùng. Admin không thể chấp nhận thay người dùng. Recovery là credential dùng một lần.
-- Chính sách username/password cụ thể, session cookie và schema được định nghĩa trong web_app/src/auth/ và web_app/src/db/schema.ts.
+- Chính sách username/password cụ thể, session cookie và schema được định nghĩa trong `web_app/src/auth/` và `web_app/src/db/schema.ts`.
 
 ### 5.4. Chính tả tiếng Việt
 
@@ -162,11 +167,16 @@ Các thư mục trên là ranh giới module quan sát được, không phải c
 - Web app dùng route handlers trong web_app/app/api/ai/ làm ranh giới request; xử lý provider/prompt nằm trong web_app/src/ai/.
 - Provider hiện gồm luồng OpenAI/Gemini và mock mode theo cấu hình/runtime. API key được nhập trong AI workspace, gửi kèm config trong POST body tới route của Next.js rồi route gọi provider; key và context vì vậy đi qua app server trong request nhưng không được persist. Tên model mặc định được xác định trong source, không phải contract cố định của thiết kế.
 - Drafting, proofreading và template fill là các tác vụ riêng. AI trả gợi ý; người dùng duyệt diff hoặc trường trước khi chấp nhận.
-- Web app có luồng modal “Soạn thảo AI” năm bước: chọn mẫu chính thức đã kiểm chứng, nhập nguồn, chọn văn phong và tạo nháp, rà soát/sửa nội dung cùng trường, rồi xác nhận áp dụng vào editor A4 hiện tại. Luồng giữ nguồn gốc, bản nháp đang sửa và các phiên bản AI đề xuất riêng; đề xuất chỉ thay bản đang sửa khi người dùng chọn.
+- Web app có một modal chính duy nhất “Trợ lý soạn thảo văn bản” năm bước làm luồng thao tác trung tâm khi soạn thảo văn bản mới: (1) Chọn biểu mẫu chính thức đã kiểm chứng, (2) Nhập nội dung nguồn tự do, chọn văn phong và cấu hình AI (mặc định thu gọn), (3) Đối chiếu nội dung nguồn với bản thảo AI/thủ công, (4) Hiệu chỉnh nhiều vòng cùng công cụ AI đề xuất độc lập và lịch sử phiên bản thu gọn, (5) Rà soát trường thông tin biểu mẫu kèm xem trước A4 hoàn chỉnh dựng từ template renderer chính thức trước khi đưa vào editor A4.
+- Hệ thống điều hướng chỉ nằm tại một footer cố định duy nhất (Quay lại và hành động chính theo từng bước); không nhân bản nút chuyển bước hay bộ chọn mẫu trùng lặp trong nội dung bước.
+- Luồng wizard giữ nguyên nội dung nguồn, bản nháp đang sửa, đề xuất AI độc lập và lịch sử phiên bản tách biệt; viết lại đoạn đang chọn chỉ thay đúng đoạn được chọn và bảo toàn tuyệt đối các đoạn còn lại; đóng modal tạm thời giữ bản nháp trong `sessionStorage` (không bao gồm API key) trong phạm vi phiên làm việc, tách biệt với thao tác “Bắt đầu lại” (xóa bản nháp) và hủy request AI đang chạy bằng `AbortController`.
+- Cấu hình provider/model và khóa API dùng chung bộ nhớ React giữa bảng AI workspace và modal (chỉ lưu tên provider và model không nhạy cảm ở `localStorage`; tuyệt đối không lưu khóa API vào `localStorage`, `sessionStorage`, cơ sở dữ liệu hay log).
 - Luồng wizard chỉ lấy nơi nhận từ dòng `Kính gửi:` tường minh; ngày nhận hồ sơ không tự trở thành ngày ban hành, còn trường ngày và số/ký hiệu thiếu dữ kiện để trống cho người dùng rà soát. Khi chưa có provider thật và API key, wizard cho phép soạn thủ công và không gọi mock provider.
-- Chỉ thao tác xác nhận cuối mới dựng tài liệu bằng template renderer đã kiểm chứng. Nếu A4 hiện tại có chữ, phải xác nhận ghi đè; hủy xác nhận giữ nguyên editor và bản wizard. Sau khi áp dụng, người dùng tiếp tục sửa, lưu hoặc xuất bằng workspace hiện có.
-- Knowledge/Reference chỉ được gửi khi người dùng chọn mục đó cho request hiện tại. Selection và payload đang chờ ở memory của workspace; chỉ mục được chọn mới trở thành context. Sau thành công, reset hoặc chỉnh tài liệu, queue được xóa theo quy ước của editor.
-- Prompt và nội dung context là dữ liệu gửi tới provider khi gọi AI. Với web app, request đi qua route của Next.js trước khi chuyển tiếp tới provider; với Word Add-in, client gọi provider trực tiếp. Không ghi prompt, câu trả lời, API key hoặc toàn văn tài liệu vào server log hay database nghiệp vụ.
+- Xem trước A4 ở Bước 5 là trạng thái tạm thời sử dụng `renderTemplateToTiptapDoc`; chỉ thao tác xác nhận cuối (“Đưa vào văn bản A4”) mới dựng tài liệu vào editor A4. Nếu A4 hiện tại có chữ, phải xác nhận ghi đè; hủy xác nhận giữ nguyên editor và bản wizard. Sau khi áp dụng, người dùng tiếp tục sửa, lưu hoặc xuất DOCX bằng workspace hiện có (đồng bộ hai chiều giữa A4 và form biểu mẫu, không tạo luồng xuất DOCX riêng).
+- **Tích hợp bộ nhớ vào ngữ cảnh AI (có kiểm soát, không phụ thuộc)**:
+  - Thứ tự ưu tiên ngữ cảnh AI: (1) Yêu cầu và nội dung người dùng nhập, (2) Loại văn bản & schema biểu mẫu, (3) Quy định thể thức hành chính, (4) Phong cách viết đã chọn, (5) Hồ sơ cá nhân (chỉ khi bật `useProfileInAi`), (6) Tài liệu tham chiếu được người dùng chọn cho request hiện tại, (7) Tối đa 3 mục Tri thức cá nhân liên quan nhất (giới hạn dung lượng) khi bật `useKnowledgeInAi`.
+  - Bộ nhớ cá nhân không bao giờ ghi đè yêu cầu trực tiếp của người dùng, quy định thể thức hoặc cấu trúc biểu mẫu, và không dồn toàn bộ kho tài liệu vào prompt. Nếu người dùng ở chế độ Khách, tắt bộ nhớ hoặc dịch vụ truy xuất lỗi, luồng AI và soạn thảo chính vẫn hoạt động bình thường.
+- Prompt và nội dung context là dữ liệu gửi tới provider khi gọi AI. Với web app, request đi qua route của Next.js (áp dụng kiểm tra session hoặc rate limit chống lạm dụng cho Khách) trước khi chuyển tiếp tới provider; với Word Add-in, client gọi provider trực tiếp. Không ghi prompt, câu trả lời, API key hoặc toàn văn tài liệu vào application logs.
 
 ## 6. Quy tắc nghiệp vụ và hợp đồng dùng chung
 
@@ -203,34 +213,31 @@ Các nguyên tắc dưới đây là quy tắc thiết kế xuyên suốt hai s�
 
 | Dữ liệu | Nơi lưu/được phép | Giới hạn |
 | --- | --- | --- |
-| Nội dung văn bản đang soạn | Tài liệu Word; memory của browser; IndexedDB recovery local; Google Drive sau thao tác lưu rõ ràng; hoặc provider AI trong request do người dùng chủ động gửi | Không ghi bền vững vào database/server TVCI. Local recovery không phải bản lưu Drive và không có cam kết mã hóa từ module recovery |
-| DOCX, Knowledge, Reference, Library cá nhân trên web | Google Drive của chính người dùng, theo thao tác Save/Add/Open được yêu cầu | Không crawl Drive, không tự học, không tự chuyển Reference thành Knowledge |
+| Nội dung văn bản đang soạn | Tài liệu Word; memory trình duyệt; IndexedDB recovery cục bộ; kho cá nhân trên app sau thao tác Lưu rõ ràng (chỉ với tài khoản); hoặc provider AI trong request chủ động gửi | Khách chỉ lưu cục bộ trên thiết bị. Tài khoản chỉ lưu bền vững khi người dùng chủ động lưu |
+| Thư viện cá nhân (Văn bản, Mẫu riêng, Tri thức, Tham khảo, Hồ sơ, Phong cách, Thiết lập) | Chế độ Tài khoản: PostgreSQL chính hoặc SQLite dự phòng trong hệ thống TVCI (cô lập theo `user_id`); Chế độ Khách: `IndexedDB`/`localStorage` trên thiết bị | Không tự động lưu prompt/nội dung AI thành bộ nhớ lâu dài; không chia sẻ tài liệu cá nhân giữa các tài khoản hay vào kho dùng chung; Google Drive Memory đã bị loại bỏ |
 | API key AI của Word Add-in | Client-side profile của người dùng; gọi provider trực tiếp | Không commit, không log, không dùng key tổ chức chia sẻ trong gói client |
-| Tài khoản web app | Database tài khoản | Chỉ username, password hash, role/status, session/recovery hash, metadata điều khoản và timestamps cần thiết |
-| Google Drive credentials | Mã hóa trong database ứng dụng | OAuth scope tối thiểu drive.file; disconnect xóa local credentials và thử revoke; không xóa hay sửa file Drive |
-| User spell-check terms | Dictionary riêng của account | Chỉ term/cụm người dùng chủ động thêm; không lưu đoạn văn hay document body |
-| API key, AI prompt/response | Word Add-in gọi trực tiếp provider; web app gửi request qua route Next.js rồi chuyển tiếp | Chỉ tồn tại trong request đang chạy; không persist vào database hoặc logs |
+| Tài khoản web app | SQLite tài khoản (`users`, `sessions`, `recovery_credentials`, `terms_acceptances`) | Chỉ username, password hash, role/status, session/recovery hash, metadata điều khoản và timestamps cần thiết |
+| User spell-check terms | Dictionary riêng của account trong SQLite (`spellcheck_user_dictionary`) | Chỉ term/cụm người dùng chủ động thêm; không lưu đoạn văn hay document body |
+| API key, AI prompt/response | Word Add-in gọi trực tiếp provider; web app gửi request qua route Next.js rồi chuyển tiếp | Chỉ tồn tại trong request đang chạy; không persist API key vào `localStorage`, database hoặc logs |
 
 Quy tắc bổ sung:
 
-- Không bổ sung thu thập PII nếu chưa có quyết định và thông báo phù hợp. Không yêu cầu email/điện thoại làm điều kiện tạo tài khoản.
-- Không sử dụng document content, AI response, Reference hoặc tài liệu cá nhân để profiling, tự động học hoặc huấn luyện nội bộ.
-- Admin chỉ xem dữ liệu vận hành/account và metadata đồng ý điều khoản; không có quyền ngầm đọc tài liệu hay Drive cá nhân.
-- Các nhóm Documents, Templates, Knowledge và References khác nhau về mục đích, quyền sử dụng và hành động lưu; không gộp chúng thành một kho ngữ nghĩa không phân biệt.
-- Chỉ đưa resource vào AI request sau khi người dùng chọn; hiển thị queue có thể gỡ từng mục và xóa theo vòng đời đã định.
-- Xóa tài khoản có thể xóa dữ liệu account trên server và credential Drive cục bộ; không xóa file Drive của người dùng.
+- Không bổ sung thu thập PII bắt buộc khi tạo tài khoản. Không yêu cầu email/điện thoại làm điều kiện đăng ký.
+- Không sử dụng document content, AI response, Reference hoặc tài liệu cá nhân để tự động học ngoài ý muốn hoặc huấn luyện nội bộ.
+- Admin chỉ xem dữ liệu vận hành/account và metadata đồng ý điều khoản; không có quyền ngầm đọc tài liệu, tri thức hay tham khảo cá nhân của người dùng.
+- Các nhóm `documents`, `templates`, `knowledge` và `references` phân tách rõ mục đích và quyền; tải lên file `.docx`/`.pdf` kiểm soát loại file và dung lượng tối đa trước khi lưu.
+- Chỉ đưa hồ sơ/tri thức vào AI request khi được bật hoặc được người dùng chọn rõ ràng cho request hiện tại.
+- Xóa tài khoản xóa toàn bộ dữ liệu account, từ điển và bộ nhớ cá nhân thuộc `user_id` đó; dữ liệu cũ người dùng từng lưu trong Google Drive cá nhân (nếu có) không bao giờ bị xóa bởi ứng dụng.
 
-### 7.1. Cấu trúc database tài khoản
+### 7.1. Cấu trúc database tài khoản & migration dữ liệu Drive cũ
 
-web_app/src/db/schema.ts khởi tạo SQLite cho user, sessions, recovery_credentials, terms_acceptances, drive_connections, spellcheck_user_dictionary và oauth_states. Schema này không phải kho văn bản; migration của legacy content tables xóa các bảng tài liệu cũ.
+`web_app/src/db/schema.ts` khởi tạo SQLite cho `users`, `sessions`, `recovery_credentials`, `terms_acceptances`, `spellcheck_user_dictionary`, `user_resources` và `user_memory_settings`. Khi nâng cấp từ phiên bản cũ còn bảng `oauth_states` hoặc `drive_connections`, migration (`web_app/src/db/legacy-drive-migration.ts`) thực hiện thu hồi token Drive best-effort (nếu còn `DRIVE_TOKEN_ENCRYPTION_KEY`) và xóa các bảng OAuth/Drive dư thừa mà không tác động tới file Google Drive của người dùng.
 
-SQLite account database hiện được cấu hình trong web_app/docker-compose.yml với DATABASE_PATH trong volume của container. Chi tiết thư mục/volume và khả năng backup được quản lý bởi tài liệu deploy/runtime tương ứng.
+SQLite account database hiện được cấu hình trong `web_app/docker-compose.yml` với `DATABASE_PATH` trong volume của container. Chi tiết thư mục/volume và khả năng backup được quản lý bởi tài liệu deploy/runtime tương ứng.
 
-### 7.2. Provider lưu resource
+### 7.2. Provider lưu bộ nhớ cá nhân
 
-Thiết kế được duyệt là: nội dung cá nhân lưu ở browser local hoặc trong Google Drive do người dùng chủ động kết nối; server TVCI không lưu document body, template riêng, Knowledge, Reference, prompt hay AI response.
-
-Code/config hiện có một đường đi khác được mô tả ở mục 11. Sự hiện diện của PostgreSQL code không thay đổi nguyên tắc thiết kế nêu trên khi chưa có quyết định thay đổi rõ ràng.
+Thiết kế đã phê duyệt là lưu trữ 6 nhóm bộ nhớ cá nhân do ứng dụng trực tiếp quản lý (PostgreSQL chính qua `web_app/src/storage/postgres.ts` khi được cấu hình, SQLite `user_resources` & `user_memory_settings` làm fallback đồng bộ ngay trên máy chủ app cho môi trường không có PostgreSQL), kết hợp xuất/nhập bản sao lưu JSON chuẩn `tvci-personal-memory-backup-v1`. Chế độ Khách lưu bản nháp và tùy chọn cơ bản cục bộ trên trình duyệt (`IndexedDB`/`localStorage`) và không ghi dữ liệu lên server. Google Drive không còn là provider lưu trữ của hệ thống.
 
 ## 8. Triển khai và vận hành
 
@@ -244,8 +251,8 @@ Code/config hiện có một đường đi khác được mô tả ở mục 11.
 ### 8.2. Web app
 
 - web_app được đóng gói thành Next.js standalone app bằng Dockerfile của ứng dụng; container chạy Node và expose port 3000.
-- docker-compose.yml ánh xạ host port 2350 tới container port 3000, cấu hình SQLite account data và mạng/provider ngoài nếu được bật.
-- Các biến cấu hình superadmin, Google OAuth, khóa mã hóa Drive và Postgres phải cấp qua secret/environment của môi trường; giá trị mẫu không được coi là secret hợp lệ.
+- docker-compose.yml ánh xạ host port 2350 tới container port 3000, cấu hình SQLite account data và PostgreSQL cho bộ nhớ cá nhân.
+- Các biến cấu hình superadmin và Postgres phải cấp qua secret/environment của môi trường; giá trị mẫu không được coi là secret hợp lệ. Không còn biến Google OAuth/Drive (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `DRIVE_TOKEN_ENCRYPTION_KEY`) trong cấu hình ứng dụng.
 - Việc build image hoặc có Compose config trong repository không xác nhận container production đang chạy, database đã migrate, OAuth hoạt động hoặc dữ liệu đã được backup.
 
 ## 9. Kiểm thử, QA và tiêu chí phát hành
@@ -263,7 +270,7 @@ Ngoài test tự động:
 
 - Office.js cần nghiệm thu trên Microsoft Word Desktop thật, bao gồm thao tác selection, Content Controls, page setup, Ribbon, dialog, undo/error behavior và manifest.
 - DOCX cần kiểm tra round-trip trên mẫu tài liệu đại diện cho bảng/merged cells, trang, ảnh, style, ngôn ngữ và cấu trúc OpenXML.
-- Google Drive cần kiểm tra OAuth, scope, tạo/đọc/sửa/xóa đúng file do app quản lý, disconnect/revoke và bảo đảm không tác động file ngoài phạm vi.
+- Bộ nhớ cá nhân cần kiểm thử phân tách quyền giữa các tài khoản (`401`/`403`/`404`), tải file `.docx`/`.pdf`, tìm kiếm có dấu/không dấu, chế độ Khách không đăng nhập và giới hạn rate limit AI cho Khách.
 - AI cần đánh giá cả nội dung thiếu dữ kiện, dữ liệu tham khảo chứa chỉ dẫn độc hại, lỗi mạng/provider và bước chấp nhận/sửa.
 - Template chính thức chỉ được phát hành khi provenance, determinism, structural, semantic, visual và runtime parity QA đều đạt theo policy.
 
@@ -289,15 +296,10 @@ File sinh tự động hoặc report QA không phải nơi ghi quyết định n
 
 ## 11. Sai lệch và giới hạn hiện biết
 
-### 11.1. PostgreSQL resource persistence mâu thuẫn với privacy design
+### 11.1. Đồng nhất lưu trữ PostgreSQL & SQLite fallback
 
-Trong working tree hiện tại:
-
-- web_app/src/storage/postgres.ts có CRUD cho bảng user_resources, gồm content, title, tags và category.
-- web_app/src/drive/resource-api.ts gọi các hàm đó khi Postgres được cấu hình; các category gồm documents, templates, knowledge và references.
-- web_app/docker-compose.yml đặt STORAGE_PROVIDER=postgres.
-
-Vì vậy, cấu hình này có thể persist nội dung resource trên PostgreSQL của hệ thống TVCI, trái với nguyên tắc tại mục 7. Đây là sai lệch giữa code/config và thiết kế quyền riêng tư, không được xem là ngoại lệ đã được phê duyệt chỉ vì code tồn tại. Trước khi xem đây là release-ready, cần chọn một hướng: bỏ/disable server resource content storage để giữ policy hiện hành, hoặc ra quyết định thay đổi privacy model rồi cập nhật consent, thông báo người dùng, retention/deletion, access control, backup và test tương ứng. Task tài liệu này không thay đổi runtime hoặc đưa ra quyết định thay đổi privacy policy.
+- Trước đây `STORAGE_PROVIDER=postgres` mâu thuẫn với mô hình Google Drive. Quyết định kiến trúc hiện hành đã loại bỏ hoàn toàn Google Drive Memory và chính thức hóa lưu trữ bộ nhớ cá nhân 6 nhóm do ứng dụng quản lý (PostgreSQL chính khi cấu hình `POSTGRES_HOST`/`DATABASE_URL`, SQLite fallback khi chạy cục bộ), có cô lập `user_id`, xuất/nhập bản sao lưu JSON và quyền xóa dữ liệu cá nhân đầy đủ.
+- Bất kỳ dữ liệu `user_resources` đã có trong PostgreSQL được giữ nguyên và tiếp tục sử dụng qua `/api/memory/*`.
 
 ### 11.2. Hai sản phẩm chưa có parity đầy đủ
 
@@ -317,7 +319,7 @@ Cập nhật tài liệu này khi có thay đổi bền vững liên quan đến
 
 - Ranh giới giữa Word Add-in và web app hoặc tích hợp giữa hai bên.
 - Mô hình xác thực, role/status, quyền admin, điều khoản hoặc recovery.
-- Loại dữ liệu được thu thập, lưu local, gửi tới AI, lưu trên server hoặc Google Drive.
+- Loại dữ liệu được thu thập, lưu local, gửi tới AI hoặc lưu trong cơ sở dữ liệu ứng dụng.
 - Rule profile, auto-fix, Content Control, canonical templates/provenance hoặc contract DOCX.
 - Provider lưu trữ, deployment topology, secret boundary hay retention/deletion.
 - Quy tắc QA/release có ảnh hưởng nhiều module hoặc trở thành gate sản phẩm.
@@ -354,3 +356,25 @@ Không cập nhật design.md cho typo, CSS cục bộ, sửa lỗi không đổ
 - **Chuẩn hóa hành động thao tác DOCX**:
   - Tên gọi hành động chuẩn hóa rõ ràng: "Tạo văn bản theo mẫu" (chèn toàn bộ mẫu DOCX) và "Điền vào văn bản hiện tại" (chỉ cập nhật nội dung các trường đã điền vào tài liệu đang soạn thảo mà không ghi đè cấu trúc văn bản người dùng).
   - Sidebar trên mobile tránh chồng lên thanh tiêu đề, dùng vùng cuộn theo chiều cao màn hình và giữ vùng chạm tối thiểu 44px cho điều khiển biểu mẫu.
+
+### 14.1. Quy tắc bất biến cho Modal "Trợ lý soạn thảo văn bản" (Chống tái phát UI/UX)
+
+1. **Một modal hỗ trợ soạn thảo chính**: Mọi cải tiến luồng soạn thảo mới thực hiện trên modal chính duy nhất; không tạo modal mới chạy song song.
+2. **Một hệ thống điều hướng**: Chỉ dùng một thanh footer cố định cho nút `Quay lại` và hành động chính của bước; không lặp nút chuyển bước trong body hoặc lặp số bước ở nhiều vùng header/body.
+3. **Không có trường, bộ chọn hoặc nút trùng lặp**: Bước 1 chỉ dùng một bộ chọn biểu mẫu thống nhất; Bước 5 lọc bỏ trường thân văn bản chính đã biên tập ở Bước 4.
+4. **Nội dung là trọng tâm**: Kích thước modal ổn định giữa các bước, tận dụng chiều cao viewport (toàn màn hình trên mobile, rộng rãi trên desktop); Bước 2 ưu tiên diện tích textarea lớn; Bước 4 dành ~65–70% diện tích ngang cho khung soạn thảo.
+5. **Cấu hình kỹ thuật mặc định thu gọn**: Nhà cung cấp, model và khóa API thu gọn trong panel Cấu hình AI, tái sử dụng chung state bộ nhớ với AI workspace.
+6. **AI không tự ghi đè nội dung**: Kết quả AI (toàn văn, đoạn chọn, soát lỗi chính tả) luôn hiển thị dưới dạng đề xuất độc lập để đối chiếu và chấp nhận/từ chối; viết lại đoạn đang chọn chỉ thay đúng đoạn đó và bảo toàn toàn bộ các đoạn còn lại; chuyển bước khi còn đề xuất chưa xử lý phải hỏi rõ người dùng.
+7. **Không mất bản nháp ngoài ý muốn**: Đổi biểu mẫu giữ nguyên nội dung nguồn, bản đang sửa và các trường tương thích; sửa nội dung nguồn sau khi đã có bản nháp phải cảnh báo trạng thái lỗi thời thay vì dùng âm thầm; lỗi mạng/timeout/API giữ nguyên toàn bộ nội dung đang soạn; phân biệt rõ Đóng (giữ phiên), Bắt đầu lại (xóa nháp) và Xác nhận A4.
+8. **Không sửa editor A4 trước xác nhận**: Xem trước ở Bước 5 dùng `renderTemplateToTiptapDoc` trong editor chỉ đọc cô lập; chỉ cập nhật editor A4 thực tế khi người dùng xác nhận ở bước cuối (và xác nhận ghi đè nếu A4 đang có nội dung).
+9. **Biểu mẫu DOCX phải đúng quy cách**: Sử dụng duy nhất canonical template catalog (`isOfficialTemplateVerified`), template renderer chính thức và luồng xuất DOCX hiện tại; bảo toàn hai chiều giữa A4 và trường biểu mẫu sau khi áp dụng.
+
+## 15. Kiến trúc Word Add-in v2 (Văn bản và Thể chế)
+
+- **Chế độ vận hành độc lập trên máy cá nhân**: Word Add-in không bắt buộc đăng nhập và không phụ thuộc Google Drive; dữ liệu biểu mẫu, từ điển cá nhân và API key AI (do người dùng tự cấu hình) lưu cục bộ trên máy khách. Hỗ trợ trao đổi hồ sơ và tri thức cá nhân với Web App qua định dạng sao lưu JSON chuẩn `tvci-personal-memory-backup-v1` hoặc đồng bộ tùy chọn tới `web_app` URL (`tvci_webapp_url`) mà không tạo kho lưu trữ riêng biệt hay làm hỏng định dạng văn bản đang mở trong Word.
+- **Ribbon (`manifest/manifest.xml`)**: Tab **Văn bản và Thể chế** (`TabTVCI`) tổ chức thành 4 nhóm: **Soạn thảo** (`GroupDrafting`), **Hiệu chỉnh** (`GroupRefine`), **Kiểm tra** (`GroupCheck`), **Quản lý** (`GroupManage`), điều hướng Task Pane qua `localStorage` (`tvci_taskpane_command`) kết hợp `Office.addin.showAsTaskpane()` (fallback `displayDialogAsync`).
+- **Task Pane 5 mục (`src/taskpane/components/TaskpaneNav.tsx`)**: **Biểu mẫu**, **Thông tin văn bản** (đồng bộ 2 chiều với Content Controls), **Trợ lý AI** (7 phong cách viết & 11 thao tác ngữ cảnh đoạn bôi đen), **Kiểm tra văn bản** (`CheckPanel.tsx`: Thể thức NĐ 30, Chính tả tiếng Việt `src/spellcheck/` dùng từ điển `vi.dic` + `vi-base.txt` đóng gói vào `dist/spellcheck/`, và Chuyển đổi văn bản có sẵn `src/rules/document-converter.ts`), **Thiết lập**.
+- **Giới hạn Office.js đã xác định**:
+  - `pageSetup` (khổ giấy, lề, hướng trang) đòi hỏi `WordApiDesktop 1.3`; Word Online hoặc bản Word cũ chỉ kiểm tra và cảnh báo, không tự sửa lề.
+  - `Document.insertFileFromBase64(..., "Replace")` chỉ an toàn khi tài liệu trống (`WordApi 1.5`); điền dữ liệu vào tài liệu đang mở sử dụng `applyTemplateFormToWord` / Content Controls để bảo toàn nội dung người dùng.
+  - Office.js không can thiệp vào luồng `Save` / `Save As` native của Microsoft Word.

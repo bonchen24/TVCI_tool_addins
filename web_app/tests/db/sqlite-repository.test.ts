@@ -14,7 +14,7 @@ describe('privacy database schema', () => {
     database = undefined;
   });
 
-  it('drops legacy content tables and retains only account and Drive state', () => {
+  it('drops legacy content and Drive tables and retains app-managed account & personal memory schema', () => {
     database = new DatabaseSync(':memory:');
     database!.exec(`
       CREATE TABLE documents (id TEXT, content TEXT, updated_at TEXT);
@@ -32,14 +32,16 @@ describe('privacy database schema', () => {
       .map((row: any) => row.name);
 
     expect(names).toEqual([
-      'drive_connections',
-      'oauth_states',
       'recovery_credentials',
       'sessions',
       'spellcheck_user_dictionary',
       'terms_acceptances',
+      'user_memory_settings',
+      'user_resources',
       'users',
     ]);
+    expect(names).not.toContain('drive_connections');
+    expect(names).not.toContain('oauth_states');
     expect(names).not.toContain('documents');
     expect(names).not.toContain('document_versions');
     expect(names).not.toContain('user_templates');

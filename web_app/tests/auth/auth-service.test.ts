@@ -148,7 +148,7 @@ describe('account authentication service', () => {
       role: 'user',
       status: 'enabled',
       createdAt: expect.any(String),
-      driveConnected: false,
+      personalResourceCount: 0,
       mustChangePassword: false,
       acceptedTermsVersion: TERMS_VERSION,
       acceptedTermsAt: '2026-10-02T00:00:00.000Z',
@@ -157,7 +157,7 @@ describe('account authentication service', () => {
     });
     expect(Object.keys(rows[0]).sort()).toEqual([
       'acceptedTermsAt', 'acceptedTermsVersion', 'consentStatus', 'createdAt', 'currentTermsVersion',
-      'driveConnected', 'id', 'mustChangePassword', 'role', 'status', 'username',
+      'id', 'mustChangePassword', 'personalResourceCount', 'role', 'status', 'username',
     ]);
     expect(JSON.stringify(rows[0])).not.toMatch(/password_hash|recovery|token_hash|credentials_ciphertext|root_folder_id|content|knowledge|reference|user.agent|\bip\b/i);
   });
