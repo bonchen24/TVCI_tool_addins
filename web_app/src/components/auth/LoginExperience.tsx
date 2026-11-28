@@ -2,39 +2,32 @@ import Image from 'next/image';
 import { CheckCircle2, FileCheck2, ShieldCheck, Sparkles } from 'lucide-react';
 import { LoginForm } from '@/components/auth/LoginForm';
 
-function LoginLogos({ isDark = false }: { isDark?: boolean }) {
+function LoginLogos() {
   return (
     <div
-      className={`flex w-full items-center justify-between gap-3 rounded-2xl border p-2 backdrop-blur-md transition-all ${
-        isDark
-          ? 'border-white/10 bg-white/[0.04] shadow-inner'
-          : 'border-slate-200/90 bg-white shadow-xs'
-      }`}
+      className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-2.5 shadow-2xs"
       role="group"
       aria-label="Logo IEMM và TVCI"
     >
-      <div className="flex h-16 min-w-0 flex-1 basis-0 items-center justify-center rounded-xl bg-white p-2 shadow-2xs transition hover:scale-[1.02]">
+      <div className="flex h-12 min-w-0 flex-1 basis-0 items-center justify-center px-2">
         <Image
           src="/brand/iemm.jpg"
           alt="IEMM"
           width={400}
           height={389}
           unoptimized
-          className="max-h-12 w-full object-contain"
+          className="max-h-10 w-full object-contain"
         />
       </div>
-      <div
-        className={`h-8 w-px shrink-0 ${isDark ? 'bg-white/10' : 'bg-slate-200'}`}
-        aria-hidden="true"
-      />
-      <div className="flex h-16 min-w-0 flex-1 basis-0 items-center justify-center rounded-xl bg-white p-2 shadow-2xs transition hover:scale-[1.02]">
+      <div className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true" />
+      <div className="flex h-12 min-w-0 flex-1 basis-0 items-center justify-center px-2">
         <Image
           src="/brand/tvci.png"
           alt="TVCI"
           width={247}
           height={144}
           unoptimized
-          className="max-h-12 w-full object-contain"
+          className="max-h-10 w-full object-contain"
         />
       </div>
     </div>
@@ -43,157 +36,110 @@ function LoginLogos({ isDark = false }: { isDark?: boolean }) {
 
 const productValues = [
   {
-    label: 'Soạn thảo & chuẩn hóa',
-    description: 'Hỗ trợ định dạng thể thức theo Nghị định 30/2020/NĐ-CP',
+    label: 'Biểu mẫu chuẩn hành chính',
+    description: 'Kho biểu mẫu TVCI, IEMM, TKV và văn bản Đảng chuẩn khổ A4.',
     Icon: FileCheck2,
   },
   {
-    label: 'AI hỗ trợ',
-    description: 'Trợ lý thông minh hoàn thiện ngữ cảnh và nội dung văn bản chuyên sâu',
+    label: 'Trợ lý AI có kiểm soát',
+    description: 'Hỗ trợ soạn thảo, rà soát và so sánh thay đổi trước khi áp dụng.',
     Icon: Sparkles,
   },
   {
-    label: 'Dữ liệu do người dùng kiểm soát',
-    description: 'Bảo mật quyền riêng tư tối đa, lưu trữ cục bộ và đám mây có chủ quyền',
+    label: 'Dữ liệu do bạn chủ động lưu',
+    description: 'Dùng ngay không cần đăng nhập hoặc đồng bộ bộ nhớ theo tài khoản.',
     Icon: ShieldCheck,
   },
 ];
 
 export function LoginExperience() {
   return (
-    <main className="relative grid min-h-screen w-full grid-cols-1 overflow-x-hidden bg-[#090D16] text-slate-100 lg:grid-cols-[48fr_52fr]">
-      {/* Background ambient lighting effects spanning the full page */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.18),rgba(255,255,255,0))]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.035]"
-        style={{
-          backgroundImage: `radial-gradient(rgba(255, 255, 255, 0.9) 1px, transparent 1px)`,
-          backgroundSize: '28px 28px',
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -top-32 left-1/4 h-[32rem] w-[32rem] rounded-full bg-indigo-600/15 blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed -bottom-32 right-1/4 h-[28rem] w-[28rem] rounded-full bg-blue-600/10 blur-[100px]"
-      />
-
-      {/* Left Showcase (Desktop Only) */}
+    <main className="grid min-h-screen w-full grid-cols-1 overflow-x-hidden bg-slate-50 text-slate-900 lg:grid-cols-[46fr_54fr]">
+      {/* Left Institutional Info Panel (Desktop) */}
       <aside
         aria-label="Thông tin sản phẩm TVCI"
-        className="relative z-10 hidden min-h-screen flex-col justify-between overflow-hidden border-r border-white/5 bg-slate-950/60 px-10 py-12 backdrop-blur-2xl lg:flex lg:py-8 xl:px-16"
+        className="hidden min-h-screen flex-col justify-between border-r border-slate-200 bg-white px-10 py-10 lg:flex lg:py-8 xl:px-14"
       >
-        {/* Top brand header */}
-        <div className="relative z-10 max-w-xs">
-          <LoginLogos isDark />
+        <div className="max-w-xs">
+          <LoginLogos />
         </div>
 
-        {/* Middle hero content */}
-        <div className="relative z-10 my-auto max-w-lg py-10 lg:py-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold tracking-wide text-indigo-300 backdrop-blur-md shadow-sm shadow-indigo-500/10">
-            <Sparkles size={13} className="text-indigo-400 animate-pulse" />
-            <span>HỖ TRỢ SOẠN THẢO VĂN BẢN</span>
-          </div>
-
-          <h2 className="mt-5 text-3xl font-extrabold tracking-tight text-white xl:text-4xl">
-            <span className="bg-gradient-to-r from-white via-indigo-100 to-slate-300 bg-clip-text text-transparent">
-              TVCI DocMaster
-            </span>
+        <div className="my-auto max-w-md py-8">
+          <h2 className="text-3xl font-bold tracking-tight text-primary-700 xl:text-4xl">
+            TVCI DocMaster
           </h2>
-          <p className="mt-3 text-base leading-relaxed text-slate-300 xl:text-lg">
-            Soạn thảo, chuẩn hóa và hỗ trợ xử lý văn bản
+          <p className="mt-2.5 text-base leading-relaxed text-slate-600">
+            Soạn thảo, chuẩn hóa và xuất văn bản hành chính chuẩn Nghị định 30/2020/NĐ-CP.
           </p>
 
-          <ul className="mt-8 space-y-3.5">
+          <ul className="mt-8 space-y-4">
             {productValues.map(({ label, description, Icon }) => (
-              <li
-                key={label}
-                className="group flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 backdrop-blur-md transition-all duration-300 hover:border-indigo-400/40 hover:bg-white/[0.06] hover:shadow-xl hover:shadow-indigo-500/5 hover:-translate-y-0.5"
-              >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-500/30 bg-indigo-500/15 text-indigo-300 transition-all duration-300 group-hover:scale-105 group-hover:bg-indigo-500/25 group-hover:text-indigo-200 group-hover:border-indigo-400/50 shadow-sm shadow-indigo-500/10">
-                  <Icon aria-hidden="true" size={20} strokeWidth={2} />
+              <li key={label} className="flex items-start gap-3.5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-primary-100 bg-primary-50 text-primary-700">
+                  <Icon aria-hidden="true" size={18} strokeWidth={2} />
                 </div>
                 <div className="min-w-0 flex-1 pt-0.5">
-                  <div className="text-sm font-semibold tracking-tight text-white group-hover:text-indigo-200 transition-colors">
-                    {label}
-                  </div>
-                  <div className="mt-1 text-xs leading-relaxed text-slate-400">
-                    {description}
-                  </div>
+                  <div className="text-sm font-semibold text-slate-900">{label}</div>
+                  <div className="mt-0.5 text-xs leading-relaxed text-slate-600">{description}</div>
                 </div>
               </li>
             ))}
           </ul>
 
-          {/* Realistic document card badge */}
-          <div className="mt-8 flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 backdrop-blur-sm">
-            <div className="flex items-center gap-2.5">
-              <CheckCircle2 size={16} className="text-emerald-400" />
-              <span className="text-xs font-medium text-slate-300">
+          <div className="mt-8 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-600" aria-hidden="true" />
+              <span className="text-xs font-medium text-slate-700">
                 Hỗ trợ rà soát thể thức văn bản theo Nghị định 30/2020/NĐ-CP
               </span>
             </div>
-            <span className="rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-400 border border-emerald-500/20">
+            <span className="shrink-0 whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
               HỖ TRỢ RÀ SOÁT
             </span>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="relative z-10 flex items-center justify-between text-xs text-slate-400">
-          <span>Bản quyền © 2026 Viện IEMM & TVCI.</span>
+        <div className="flex items-center justify-between text-xs text-slate-500">
+          <span>Bản quyền © 2026 Viện IEMM &amp; TVCI.</span>
           <span>Bảo lưu mọi quyền.</span>
         </div>
       </aside>
 
-      {/* Right Login Section */}
+      {/* Right Login Card Section */}
       <section
         aria-labelledby="login-heading"
-        className="relative z-10 flex min-h-screen w-full min-w-0 items-center justify-center px-4 py-8 sm:px-8 sm:py-12 lg:px-12"
+        className="flex min-h-screen w-full min-w-0 items-center justify-center px-4 py-8 sm:px-8 sm:py-12 lg:px-12"
       >
-        <div className="relative z-10 w-full max-w-[28rem]">
-          {/* Mobile brand header */}
+        <div className="w-full max-w-[26rem]">
+          {/* Mobile Brand Header */}
           <section
             aria-label="Thương hiệu TVCI trên thiết bị di động"
-            className="mb-8 flex flex-col items-center text-center lg:hidden"
+            className="mb-6 flex flex-col items-center text-center lg:hidden"
           >
             <div className="w-full max-w-xs">
-              <LoginLogos isDark={true} />
+              <LoginLogos />
             </div>
-            <h2 className="mt-5 text-xl font-bold tracking-tight text-white">
-              <span className="bg-gradient-to-r from-white via-indigo-100 to-slate-300 bg-clip-text text-transparent">
-                TVCI DocMaster
-              </span>
+            <h2 className="mt-4 text-xl font-bold tracking-tight text-primary-700">
+              TVCI DocMaster
             </h2>
           </section>
 
-          {/* Elevated Glassmorphic Login Card */}
-          <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-slate-900/70 p-7 shadow-2xl shadow-indigo-950/50 backdrop-blur-xl sm:p-9 ring-1 ring-white/5">
-            {/* Top radiant border accent */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 -top-px h-px bg-gradient-to-r from-transparent via-indigo-400/60 to-transparent"
-            />
-
-            <div className="mb-6 text-center">
-              <h1 id="login-heading" className="text-center text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <div className="mb-6">
+              <h1 id="login-heading" className="text-2xl font-bold tracking-tight text-slate-900">
                 Đăng nhập
               </h1>
+              <p className="mt-1 text-xs text-slate-500">
+                Đăng nhập để đồng bộ văn bản, mẫu riêng và tri thức cá nhân.
+              </p>
             </div>
 
             <LoginForm />
           </div>
 
-          <div className="mt-6 flex items-center justify-center gap-2 text-center text-xs text-slate-400">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400/80 animate-ping" />
-            <span>Hỗ trợ quản lý văn bản nghiệp vụ tại Viện IEMM & TVCI</span>
-          </div>
+          <p className="mt-5 text-center text-xs text-slate-500">
+            Hỗ trợ quản lý văn bản nghiệp vụ tại Viện IEMM &amp; TVCI
+          </p>
         </div>
       </section>
     </main>

@@ -49,7 +49,7 @@ describe('responsive workspace chrome', () => {
     expect(screen.getByRole('button', { name: 'Lưu tài liệu' })).toBeInTheDocument();
     const exportButton = screen.getByTestId('header-export-label').closest('button');
     expect(exportButton).not.toBeNull();
-    expect(exportButton!.className).toContain('bg-action-500');
+    expect(exportButton!.className).toContain('bg-primary-600');
 
     fireEvent.click(menuTrigger);
     expect(screen.getByRole('menu', { name: 'Tệp' })).toBeVisible();
@@ -110,7 +110,7 @@ describe('responsive workspace chrome', () => {
     expect(screen.getByTestId('status-paper-size').className).toContain('hidden');
     const profile = screen.getByRole('combobox');
     expect(profile).toBeInTheDocument();
-    expect(profile.className).toContain('w-[5.5rem]');
+    expect(profile.className).toContain('w-[6rem]');
     expect(profile.className).toContain('min-w-0');
     expect(screen.getByTestId('status-score-label').className).toContain('shrink-0');
     expect(screen.getByTestId('status-score-label').className).not.toContain('hidden');

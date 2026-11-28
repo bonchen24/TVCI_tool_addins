@@ -19,14 +19,14 @@ describe('Unit: generated verified template Sidebar', () => {
   it('shows the count of generated verified production templates', () => {
     renderTemplateSidebar();
 
-    expect(screen.getByText(/\(20 [^)]*\)/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/Tìm kiếm mẫu biểu/i)).toBeInTheDocument();
+    expect(screen.getByText(/Biểu mẫu chuẩn \(20\)/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Tìm biểu mẫu/i)).toBeInTheDocument();
     expect(screen.queryByTestId('official-template-empty')).not.toBeInTheDocument();
   });
 
   it('reveals a verified generated record through catalog search', () => {
     renderTemplateSidebar();
-    fireEvent.change(screen.getByPlaceholderText(/Tìm kiếm mẫu biểu/i), { target: { value: 'công văn' } });
+    fireEvent.change(screen.getByPlaceholderText(/Tìm biểu mẫu/i), { target: { value: 'công văn' } });
 
     expect(screen.getByTestId('template-card-tvci-cv')).toBeInTheDocument();
     expect(screen.queryByTestId('official-template-empty')).not.toBeInTheDocument();

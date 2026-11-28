@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ChangeEvent } from 'react';
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { Download, ShieldCheck, Sliders, Sparkles, Trash2, Upload, User, X } from 'lucide-react';
 import { SearchableSelect } from '@/components/ui/SearchableSelect';
 import {
@@ -36,7 +36,7 @@ const TONE_OPTIONS: Array<{ value: WritingToneOption; label: string }> = [
   { value: 'custom', label: 'Tùy chỉnh theo chỉ dẫn riêng' },
 ];
 
-const RULE_PROFILES = ['NĐ 30/2020 TVCI', 'IEMM', 'TKV', 'Văn bản Đảng'];
+const RULE_PROFILES = ['NĐ 30/2020 TVCI', 'Tập đoàn TKV', 'Viện IEMM', 'Văn bản Đảng'];
 
 export function UserSettingsModal({
   isOpen,
@@ -58,6 +58,7 @@ export function UserSettingsModal({
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setDraft(settings);
@@ -67,11 +68,37 @@ export function UserSettingsModal({
 
   useEffect(() => {
     if (!isOpen) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    dialogRef.current?.querySelector<HTMLElement>('button, input, select, textarea')?.focus();
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (event.key === 'Tab' && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      previousFocus?.focus?.();
+    };
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -108,6 +135,7 @@ export function UserSettingsModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-0 sm:p-4 backdrop-blur-xs">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="user-settings-title"

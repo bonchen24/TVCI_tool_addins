@@ -5,8 +5,10 @@
 @import '../src/styles/a4-canvas.css';
 
 :root {
-  --background: #f1f5f9;
+  --background: #f4f6f8;
   --foreground: #0f172a;
+  --brand-primary: #0f3f67;
+  --brand-primary-soft: #f0f6fa;
 }
 
 body {
@@ -15,6 +17,12 @@ body {
   font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   min-height: 100%;
   overflow-x: hidden;
+  caret-color: var(--brand-primary);
+}
+
+::selection {
+  background: rgba(15, 63, 103, 0.16);
+  color: inherit;
 }
 
 /* Custom scrollbars for clean desktop experience */

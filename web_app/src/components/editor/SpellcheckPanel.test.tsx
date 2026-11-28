@@ -67,7 +67,7 @@ describe('spell-check findings panel', () => {
     rerender(<SpellcheckPanel {...props} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Đã kiểm tra xong.');
-    expect(screen.getByText('Không phát hiện lỗi chính tả.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Không phát hiện lỗi chính tả');
 
     rerender(<SpellcheckPanel {...props} issues={issues} isLoading />);
 

@@ -43,16 +43,16 @@ describe('login experience', () => {
 
     expect(desktopPanel).toHaveClass('hidden', 'lg:flex');
     expect(mobileBrand).toHaveClass('lg:hidden');
-    expect(desktopPanel).toHaveTextContent('Soạn thảo & chuẩn hóa');
-    expect(desktopPanel).toHaveTextContent('AI hỗ trợ');
-    expect(desktopPanel).toHaveTextContent('Dữ liệu do người dùng kiểm soát');
+    expect(desktopPanel).toHaveTextContent('Biểu mẫu chuẩn hành chính');
+    expect(desktopPanel).toHaveTextContent('Trợ lý AI có kiểm soát');
+    expect(desktopPanel).toHaveTextContent('Dữ liệu do bạn chủ động lưu');
   });
 
   it('renders the approved product, subtitle, and login heading without small subtitle copy', () => {
     render(<LoginPage />);
 
     expect(screen.getAllByText('TVCI DocMaster')).toHaveLength(2);
-    expect(screen.getByText('Soạn thảo, chuẩn hóa và hỗ trợ xử lý văn bản')).toBeInTheDocument();
+    expect(screen.getByText(/Soạn thảo, chuẩn hóa và xuất văn bản hành chính/i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Đăng nhập' })).toBeInTheDocument();
     expect(screen.queryByText(/Tài khoản TVCI độc lập với Google Drive/i)).not.toBeInTheDocument();
   });

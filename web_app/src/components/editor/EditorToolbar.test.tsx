@@ -90,6 +90,8 @@ describe('EditorToolbar', () => {
 
     for (const [name, alignment] of [
       ['Căn trái', 'left'],
+      ['Căn giữa', 'center'],
+      ['Căn phải', 'right'],
       ['Căn đều 2 bên', 'justify'],
     ]) {
       const button = screen.getByRole('button', { name });
@@ -102,19 +104,6 @@ describe('EditorToolbar', () => {
     }
 
     fireEvent.click(screen.getByRole('button', { name: 'Thêm' }));
-    for (const [name, alignment] of [
-      ['Căn giữa', 'center'],
-      ['Căn phải', 'right'],
-    ]) {
-      const button = screen.getByRole('button', { name });
-      fireEvent.mouseDown(button);
-      fireEvent.click(button);
-      expect(editor.getAttributes('paragraph').textAlign).toBe(alignment);
-      expect(button).toHaveAttribute('aria-pressed', 'true');
-      expect(editor.state.selection.from).toBe(1);
-      expect(editor.state.selection.to).toBe(5);
-    }
-
     fireEvent.change(screen.getByLabelText('Giãn dòng'), { target: { value: '1.5' } });
     expect(editor.getAttributes('paragraph').lineSpacing).toBe(1.5);
     fireEvent.change(screen.getByLabelText('Thụt đầu dòng'), { target: { value: '12.7' } });

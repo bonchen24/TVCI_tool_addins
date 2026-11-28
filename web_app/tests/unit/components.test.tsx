@@ -19,7 +19,7 @@ describe('UI & Layout Components', () => {
     expect(btn.className).toContain('bg-action-500');
 
     rerender(<Button variant="primary" size="sm">Lưu</Button>);
-    expect(screen.getByRole('button', { name: 'Lưu' }).className).toContain('bg-primary-500');
+    expect(screen.getByRole('button', { name: 'Lưu' }).className).toContain('bg-primary-600');
   });
 
   it('renders Badge with variants correctly', () => {
@@ -84,7 +84,7 @@ describe('UI & Layout Components', () => {
 
     expect(screen.getByText('Điểm chuẩn thể thức')).toBeInTheDocument();
     expect(screen.getByText('95%')).toBeInTheDocument();
-    expect(screen.getByText('Danh sách phát hiện (2)')).toBeInTheDocument();
+    expect(screen.getByText('Phát hiện (2)')).toBeInTheDocument();
 
     const templateTab = screen.getByRole('tab', { name: /Biểu mẫu/i });
     fireEvent.click(templateTab);

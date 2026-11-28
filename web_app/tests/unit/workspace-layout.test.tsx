@@ -155,51 +155,50 @@ describe('Workspace sidebar layout and interaction', () => {
     renderWorkspace();
     fireEvent.click(screen.getByRole('tab', { name: 'Biểu mẫu' }));
 
-    fireEvent.keyDown(screen.getByPlaceholderText('Tìm kiếm mẫu biểu (vd: công văn, quyết định...)'), {
+    fireEvent.keyDown(screen.getByPlaceholderText('Tìm biểu mẫu (công văn, quyết định...)'), {
       key: 'Escape',
     });
 
     expect(getSidebarElement()).not.toBeNull();
   });
 
-  it('keeps all five named tabs selectable with tab semantics', () => {
+  it('keeps all four primary tabs selectable with tab semantics and review sub-modes', () => {
     renderWorkspace();
 
     const tablist = screen.getByRole('tablist', { name: 'Điều hướng công cụ' });
-    const auditTab = screen.getByRole('tab', { name: 'Chuẩn hóa' });
     const templatesTab = screen.getByRole('tab', { name: 'Biểu mẫu' });
-    const aiTab = screen.getByRole('tab', { name: 'AI Trợ lý' });
+    const reviewTab = screen.getByRole('tab', { name: 'Rà soát' });
     const personalTab = document.getElementById('workspace-tab-personal')!;
-    const spellcheckTab = screen.getByRole('tab', { name: 'Chính tả' });
+    const aiTab = screen.getByRole('tab', { name: 'AI Trợ lý' });
 
     expect(tablist).toBeInTheDocument();
-    expect(auditTab).toHaveAttribute('aria-selected', 'true');
-    fireEvent.click(spellcheckTab);
-    expect(spellcheckTab).toHaveAttribute('aria-selected', 'true');
-    fireEvent.click(templatesTab);
     expect(templatesTab).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(reviewTab);
+    expect(reviewTab).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /Chính tả/i }));
+    expect(reviewTab).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(aiTab);
     expect(aiTab).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(personalTab);
     expect(personalTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('personal-library-panel')).toBeInTheDocument();
     expect(screen.queryByText(/Kết nối Google Drive/i)).not.toBeInTheDocument();
-    expect(spellcheckTab).toHaveAttribute('aria-selected', 'false');
-    expect(auditTab).toHaveAttribute('aria-selected', 'false');
+    expect(reviewTab).toHaveAttribute('aria-selected', 'false');
+    expect(templatesTab).toHaveAttribute('aria-selected', 'false');
   });
 
   it('supports roving keyboard navigation across tabs', () => {
     renderWorkspace();
 
-    const auditTab = screen.getByRole('tab', { name: 'Chuẩn hóa' });
-    const spellcheckTab = screen.getByRole('tab', { name: 'Chính tả' });
-    auditTab.focus();
-    fireEvent.keyDown(auditTab, { key: 'ArrowRight' });
+    const templatesTab = screen.getByRole('tab', { name: 'Biểu mẫu' });
+    const reviewTab = screen.getByRole('tab', { name: 'Rà soát' });
+    templatesTab.focus();
+    fireEvent.keyDown(templatesTab, { key: 'ArrowRight' });
 
-    expect(spellcheckTab).toHaveFocus();
-    expect(spellcheckTab).toHaveAttribute('aria-selected', 'true');
-    expect(spellcheckTab).toHaveAttribute('tabindex', '0');
-    expect(auditTab).toHaveAttribute('tabindex', '-1');
+    expect(reviewTab).toHaveFocus();
+    expect(reviewTab).toHaveAttribute('aria-selected', 'true');
+    expect(reviewTab).toHaveAttribute('tabindex', '0');
+    expect(templatesTab).toHaveAttribute('tabindex', '-1');
   });
 
   it('keeps tab content in its own vertically scrollable panel', () => {
@@ -219,9 +218,9 @@ describe('Workspace sidebar layout and interaction', () => {
 
     expect(sidebar.className).toContain('min-w-0');
     expect(sidebar.className).toContain('overflow-x-hidden');
-    expect(tablist.className).toContain('grid-cols-5');
+    expect(tablist.className).toContain('grid-cols-4');
     expect(tablist.className).not.toContain('overflow-x-auto');
-    expect(tablist.querySelectorAll('[role="tab"]')).toHaveLength(5);
+    expect(tablist.querySelectorAll('[role="tab"]')).toHaveLength(4);
     tablist.querySelectorAll('[role="tab"]').forEach((tab) => {
       expect(tab.className).toContain('min-w-0');
       expect(tab.className).toContain('min-h-10');

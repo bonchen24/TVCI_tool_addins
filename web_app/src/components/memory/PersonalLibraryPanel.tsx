@@ -16,7 +16,7 @@ type ListedResource = Pick<ResourceEntry, 'fileId' | 'title' | 'category' | 'cre
 
 const TABS: Array<{ id: MemoryCategory; label: string }> = [
   { id: 'documents', label: 'Văn bản đã lưu' },
-  { id: 'templates', label: 'Văn bản cá nhân' },
+  { id: 'templates', label: 'Mẫu cá nhân' },
   { id: 'references', label: 'Tham chiếu' },
   { id: 'knowledge', label: 'Tri thức' },
 ];
@@ -527,8 +527,8 @@ export function PersonalLibraryPanel({
         </p>
       )}
 
-      {(tab === 'templates' || tab === 'references' || tab === 'knowledge' || tab === 'documents') && (
-        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:border-indigo-400 hover:text-indigo-700 transition">
+      {(tab === 'templates' || tab === 'references' || tab === 'knowledge') && (
+        <label className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:border-primary-400 hover:text-primary-700 transition">
           <Upload className="h-3.5 w-3.5" />
           <span>{tab === 'templates' ? 'Tải tệp DOCX lên thư viện mẫu' : 'Tải tệp DOCX / PDF / TXT lên'}</span>
           <input
@@ -585,7 +585,7 @@ export function PersonalLibraryPanel({
           type="button"
           disabled={saving}
           onClick={() => void handleSaveResource()}
-          className="w-full rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition cursor-pointer"
+          className="w-full rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white hover:bg-primary-700 disabled:opacity-60 transition cursor-pointer"
         >
           {saving
             ? 'Đang lưu...'

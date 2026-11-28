@@ -20,24 +20,24 @@
 
 .scrollButton {
   display: inline-flex;
-  min-height: 3rem;
+  min-height: 2.5rem;
   width: 2.25rem;
   flex: 0 0 2.25rem;
   align-items: center;
   justify-content: center;
-  border-right: 1px solid #c7d2fe;
-  background: #eef2ff;
-  color: #3730a3;
+  border-right: 1px solid #cbd5e1;
+  background: #f0f6fa;
+  color: #0f3f67;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
 .scrollButton:last-child {
   border-right: 0;
-  border-left: 1px solid #c7d2fe;
+  border-left: 1px solid #cbd5e1;
 }
 
 .scrollButton:hover:not(:disabled) {
-  background: #e0e7ff;
+  background: #dceaf4;
 }
 
 .scrollButton:disabled {
@@ -48,6 +48,6 @@
 .scrollButton:focus-visible {
   position: relative;
   z-index: 1;
-  outline: 2px solid #4f46e5;
+  outline: 2px solid #0f3f67;
   outline-offset: -3px;
 }

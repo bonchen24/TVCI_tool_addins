@@ -31,6 +31,6 @@ describe('LoginExperience', () => {
     expect(screen.getByText('Hỗ trợ rà soát thể thức văn bản theo Nghị định 30/2020/NĐ-CP')).toBeInTheDocument();
     expect(screen.getByText('HỖ TRỢ RÀ SOÁT')).toBeInTheDocument();
     expect(screen.queryByText('ĐÃ XÁC THỰC')).not.toBeInTheDocument();
-    expect(screen.getByText(/Bản quyền © 2026/).parentElement).toHaveClass('text-slate-400');
+    expect(screen.getByText(/Bản quyền © 2026/).parentElement).toHaveClass('text-slate-500');
   });
 });

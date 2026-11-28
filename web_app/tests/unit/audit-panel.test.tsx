@@ -51,7 +51,7 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
 
     expect(screen.getByText('Điểm chuẩn thể thức')).toBeInTheDocument();
     expect(screen.getByText('82%')).toBeInTheDocument();
-    expect(screen.getByText('Danh sách phát hiện (2)')).toBeInTheDocument();
+    expect(screen.getByText('Phát hiện (2)')).toBeInTheDocument();
 
     // Badges & elements
     expect(screen.getByText('Nghiêm trọng')).toBeInTheDocument();
@@ -148,7 +148,7 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
     );
 
     expect(screen.getByText('Chưa phát hiện lỗi trong phạm vi kiểm tra')).toBeInTheDocument();
-    expect(screen.getByText(/chỉ hỗ trợ rà soát, không thay thế thẩm định thủ công/i)).toBeInTheDocument();
+    expect(screen.getByText(/không thay thế thẩm định thủ công/i)).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
     const safeFixBtn = screen.getByRole('button', { name: /Sửa an toàn/i });
     expect(safeFixBtn).toBeDisabled();
@@ -169,7 +169,7 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
 
     expect(screen.getByText(/2 phát hiện được báo cáo nhưng chưa có dữ liệu chi tiết để hiển thị/i)).toBeInTheDocument();
     expect(screen.queryByText(/Tiêu ngữ hiện tại là 14pt/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/chỉ hỗ trợ rà soát, không thay thế thẩm định thủ công/i)).toBeInTheDocument();
+    expect(screen.getByText(/không thay thế thẩm định thủ công/i)).toBeInTheDocument();
     expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
@@ -204,7 +204,7 @@ describe('Audit Panel UI: Sidebar Audit Tab & Interactions', () => {
 
     expect(screen.getByRole('button', { name: /Sửa an toàn/i })).toBeDisabled();
     expect(screen.queryByRole('button', { name: /Sửa mục này/i })).not.toBeInTheDocument();
-    expect(screen.getByText('Cần chỉnh sửa thủ công')).toBeInTheDocument();
+    expect(screen.getByText('Chỉnh sửa thủ công')).toBeInTheDocument();
   });
 
   it('does not expose fix actions for an auto-fixable issue when callbacks are missing', () => {

@@ -43,7 +43,7 @@ export function SpellcheckPanel({
       <article
         key={issue.id}
         data-testid={`spellcheck-issue-${issue.id}`}
-        className={`min-w-0 rounded-lg border p-2.5 ${selectedIssueId === issue.id ? 'border-indigo-300 bg-indigo-50/60' : 'border-slate-200 bg-white'}`}
+        className={`min-w-0 rounded-lg border p-2.5 ${selectedIssueId === issue.id ? 'border-primary-300 bg-primary-50/60' : 'border-slate-200 bg-white'}`}
       >
         <div className="flex min-w-0 items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -78,7 +78,7 @@ export function SpellcheckPanel({
                     aria-label={`Sửa thành “${suggestionLabel}”`}
                     onClick={() => onApplySuggestion(issue, suggestion)}
                     disabled={isLoading}
-                    className="inline-flex min-h-7 max-w-full items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-left text-xs font-semibold text-indigo-800 hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-7 max-w-full items-center gap-1 rounded-md border border-primary-200 bg-primary-50 px-2 py-1 text-left text-xs font-semibold text-primary-800 hover:bg-primary-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Check aria-hidden="true" className="h-3 w-3 shrink-0" />
                     <span className="break-words">Sửa: {suggestionLabel}</span>
@@ -118,7 +118,7 @@ export function SpellcheckPanel({
   return (
     <div className="space-y-4" aria-label="Kết quả kiểm tra chính tả" aria-busy={isLoading}>
       {isLoading && !hasError && (
-        <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2.5 text-xs font-medium text-indigo-800">
+        <p role="status" aria-live="polite" className="flex items-center gap-2 rounded-lg border border-primary-100 bg-primary-50 px-3 py-2 text-xs font-medium text-primary-800">
           <LoaderCircle aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
           Đang quét chính tả…
         </p>
@@ -129,31 +129,31 @@ export function SpellcheckPanel({
           <p className="mt-1 break-words">{error}</p>
         </div>
       )}
-      {showEmptyState && (
-        <p role="status" aria-live="polite" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs font-medium text-emerald-800">
-          Đã kiểm tra xong.
+      {showEmptyState && issues.length === 0 && (
+        <p role="status" aria-live="polite" className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800">
+          Đã kiểm tra xong. Không phát hiện lỗi chính tả hay trình bày cơ bản.
         </p>
       )}
 
-      <section aria-labelledby="spellcheck-spelling-heading" className="space-y-2.5">
+      <section aria-labelledby="spellcheck-spelling-heading" className="space-y-2">
         <h3 id="spellcheck-spelling-heading" className="text-xs font-bold uppercase tracking-wide text-slate-700">
           Chính tả ({spellingIssues.length})
         </h3>
         {spellingIssues.length > 0 ? (
           <div className="space-y-2">{spellingIssues.map(renderIssue)}</div>
-        ) : showEmptyState ? (
-          <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800">Không phát hiện lỗi chính tả.</p>
+        ) : showEmptyState && issues.length > 0 ? (
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">Không phát hiện lỗi chính tả.</p>
         ) : null}
       </section>
 
-      <section aria-labelledby="spellcheck-presentation-heading" className="space-y-2.5">
+      <section aria-labelledby="spellcheck-presentation-heading" className="space-y-2">
         <h3 id="spellcheck-presentation-heading" className="text-xs font-bold uppercase tracking-wide text-slate-700">
           Trình bày/ngữ pháp cơ bản ({presentationIssues.length})
         </h3>
         {presentationIssues.length > 0 ? (
           <div className="space-y-2">{presentationIssues.map(renderIssue)}</div>
-        ) : showEmptyState ? (
-          <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-600">Không phát hiện lỗi trình bày cơ bản.</p>
+        ) : showEmptyState && issues.length > 0 ? (
+          <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">Không phát hiện lỗi trình bày cơ bản.</p>
         ) : null}
       </section>
 

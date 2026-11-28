@@ -27,6 +27,7 @@ export interface UseDocumentAuditReturn {
   activeProfile: string;
   setProfile: (profileId: string) => void;
   isAuditing: boolean;
+  auditError: string | null;
   reevaluate: () => void;
   lastEvaluatedAt: Date | null;
 }
@@ -59,6 +60,7 @@ export function useDocumentAudit({
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [summary, setSummary] = useState<DocumentEvaluationSummary | null>(null);
   const [isAuditing, setIsAuditing] = useState<boolean>(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
   const [lastEvaluatedAt, setLastEvaluatedAt] = useState<Date | null>(null);
 
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -100,10 +102,14 @@ export function useDocumentAudit({
         setSummary(evaluatedSummary);
         setHealthScore(evaluatedSummary.healthScore ?? 100);
         setIssues(evaluatedSummary.issues ?? []);
+        setAuditError(null);
         setLastEvaluatedAt(new Date());
       }
     } catch (err) {
       console.error('[useDocumentAudit] Evaluation error:', err);
+      if (isMountedRef.current) {
+        setAuditError(err instanceof Error ? err.message : 'Không thể hoàn tất kiểm tra thể thức.');
+      }
     } finally {
       if (isMountedRef.current) {
         setIsAuditing(false);
@@ -165,6 +171,7 @@ export function useDocumentAudit({
     activeProfile,
     setProfile,
     isAuditing,
+    auditError,
     reevaluate: () => scheduleEvaluation(true),
     lastEvaluatedAt,
   };

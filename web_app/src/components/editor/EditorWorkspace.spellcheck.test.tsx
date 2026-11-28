@@ -196,13 +196,13 @@ describe('EditorWorkspace spell-check integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Prepare formatting selection' }));
     const boldButton = screen.getByTitle(/Ctrl\+B/);
-    await waitFor(() => expect(boldButton).toHaveClass('bg-indigo-100'));
+    await waitFor(() => expect(boldButton).toHaveClass('bg-primary-50'));
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 500));
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Move formatting selection' }));
-    await waitFor(() => expect(boldButton).not.toHaveClass('bg-indigo-100'));
+    await waitFor(() => expect(boldButton).not.toHaveClass('bg-primary-50'));
   });
 
   it('scans the whole document on request and only changes text after a chosen suggestion', async () => {
@@ -541,10 +541,10 @@ describe('EditorWorkspace spell-check integration', () => {
 
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
 
-    expect(await screen.findByRole('region', { name: 'Local recovery' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Khôi phục bản nháp cục bộ' })).toBeInTheDocument();
     expect(screen.getByText('Recovered draft.docx')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Restore Recovered draft.docx' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Discard Recovered draft.docx' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Khôi phục Recovered draft.docx' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bỏ qua Recovered draft.docx' })).toBeInTheDocument();
     expect(recoveryHarness.list).toHaveBeenCalledWith('writer');
     expect(screen.getByTestId('editor-text')).not.toHaveTextContent('Recovered content');
   });
@@ -556,14 +556,14 @@ describe('EditorWorkspace spell-check integration', () => {
     recoveryHarness.get.mockResolvedValue({ ok: true, value: restored });
 
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Restore Recovered draft.docx' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Khôi phục Recovered draft.docx' }));
 
     await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Recovered content'));
     expect(screen.getByTestId('document-title')).toHaveTextContent('Recovered draft.docx');
     expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/);
     expect(recoveryHarness.get).toHaveBeenCalledWith('writer', 'recovery-a', 4);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Discard Old draft.docx' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ qua Old draft.docx' }));
     await waitFor(() => expect(recoveryHarness.remove).toHaveBeenCalledWith('writer', 'recovery-b', 2));
     expect(screen.queryByText('Old draft.docx')).not.toBeInTheDocument();
     expect(screen.getByTestId('editor-text')).toHaveTextContent('Recovered content');
@@ -578,12 +578,12 @@ describe('EditorWorkspace spell-check integration', () => {
 
     fireEvent.click(screen.getByTestId('edit-document'));
     const editedText = screen.getByTestId('editor-text').textContent;
-    fireEvent.click(await screen.findByRole('button', { name: 'Restore Recovered draft.docx' }));
-    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/replace|overwrite/i));
+    fireEvent.click(await screen.findByRole('button', { name: 'Khôi phục Recovered draft.docx' }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/thay thế/i));
     expect(screen.getByTestId('editor-text').textContent).toBe(editedText);
 
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Restore Recovered draft.docx' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Khôi phục Recovered draft.docx' }));
     await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Recovered content'));
     expect(screen.getByTestId('saved-state')).toHaveTextContent(/^unsaved$/);
     confirm.mockRestore();
@@ -596,7 +596,7 @@ describe('EditorWorkspace spell-check integration', () => {
     recoveryHarness.get.mockImplementation(() => new Promise((resolve) => { finishRecovery = resolve; }));
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Restore Recovered draft.docx' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Khôi phục Recovered draft.docx' }));
     fireEvent.click(screen.getByTestId('open-saved-document'));
     await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Library document content'));
 
@@ -604,7 +604,7 @@ describe('EditorWorkspace spell-check integration', () => {
 
     expect(screen.getByTestId('editor-text')).toHaveTextContent('Library document content');
     expect(screen.getByTestId('document-title')).toHaveTextContent('Saved library document');
-    expect(await screen.findByRole('status', { name: 'Recovery status' })).toHaveTextContent(/editor changed while recovery was loading/i);
+    expect(await screen.findByRole('status', { name: 'Trạng thái khôi phục' })).toHaveTextContent(/đã thay đổi trong lúc tải/i);
   });
 
   it('debounces meaningful dirty titles and writes increasing recovery revisions for the active local document', async () => {
@@ -644,7 +644,7 @@ describe('EditorWorkspace spell-check integration', () => {
 
     fireEvent.click(screen.getByTestId('edit-document'));
 
-    expect(await screen.findByRole('status', { name: 'Recovery status' })).toHaveTextContent(/đã đầy/i);
+    expect(await screen.findByRole('status', { name: 'Trạng thái khôi phục' })).toHaveTextContent(/đã đầy/i);
     expect(screen.getByTestId('editor-text')).toBeInTheDocument();
   });
 
@@ -652,7 +652,7 @@ describe('EditorWorkspace spell-check integration', () => {
     recoveryHarness.list.mockResolvedValue({ ok: false, reason: 'unavailable' });
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
 
-    expect(await screen.findByRole('status', { name: 'Recovery status' })).toHaveTextContent(/unavailable in this browser/i);
+    expect(await screen.findByRole('status', { name: 'Trạng thái khôi phục' })).toHaveTextContent(/không hỗ trợ lưu khôi phục cục bộ/i);
     expect(screen.getByTestId('editor-text')).toBeInTheDocument();
   });
 
@@ -673,7 +673,7 @@ describe('EditorWorkspace spell-check integration', () => {
     });
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Restore Recovered draft.docx' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Khôi phục Recovered draft.docx' }));
     await waitFor(() => expect(screen.getByTestId('editor-text')).toHaveTextContent('Recovered content'));
     await waitFor(() => expect(recoveryHarness.put).toHaveBeenCalled());
 
@@ -711,9 +711,9 @@ describe('EditorWorkspace spell-check integration', () => {
     recoveryHarness.get.mockResolvedValue({ ok: true, value: null });
     render(<EditorWorkspace user={{ username: 'writer', role: 'user' }} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Restore Corrupt draft.docx' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Khôi phục Corrupt draft.docx' }));
 
-    expect(await screen.findByRole('status', { name: 'Recovery status' })).toHaveTextContent(/no longer available|corrupt/i);
+    expect(await screen.findByRole('status', { name: 'Trạng thái khôi phục' })).toHaveTextContent(/không còn tồn tại|bị hỏng/i);
     expect(screen.getByTestId('editor-text')).not.toHaveTextContent('Recovered content');
   });
 });

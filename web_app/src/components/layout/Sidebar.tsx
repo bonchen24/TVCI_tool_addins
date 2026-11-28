@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import type { Editor } from '@tiptap/core';
 import {
   ShieldCheck,
@@ -20,10 +20,12 @@ import {
   Trash2,
   Calendar,
   FolderOpen,
-  Languages,
+  Loader2,
+  LocateFixed,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/Button';
+import { useAiRuntimeConfig } from '@/ai/runtime-config-store';
 import type { ValidationIssue } from '@/rules/models';
 import {
   isOfficialTemplateVerified,
@@ -67,6 +69,10 @@ export interface SidebarProps {
   healthScore?: number;
   lastEvaluatedAt?: Date | null;
   issues?: ValidationIssue[];
+  isAuditing?: boolean;
+  auditError?: string | null;
+  onRetryAudit?: () => void;
+  onLocateIssue?: (issue: ValidationIssue) => void;
   onApplySafeFix?: () => void;
   onFixIssue?: (issue: ValidationIssue) => void;
   editor?: Editor | null;
@@ -121,14 +127,20 @@ export function resolveElementType(issue: ValidationIssue): string {
   return 'Thể thức khác';
 }
 
+function getOrgDisplayLabel(org: TemplateOrganization | string): string {
+  if (org === 'all') return 'Tất cả';
+  if (org === 'DANG') return 'Đảng';
+  return org;
+}
+
 function getOrgBadgeClass(org: TemplateOrganization | string): string {
   switch (org) {
     case 'TVCI':
-      return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      return 'bg-primary-50 text-primary-700 border-primary-200';
     case 'IEMM':
-      return 'bg-purple-50 text-purple-700 border-purple-200';
+      return 'bg-slate-100 text-slate-700 border-slate-200';
     case 'TKV':
-      return 'bg-amber-50 text-amber-700 border-amber-200';
+      return 'bg-amber-50 text-amber-800 border-amber-200';
     case 'DANG':
       return 'bg-rose-50 text-rose-700 border-rose-200';
     default:
@@ -147,6 +159,10 @@ export function Sidebar({
   healthScore,
   lastEvaluatedAt = null,
   issues = [],
+  isAuditing = false,
+  auditError = null,
+  onRetryAudit,
+  onLocateIssue,
   onApplySafeFix,
   onFixIssue,
   editor,
@@ -216,19 +232,36 @@ export function Sidebar({
   const [isAiFillOpen, setIsAiFillOpen] = useState(false);
   const [aiFillNotes, setAiFillNotes] = useState('');
   const [isExtractingAi, setIsExtractingAi] = useState(false);
+  const [auditFilter, setAuditFilter] = useState<'all' | 'fixable' | 'critical'>('all');
+  const [isDrawerMode, setIsDrawerMode] = useState(false);
+  const asideRef = useRef<HTMLElement>(null);
+  const aiRuntime = useAiRuntimeConfig();
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(min-width: 1280px)');
+    const sync = () => setIsDrawerMode(!media.matches);
+    sync();
+    media.addEventListener?.('change', sync);
+    return () => media.removeEventListener?.('change', sync);
+  }, []);
 
   const handleRunAiFillForTemplate = async () => {
     if (!selectedTemplate || !aiFillNotes.trim()) return;
     setIsExtractingAi(true);
     setFeedback(null);
     try {
+      const hasRealKey = Boolean(aiRuntime.apiKey?.trim());
+      const aiConfig = hasRealKey
+        ? { provider: aiRuntime.provider, apiKey: aiRuntime.apiKey.trim(), model: aiRuntime.model || undefined }
+        : { provider: 'mock', apiKey: 'mock' };
       const res = await fetch('/api/ai/template-fill', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           schemaId: selectedTemplate.schemaId,
           userNotes: aiFillNotes.trim(),
-          config: { provider: 'mock', apiKey: 'mock' },
+          config: aiConfig,
         }),
       });
       const data = await res.json();
@@ -238,7 +271,9 @@ export function Sidebar({
         setFormValues((prev) => ({ ...prev, ...data.fields }));
         setFeedback({
           type: 'success',
-          message: `AI đã tự động trích xuất ${extractedCount} trường. Hãy kiểm tra các trường bên dưới trước khi tạo hoặc chèn vào văn bản.`,
+          message: hasRealKey
+            ? `AI đã trích xuất ${extractedCount} trường. Hãy kiểm tra lại trước khi chèn vào văn bản.`
+            : `Đã điền thử ${extractedCount} trường (chế độ minh họa — cấu hình khóa API trong Trợ lý AI để dùng AI thật).`,
         });
         setIsAiFillOpen(false);
       } else {
@@ -261,12 +296,34 @@ export function Sidebar({
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Tab' && isDrawerMode && asideRef.current) {
+        const focusables = Array.from(
+          asideRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        );
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+            return;
+          }
+          if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+            return;
+          }
+        }
+      }
+
       if (event.key !== 'Escape' || event.defaultPrevented) return;
 
       const target = event.target;
       if (
         target instanceof Element &&
-        target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [aria-modal="true"]')
+        target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]:not(#workspace-sidebar), [aria-modal="true"]:not(#workspace-sidebar)')
       ) {
         return;
       }
@@ -277,7 +334,7 @@ export function Sidebar({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isDrawerMode, onClose]);
 
   if (!isOpen) {
     return null;
@@ -440,32 +497,42 @@ export function Sidebar({
 
   const currentSchema = selectedTemplate ? getFormSchema(selectedTemplate.schemaId) : undefined;
 
-  const tabOrder: SidebarTab[] = ['audit', 'spellcheck', 'personal', 'templates', 'ai'];
-  const tabDetails: Record<SidebarTab, {
+  const isReviewTab = activeTab === 'audit' || activeTab === 'spellcheck';
+  const totalReviewIssues = effectiveIssueCount + spellcheckIssues.length;
+  const primaryTabs: Array<{
+    id: SidebarTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-    issueCount?: number;
-  }> = {
-    audit: { label: 'Chuẩn hóa', icon: ShieldCheck, issueCount: effectiveIssueCount },
-    spellcheck: { label: 'Chính tả', icon: Languages, issueCount: spellcheckIssues.length },
-    personal: { label: 'Thư viện', icon: FolderOpen },
-    templates: { label: 'Biểu mẫu', icon: LayoutTemplate },
-    ai: { label: 'AI Trợ lý', icon: Sparkles },
-  };
-  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, tab: SidebarTab) => {
-    let nextIndex = tabOrder.indexOf(tab);
+    badge?: number;
+    isSelected: boolean;
+  }> = [
+    { id: 'templates', label: 'Biểu mẫu', icon: LayoutTemplate, isSelected: activeTab === 'templates' },
+    { id: 'audit', label: 'Rà soát', icon: ShieldCheck, badge: totalReviewIssues, isSelected: isReviewTab },
+    { id: 'personal', label: 'Thư viện', icon: FolderOpen, isSelected: activeTab === 'personal' },
+    { id: 'ai', label: 'AI Trợ lý', icon: Sparkles, isSelected: activeTab === 'ai' },
+  ];
 
-    if (event.key === 'ArrowRight') nextIndex = (nextIndex + 1) % tabOrder.length;
-    else if (event.key === 'ArrowLeft') nextIndex = (nextIndex - 1 + tabOrder.length) % tabOrder.length;
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, tab: SidebarTab) => {
+    const order = primaryTabs.map((t) => t.id);
+    let nextIndex = order.indexOf(tab);
+
+    if (event.key === 'ArrowRight') nextIndex = (nextIndex + 1) % order.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (nextIndex - 1 + order.length) % order.length;
     else if (event.key === 'Home') nextIndex = 0;
-    else if (event.key === 'End') nextIndex = tabOrder.length - 1;
+    else if (event.key === 'End') nextIndex = order.length - 1;
     else return;
 
     event.preventDefault();
-    const nextTab = tabOrder[nextIndex];
+    const nextTab = order[nextIndex];
     onTabChange(nextTab);
     document.getElementById(`workspace-tab-${nextTab}`)?.focus();
   };
+
+  const filteredAuditIssues = issues.filter((iss) => {
+    if (auditFilter === 'fixable') return Boolean(iss.autoFixable);
+    if (auditFilter === 'critical') return iss.severity === 'error';
+    return true;
+  });
 
   return (
     <>
@@ -478,7 +545,10 @@ export function Sidebar({
         className="absolute inset-0 z-30 bg-slate-950/35 backdrop-blur-[1px] xl:hidden"
       />
       <aside
+        ref={asideRef}
         id="workspace-sidebar"
+        role={isDrawerMode ? 'dialog' : undefined}
+        aria-modal={isDrawerMode ? true : undefined}
         aria-label="Bảng công cụ"
         style={width && width !== 336 ? ({ '--sidebar-width': `${width}px` } as React.CSSProperties) : undefined}
         className={cn(
@@ -486,37 +556,35 @@ export function Sidebar({
           width && width !== 336 && 'xl:!w-[var(--sidebar-width)]',
         )}
       >
-      {/* 5-Tab Header Bar */}
-      <div className="relative h-[62px] min-w-0 shrink-0 border-b border-slate-200 bg-slate-50/70 px-1.5">
-        <div role="tablist" aria-label="Điều hướng công cụ" className="absolute bottom-0 left-1 right-12 grid h-11 grid-cols-5 sm:left-1 sm:right-1 sm:h-10">
-          {tabOrder.map((tab) => {
-            const { label, icon: Icon, issueCount: tabIssueCount } = tabDetails[tab];
-            const isActive = activeTab === tab;
-
+      {/* 4-Tab Header Bar */}
+      <div className="flex h-12 min-w-0 shrink-0 items-center gap-1 border-b border-slate-200 bg-slate-50/80 px-1.5">
+        <div role="tablist" aria-label="Điều hướng công cụ" className="grid min-w-0 flex-1 grid-cols-4 gap-0.5">
+          {primaryTabs.map((tab) => {
+            const Icon = tab.icon;
             return (
               <button
-                key={tab}
+                key={tab.id}
                 type="button"
-                id={`workspace-tab-${tab}`}
+                id={`workspace-tab-${tab.id}`}
                 role="tab"
-                aria-label={label}
-                aria-selected={isActive}
+                aria-label={tab.label}
+                aria-selected={tab.isSelected}
                 aria-controls="workspace-panel"
-                tabIndex={isActive ? 0 : -1}
-                onKeyDown={(event) => handleTabKeyDown(event, tab)}
-                onClick={() => onTabChange(tab)}
+                tabIndex={tab.isSelected ? 0 : -1}
+                onKeyDown={(event) => handleTabKeyDown(event, tab.id)}
+                onClick={() => onTabChange(tab.id)}
                 className={cn(
-                  'relative flex h-11 min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-md px-0 text-[10px] font-semibold leading-none transition-colors sm:h-10 sm:min-h-10 sm:text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset',
-                  isActive
-                    ? 'bg-primary-50 text-primary-700 shadow-2xs ring-1 ring-primary-200'
+                  'relative flex h-10 min-h-10 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[11px] font-semibold leading-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-inset cursor-pointer',
+                  tab.isSelected
+                    ? 'bg-white text-primary-700 shadow-2xs ring-1 ring-slate-200'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                 )}
               >
-                <Icon className={cn('h-3.5 w-3.5 shrink-0', isActive ? 'text-primary-600' : 'text-slate-500')} />
-                <span className="whitespace-nowrap text-center leading-none">{label}</span>
-                {tabIssueCount !== undefined && tabIssueCount > 0 && (
-                  <span className="absolute right-0 top-0 z-10 -translate-y-1/4 rounded-full bg-rose-100 px-1 py-0.5 text-[9px] font-bold leading-none text-rose-700">
-                    {tabIssueCount}
+                <Icon className={cn('h-3.5 w-3.5 shrink-0', tab.isSelected ? 'text-primary-600' : 'text-slate-500')} />
+                <span className="whitespace-nowrap text-center leading-none">{tab.label}</span>
+                {tab.badge !== undefined && tab.badge > 0 && (
+                  <span className="absolute right-0.5 top-0.5 z-10 rounded-full bg-amber-100 px-1 py-0.5 text-[10px] font-bold leading-none text-amber-800 tabular-nums">
+                    {tab.badge}
                   </span>
                 )}
               </button>
@@ -525,8 +593,8 @@ export function Sidebar({
         </div>
 
         {/* Close Button */}
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Đóng bảng công cụ" title="Đóng bảng công cụ" className="absolute right-2 top-0 h-10 w-10 shrink-0 sm:h-6 sm:w-6">
-          <ChevronLeft className="w-3.5 h-3.5 text-slate-500" />
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Đóng bảng công cụ" title="Thu gọn bảng công cụ" className="h-8 w-8 shrink-0">
+          <ChevronLeft className="w-4 h-4 text-slate-500" />
         </Button>
       </div>
 
@@ -534,43 +602,126 @@ export function Sidebar({
       <div
         id="workspace-panel"
         role="tabpanel"
-        aria-labelledby={`workspace-tab-${activeTab}`}
+        aria-labelledby={`workspace-tab-${isReviewTab ? 'audit' : activeTab}`}
         tabIndex={0}
-        className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 sm:p-4"
+        className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500 sm:p-3.5"
       >
+        {/* ================================================================= */}
+        {/* Review Sub-Navigation (Thể thức | Chính tả)                       */}
+        {/* ================================================================= */}
+        {isReviewTab && (
+          <div className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="group" aria-label="Chế độ rà soát">
+            <button
+              type="button"
+              onClick={() => onTabChange('audit')}
+              aria-pressed={activeTab === 'audit'}
+              className={cn(
+                'flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
+                activeTab === 'audit'
+                  ? 'bg-white text-primary-700 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900',
+              )}
+            >
+              <span>Thể thức</span>
+              {effectiveIssueCount > 0 && (
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-700 tabular-nums">
+                  {effectiveIssueCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => onTabChange('spellcheck')}
+              aria-pressed={activeTab === 'spellcheck'}
+              className={cn(
+                'flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer',
+                activeTab === 'spellcheck'
+                  ? 'bg-white text-primary-700 shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900',
+              )}
+            >
+              <span>Chính tả</span>
+              {spellcheckIssues.length > 0 && (
+                <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[11px] font-bold leading-none text-amber-800 tabular-nums">
+                  {spellcheckIssues.length}
+                </span>
+              )}
+            </button>
+          </div>
+        )}
+
         {/* ================================================================= */}
         {/* Tab 1: Audit                                                      */}
         {/* ================================================================= */}
         {activeTab === 'audit' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-200">
-              <div>
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+              <div className="min-w-0">
                 <div className="text-xs text-slate-500 font-medium">Điểm chuẩn thể thức</div>
-                <div className="text-2xl font-bold text-slate-900">{displayedHealthScore}</div>
+                <div className="mt-0.5 flex items-center gap-1.5 text-lg font-bold leading-tight text-slate-900 tabular-nums">
+                  {isAuditing && <Loader2 className="h-4 w-4 animate-spin text-primary-600" aria-hidden="true" />}
+                  <span>{displayedHealthScore}</span>
+                </div>
               </div>
               <Button
                 variant="action"
                 size="sm"
-                className="gap-1.5"
+                className="shrink-0 whitespace-nowrap gap-1.5"
                 onClick={onApplySafeFix}
                 disabled={!canApplySafeFix}
               >
-                <Wrench className="w-3.5 h-3.5" />
-                Sửa an toàn
+                <Wrench className="w-3.5 h-3.5 shrink-0" />
+                <span>Sửa an toàn</span>
               </Button>
             </div>
 
-            <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Danh sách phát hiện ({effectiveIssueCount})
+            {auditError && (
+              <div role="alert" className="flex items-center justify-between gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                <span className="min-w-0 break-words">{auditError}</span>
+                {onRetryAudit && (
+                  <button type="button" onClick={onRetryAudit} className="shrink-0 font-semibold underline cursor-pointer">
+                    Thử lại
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                Phát hiện ({effectiveIssueCount})
+              </div>
+              {issues.length > 5 && (
+                <div className="flex items-center gap-1 text-[11px]">
+                  {([
+                    { id: 'all', label: 'Tất cả' },
+                    { id: 'fixable', label: 'Tự sửa' },
+                    { id: 'critical', label: 'Lỗi nặng' },
+                  ] as const).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setAuditFilter(item.id)}
+                      className={cn(
+                        'rounded px-1.5 py-0.5 font-medium cursor-pointer transition-colors',
+                        auditFilter === item.id
+                          ? 'bg-primary-600 text-white'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <p className="text-[11px] leading-relaxed text-slate-500">
-              Kết quả kiểm tra chỉ hỗ trợ rà soát, không thay thế thẩm định thủ công.
+              Hỗ trợ rà soát thể thức, không thay thế thẩm định thủ công.
             </p>
 
             {effectiveIssueCount === 0 ? (
-              <div className="text-center py-10 px-4 text-slate-500 space-y-3 bg-slate-50 rounded-xl border border-slate-200">
-                <div className="w-12 h-12 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
-                  <Info className="w-7 h-7" />
+              <div className="text-center py-8 px-4 text-slate-500 space-y-2.5 bg-slate-50 rounded-xl border border-slate-200">
+                <div className="w-10 h-10 mx-auto rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-500">
+                  <Info className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
                   <h4 className="text-sm font-semibold text-slate-800">
@@ -578,15 +729,20 @@ export function Sidebar({
                   </h4>
                   <p className="text-xs text-slate-500 max-w-xs mx-auto">
                     {hasCompletedAudit
-                      ? 'Kết quả này chỉ phản ánh các nội dung đã kiểm tra và không xác nhận văn bản đạt chuẩn hoặc đủ điều kiện ban hành.'
-                      : 'Kết quả kiểm tra sẽ xuất hiện tại đây sau khi hoàn tất đánh giá tài liệu.'}
+                      ? 'Kết quả chỉ phản ánh các nội dung đã kiểm tra.'
+                      : 'Kết quả kiểm tra sẽ hiển thị sau khi đánh giá tài liệu.'}
                   </p>
                 </div>
               </div>
             ) : (
-              <div className="space-y-2.5 text-xs">
+              <div className="space-y-2 text-xs">
                 {issues.length > 0 ? (
-                  issues.map((iss, idx) => {
+                  filteredAuditIssues.length === 0 ? (
+                    <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-4 text-center text-xs text-slate-500">
+                      Không có mục nào thuộc bộ lọc này.
+                    </p>
+                  ) : (
+                  filteredAuditIssues.map((iss, idx) => {
                     const isCritical = iss.severity === 'error';
                     const isMajor = iss.severity === 'warning';
                     const elemType = resolveElementType(iss);
@@ -595,54 +751,47 @@ export function Sidebar({
                       <div
                         key={iss.id || `issue-${idx}`}
                         className={cn(
-                          'p-3 rounded-lg border transition-all duration-150 bg-white hover:shadow-xs space-y-2',
+                          'p-2.5 rounded-lg border transition-colors bg-white space-y-1.5',
                           isCritical
-                            ? 'border-rose-200 bg-rose-50/20'
+                            ? 'border-rose-200'
                             : isMajor
-                            ? 'border-amber-200 bg-amber-50/20'
-                            : 'border-slate-200 bg-slate-50/20'
+                            ? 'border-amber-200'
+                            : 'border-slate-200'
                         )}
                       >
                         {/* Header row: Severity Badge + Element Tag */}
                         <div className="flex items-center justify-between gap-1 flex-wrap">
                           <div className="flex items-center gap-1.5">
                             {isCritical ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200">
                                 <AlertCircle className="w-3 h-3 text-rose-600" />
                                 Nghiêm trọng
                               </span>
                             ) : isMajor ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
                                 <AlertTriangle className="w-3 h-3 text-amber-600" />
                                 Cảnh báo
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                                 <Info className="w-3 h-3 text-slate-500" />
                                 Nhẹ
                               </span>
                             )}
-                            <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-700 border border-slate-200">
+                            <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
                               {elemType}
                             </span>
                           </div>
-
-                          {iss.autoFixable && (
-                            <span className="text-[10px] text-emerald-600 font-medium flex items-center gap-0.5">
-                              <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                              Có thể tự sửa
-                            </span>
-                          )}
                         </div>
 
                         {/* Message description */}
                         <div>
                           <p className="break-words font-semibold text-slate-900 leading-snug">{iss.message}</p>
                           {(iss.actual !== undefined || iss.expected !== undefined) && (
-                            <div className="mt-1 text-[11px] text-slate-500 bg-white/80 rounded px-2 py-1 border border-slate-100">
+                            <div className="mt-1 text-[11px] text-slate-600 bg-slate-50/80 rounded px-2 py-1 border border-slate-100">
                               {iss.actual !== undefined && (
                                 <div>
-                                  Hiện tại: <strong className="break-words text-rose-600">{String(iss.actual)}</strong>
+                                  Hiện tại: <strong className="break-words text-rose-700">{String(iss.actual)}</strong>
                                 </div>
                               )}
                               {iss.expected !== undefined && (
@@ -655,30 +804,42 @@ export function Sidebar({
                         </div>
 
                         {/* Action row */}
-                        <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                        <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
                           {iss.autoFixable && onFixIssue ? (
                             <Button
                               variant="outline"
                               size="sm"
                               onClick={() => onFixIssue(iss)}
-                              className="h-6 px-2 text-[11px] font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-300 gap-1"
+                              className="h-7 px-2 text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 border-emerald-300 gap-1"
                             >
                               <Wrench className="w-3 h-3 text-emerald-600" />
                               Sửa mục này
                             </Button>
                           ) : !iss.autoFixable ? (
-                            <span className="text-[11px] text-slate-400 italic">
-                              Cần chỉnh sửa thủ công
+                            <span className="text-[11px] text-slate-500">
+                              Chỉnh sửa thủ công
                             </span>
                           ) : (
-                            <span className="text-[11px] text-slate-400 italic">
-                              Chưa có thao tác sửa cho mục này
+                            <span className="text-[11px] text-slate-500">
+                              Chưa có thao tác tự sửa
                             </span>
+                          )}
+                          {onLocateIssue && (
+                            <button
+                              type="button"
+                              onClick={() => onLocateIssue(iss)}
+                              className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary-700 hover:bg-primary-50 cursor-pointer"
+                              title="Chuyển tới vị trí trên văn bản A4"
+                            >
+                              <LocateFixed className="h-3 w-3" />
+                              <span>Đi tới</span>
+                            </button>
                           )}
                         </div>
                       </div>
                     );
                   })
+                  )
                 ) : (
                   <div className="p-3 bg-amber-50/60 border border-amber-200 rounded-md space-y-1">
                     <div className="flex items-center gap-1.5 font-semibold text-amber-900">
@@ -719,8 +880,8 @@ export function Sidebar({
             {!selectedTemplate ? (
               <>
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Kho biểu mẫu chính thức đã xác minh ({filteredTemplates.length} mẫu)
+                  <div className="text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                    Biểu mẫu chuẩn ({filteredTemplates.length})
                   </div>
                 </div>
 
@@ -729,7 +890,8 @@ export function Sidebar({
                   <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input
                     type="text"
-                    placeholder="Tìm kiếm mẫu biểu (vd: công văn, quyết định...)"
+                    aria-label="Tìm kiếm biểu mẫu"
+                    placeholder="Tìm biểu mẫu (công văn, quyết định...)"
                     value={templateSearch}
                     onChange={(e) => setTemplateSearch(e.target.value)}
                     className="w-full pl-8 pr-7 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:ring-1 focus:ring-primary-500 text-slate-800"
@@ -737,6 +899,7 @@ export function Sidebar({
                   {templateSearch && (
                     <button
                       type="button"
+                      aria-label="Xóa từ khóa tìm kiếm"
                       onClick={() => setTemplateSearch('')}
                       className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                     >
@@ -746,7 +909,7 @@ export function Sidebar({
                 </div>
 
                 {/* Category Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1 pb-1 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1 pb-0.5 text-[11px]">
                   {[
                     { id: 'all', label: 'Tất cả' },
                     { id: 'cong_van', label: 'Công văn' },
@@ -773,8 +936,8 @@ export function Sidebar({
                 </div>
 
                 {/* Organization Filter */}
-                <div className="flex flex-wrap items-center gap-1 text-[10px]">
-                  <span className="text-slate-400 font-medium">Đơn vị:</span>
+                <div className="flex flex-wrap items-center gap-1 text-[11px]">
+                  <span className="text-slate-500 font-medium">Đơn vị:</span>
                   {['all', 'TVCI', 'IEMM', 'TKV', 'DANG'].map((org) => (
                     <button
                       key={org}
@@ -782,24 +945,25 @@ export function Sidebar({
                       onClick={() => setSelectedOrg(org)}
                       aria-pressed={selectedOrg === org}
                       className={cn(
-                        'px-1.5 py-0.5 rounded font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
+                        'px-2 py-0.5 rounded font-semibold cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
                         selectedOrg === org
-                          ? 'bg-slate-800 text-white'
+                          ? 'bg-primary-600 text-white'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       )}
                     >
-                      {org === 'all' ? 'Tất cả' : org}
+                      {getOrgDisplayLabel(org)}
                     </button>
                   ))}
                 </div>
 
                 {/* Template Cards List */}
-                <div className="space-y-2 pt-1">
+                <div className="space-y-2 pt-0.5">
                   {filteredTemplates.length === 0 ? (
                     <div role="status" data-testid="official-template-empty" className="text-center py-8 text-xs text-slate-500">
-                      <p className="mb-2 font-semibold text-amber-800">Hiện chưa có biểu mẫu chính thức nào được xác minh nguồn canonical.</p>
-                      <p>Các mẫu chưa có nguồn chuẩn hoặc có trạng thái quarantine không thể chọn hay chèn.</p>
-                      {templateSearch && <p className="mt-2 text-slate-400">Không tìm thấy biểu mẫu phù hợp với từ khóa.</p>}
+                      <p className="mb-1 font-semibold text-slate-700">
+                        {templateSearch ? 'Không tìm thấy biểu mẫu phù hợp với từ khóa.' : 'Chưa có biểu mẫu chuẩn nào được hiển thị.'}
+                      </p>
+                      <p className="text-[11px] text-slate-500">Chỉ các biểu mẫu đã xác minh nguồn mới có thể chọn sử dụng.</p>
                     </div>
                   ) : (
                     filteredTemplates.map((template) => (
@@ -809,32 +973,31 @@ export function Sidebar({
                         disabled={!isOfficialTemplateVerified(template)}
                         data-testid={`template-card-${template.id}`}
                         onClick={() => handleSelectTemplate(template)}
-                        className="block w-full text-left min-w-0 p-3 border border-slate-200 rounded-lg hover:border-primary-400 hover:shadow-xs cursor-pointer transition-all bg-white group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2"
+                        className="block w-full text-left min-w-0 p-2.5 border border-slate-200 rounded-lg hover:border-primary-400 hover:bg-primary-50/20 cursor-pointer transition-colors bg-white group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-1"
                       >
-                        <span className="flex min-w-0 items-start justify-between gap-2 mb-1">
-                          <span className="min-w-0 flex-1 break-words font-semibold text-xs text-slate-800 group-hover:text-primary-600 transition-colors flex items-start gap-1.5">
-                            <BookOpen className="w-3.5 h-3.5 text-primary-500 shrink-0" />
+                        <span className="flex min-w-0 items-start justify-between gap-2">
+                          <span className="min-w-0 flex-1 break-words font-semibold text-xs text-slate-800 group-hover:text-primary-700 transition-colors flex items-center gap-1.5">
+                            <BookOpen className="w-3.5 h-3.5 text-primary-600 shrink-0" />
                             {template.name}
                           </span>
                           <span
                             className={cn(
-                              'max-w-full shrink-0 text-[9px] px-1.5 py-0.5 rounded font-bold uppercase border',
+                              'max-w-full shrink-0 text-[11px] px-1.5 py-0.5 rounded font-semibold border',
                               getOrgBadgeClass(template.organization)
                             )}
                           >
-                            {template.organization}
+                            {getOrgDisplayLabel(template.organization)}
                           </span>
                         </span>
-                        <span className="block text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
+                        <span className="mt-1 block text-[11px] text-slate-500 line-clamp-2 leading-snug">
                           {template.description}
                         </span>
-                        <span className="mt-1 block text-[10px] font-medium text-emerald-700">
-                          Đã xác minh • {template.verification.canonicalSource?.name}
-                          {template.verification.canonicalSource?.version ? ` • ${template.verification.canonicalSource.version}` : ''}
-                        </span>
-                        <span className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-400 pt-1 border-t border-slate-100">
-                          <span className="min-w-0 break-words bg-slate-50 px-1 rounded">{template.vietnameseCategory}</span>
-                          <span className="text-primary-600 font-medium group-hover:underline">Chọn mẫu →</span>
+                        <span className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 pt-1.5 border-t border-slate-100">
+                          <span className="inline-flex min-w-0 items-center gap-1 truncate text-emerald-700 font-medium">
+                            <CheckCircle2 className="h-3 w-3 shrink-0" />
+                            <span className="truncate">{template.vietnameseCategory}</span>
+                          </span>
+                          <span className="shrink-0 text-primary-600 font-semibold group-hover:underline">Chọn →</span>
                         </span>
                       </button>
                     ))
@@ -918,17 +1081,19 @@ export function Sidebar({
                       </p>
                       <textarea
                         rows={3}
+                        aria-label="Nội dung yêu cầu để AI điền vào biểu mẫu"
                         value={aiFillNotes}
                         onChange={(e) => setAiFillNotes(e.target.value)}
                         placeholder="Nhập yêu cầu hoặc dữ kiện cần điền vào mẫu..."
-                        className="w-full p-2 text-xs border border-indigo-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                        className="w-full p-2 text-xs border border-primary-200 rounded bg-white focus:outline-none focus:ring-1 focus:ring-primary-500"
                         data-testid="sidebar-ai-fill-notes"
                       />
                       <Button
                         size="sm"
+                        variant="primary"
                         disabled={isExtractingAi || !aiFillNotes.trim()}
                         onClick={handleRunAiFillForTemplate}
-                        className="w-full py-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 font-medium shadow-xs"
+                        className="w-full py-1.5 text-xs gap-1.5 font-medium shadow-xs"
                         data-testid="sidebar-btn-ai-fill"
                       >
                         {isExtractingAi ? (
@@ -991,12 +1156,14 @@ export function Sidebar({
                     }
 
                     if (field.type === 'textarea') {
+                      const fieldInputId = `sidebar-field-${field.id}`;
                       return (
                         <div key={field.id} className="space-y-1">
-                          <label className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
+                          <label htmlFor={fieldInputId} className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
                             <span>{field.label} {field.required && <span className="text-rose-500">*</span>}</span>
                           </label>
                           <textarea
+                            id={fieldInputId}
                             rows={3}
                             value={String(val)}
                             onChange={(e) => handleFieldChange(field.id, e.target.value)}
@@ -1012,13 +1179,13 @@ export function Sidebar({
                       return (
                         <div key={field.id} className="space-y-1.5 p-2.5 bg-slate-50/70 border border-slate-200 rounded-lg">
                           <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-semibold text-slate-700">
+                            <span className="text-[11px] font-semibold text-slate-700">
                               {field.label} {field.required && <span className="text-rose-500">*</span>}
-                            </label>
+                            </span>
                             <button
                               type="button"
                               onClick={() => handleAddRepeatableRow(field.id)}
-                              className="min-h-11 text-[10px] text-primary-600 hover:text-primary-700 font-semibold flex items-center gap-0.5 cursor-pointer sm:min-h-0"
+                              className="min-h-11 text-[11px] text-primary-600 hover:text-primary-700 font-semibold flex items-center gap-0.5 cursor-pointer sm:min-h-0"
                             >
                               <Plus className="w-3 h-3" />
                               <span>Thêm dòng</span>
@@ -1030,6 +1197,7 @@ export function Sidebar({
                               <div key={rIdx} className="flex items-center gap-1.5">
                                 <input
                                   type="text"
+                                  aria-label={`${field.label} dòng ${rIdx + 1}`}
                                   value={rowItem}
                                   onChange={(e) => handleRepeatableChange(field.id, rIdx, e.target.value)}
                                   placeholder={field.placeholder || `Dòng ${rIdx + 1}...`}
@@ -1037,6 +1205,7 @@ export function Sidebar({
                                 />
                                 <button
                                   type="button"
+                                  aria-label={`Xóa dòng ${rIdx + 1} của ${field.label}`}
                                   onClick={() => handleRemoveRepeatableRow(field.id, rIdx)}
                                   className="min-h-11 min-w-11 text-slate-400 hover:text-rose-600 p-1 cursor-pointer sm:min-h-0 sm:min-w-0"
                                   title="Xóa dòng"
@@ -1064,13 +1233,14 @@ export function Sidebar({
                     );
 
                     if (field.type === 'select' || catalogOptions) {
+                      const selectId = `sidebar-select-${field.id}`;
                       return (
                         <div key={field.id} className="space-y-1">
-                          <label className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
+                          <label htmlFor={selectId} className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
                             <span>{field.label} {field.required && <span className="text-rose-500">*</span>}</span>
                           </label>
                           <SearchableSelect
-                            id={`sidebar-select-${field.id}`}
+                            id={selectId}
                             value={String(val)}
                             onChange={(selected) => handleFieldChange(field.id, selected)}
                             options={catalogOptions || (Array.isArray(fieldMeta.options) ? fieldMeta.options : [])}
@@ -1078,18 +1248,20 @@ export function Sidebar({
                             placeholder={field.placeholder || `Chọn hoặc nhập ${field.label.toLowerCase()}...`}
                           />
                           {fieldMeta.helpText && (
-                            <small className="text-[10px] text-slate-500 block">{fieldMeta.helpText}</small>
+                            <small className="text-[11px] text-slate-500 block">{fieldMeta.helpText}</small>
                           )}
                         </div>
                       );
                     }
 
+                    const textFieldId = `sidebar-field-${field.id}`;
                     return (
                       <div key={field.id} className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
+                        <label htmlFor={textFieldId} className="text-[11px] font-semibold text-slate-700 flex items-center justify-between">
                           <span>{field.label} {field.required && <span className="text-rose-500">*</span>}</span>
                         </label>
                         <input
+                          id={textFieldId}
                           type="text"
                           value={String(val)}
                           onChange={(e) => handleFieldChange(field.id, e.target.value)}

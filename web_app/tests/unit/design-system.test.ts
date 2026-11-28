@@ -2,16 +2,16 @@ import { describe, it, expect } from 'vitest';
 import tailwindConfig from '../../tailwind.config';
 
 describe('Design System Tokens Specification', () => {
-  it('defines the exact TVCI primary Indigo color (#6366F1)', () => {
+  it('defines the TVCI institutional Navy primary color (#0F3F67)', () => {
     const primary = (tailwindConfig.theme?.extend?.colors as any)?.primary;
-    expect(primary.DEFAULT).toBe('#6366F1');
-    expect(primary[500]).toBe('#6366F1');
+    expect(primary.DEFAULT).toBe('#0F3F67');
+    expect(primary[600]).toBe('#0F3F67');
   });
 
-  it('defines the exact Emerald action trigger color (#10B981)', () => {
+  it('defines the WCAG-compliant Emerald action trigger color (#059669)', () => {
     const action = (tailwindConfig.theme?.extend?.colors as any)?.action;
-    expect(action.DEFAULT).toBe('#10B981');
-    expect(action[500]).toBe('#10B981');
+    expect(action.DEFAULT).toBe('#059669');
+    expect(action[500]).toBe('#059669');
   });
 
   it('defines legal NĐ 30/2020 page margin presets', () => {
@@ -24,9 +24,9 @@ describe('Design System Tokens Specification', () => {
     expect(spacing['nd30-right']).toBe('15mm');
   });
 
-  it('configures Plus Jakarta Sans as primary font and Times New Roman as canvas font', () => {
+  it('configures Inter as primary font and Times New Roman as canvas font', () => {
     const fontFamily = tailwindConfig.theme?.extend?.fontFamily as any;
-    expect(fontFamily.sans[0]).toBe('var(--font-plus-jakarta-sans)');
+    expect(fontFamily.sans[0]).toBe('var(--font-inter)');
     expect(fontFamily.canvas[0]).toBe('"Times New Roman"');
   });
 });

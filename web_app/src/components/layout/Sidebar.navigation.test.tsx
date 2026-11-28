@@ -18,15 +18,16 @@ function renderSidebar() {
 }
 
 describe('sidebar navigation tabs', () => {
-  it('keeps all five tab labels on one line with the issue badge out of the label flow', () => {
+  it('keeps all four primary tab labels on one line with the issue badge out of the label flow', () => {
     renderSidebar();
 
-    const labels = ['Chuẩn hóa', 'Chính tả', 'Thư viện', 'Biểu mẫu', 'AI Trợ lý'];
+    const labels = ['Biểu mẫu', 'Rà soát', 'Thư viện', 'AI Trợ lý'];
     labels.forEach((label) => {
       expect(screen.getByText(label, { exact: true })).toHaveClass('whitespace-nowrap');
     });
 
-    expect(screen.getByText('12')).toHaveClass('absolute');
+    const tabBadges = screen.getAllByText('12');
+    expect(tabBadges.some((el) => el.className.includes('absolute'))).toBe(true);
   });
 
   it('changes tabs on click and keeps Arrow, Home, and End navigation', () => {
@@ -35,18 +36,18 @@ describe('sidebar navigation tabs', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Biểu mẫu' }));
     expect(onTabChange).toHaveBeenLastCalledWith('templates');
 
-    const auditTab = screen.getByRole('tab', { name: 'Chuẩn hóa' });
-    fireEvent.keyDown(auditTab, { key: 'ArrowRight' });
-    expect(onTabChange).toHaveBeenLastCalledWith('spellcheck');
-    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Chính tả' }));
-
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Chính tả' }), { key: 'ArrowLeft' });
+    const templatesTab = screen.getByRole('tab', { name: 'Biểu mẫu' });
+    fireEvent.keyDown(templatesTab, { key: 'ArrowRight' });
     expect(onTabChange).toHaveBeenLastCalledWith('audit');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Rà soát' }));
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Rà soát' }), { key: 'ArrowLeft' });
+    expect(onTabChange).toHaveBeenLastCalledWith('templates');
 
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Thư viện' }), { key: 'Home' });
-    expect(onTabChange).toHaveBeenLastCalledWith('audit');
+    expect(onTabChange).toHaveBeenLastCalledWith('templates');
 
-    fireEvent.keyDown(auditTab, { key: 'End' });
+    fireEvent.keyDown(templatesTab, { key: 'End' });
     expect(onTabChange).toHaveBeenLastCalledWith('ai');
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'AI Trợ lý' }));
   });

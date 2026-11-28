@@ -50,7 +50,7 @@ export function SourceInputStep({
         <div className="min-w-0">
           <span className="text-slate-600">Biểu mẫu đang dùng: </span>
           <strong className="text-slate-900">{templateName}</strong>
-          <span className="ml-1 text-slate-500">({templateOrg})</span>
+          <span className="ml-1 text-slate-500">({templateOrg === 'DANG' ? 'Đảng' : templateOrg})</span>
         </div>
         <button
           type="button"
@@ -134,7 +134,7 @@ export function SourceInputStep({
 
       {/* Style & Collapsible AI Config */}
       <div className="shrink-0 space-y-2.5">
-        <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-start">
+        <div className={`grid gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3 ${style === 'custom' ? 'sm:grid-cols-2 sm:items-start' : ''}`}>
           <div>
             <label htmlFor="wizard-style" className="mb-1 block text-xs font-semibold text-slate-700">
               Phong cách viết
@@ -158,7 +158,7 @@ export function SourceInputStep({
             </p>
           </div>
 
-          {style === 'custom' ? (
+          {style === 'custom' && (
             <div>
               <label htmlFor="wizard-custom-style" className="mb-1 block text-xs font-semibold text-slate-700">
                 Mô tả phong cách tùy chỉnh
@@ -172,12 +172,6 @@ export function SourceInputStep({
                 placeholder="Ví dụ: Lịch sự, nhấn mạnh tiến độ nhưng giữ sự hợp tác..."
                 className="h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-xs text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500"
               />
-            </div>
-          ) : (
-            <div className="text-xs text-slate-600 sm:pt-5">
-              {hasRealKey
-                ? 'AI đã sẵn sàng. Nhấn “Tạo bản thảo AI” hoặc “Tiếp tục soạn thủ công” ở thanh cuối.'
-                : 'Chưa thiết lập khóa API? Mở Cấu hình AI bên dưới để nhập khóa hoặc chọn “Tiếp tục soạn thủ công”.'}
             </div>
           )}
         </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { CircleHelp, AlertTriangle, AlertCircle } from 'lucide-react';
+import { CheckCircle2, CircleHelp, AlertTriangle, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface StatusBarProps {
@@ -38,16 +38,16 @@ export function StatusBar({
     : `Điểm chưa xác định. Không xác nhận văn bản đạt chuẩn hoặc đã được ban hành.${issueCount > 0 ? ` Có ${issueCount} mục cần lưu ý.` : ''}`;
 
   return (
-    <footer className="flex h-6 min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-slate-200 bg-white px-2 text-xs text-slate-500 select-none z-10 sm:px-4">
+    <footer className="flex h-8 min-w-0 shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-slate-200 bg-white px-2.5 text-xs text-slate-600 select-none z-10 sm:px-4">
       <div className="flex min-w-0 shrink items-center gap-2 overflow-hidden sm:gap-4">
-        <span className="shrink-0 whitespace-nowrap">
-          Từ: <strong className="text-slate-700">{wordCount}</strong>
+        <span className="shrink-0 whitespace-nowrap tabular-nums">
+          Từ: <strong className="text-slate-800">{wordCount}</strong>
         </span>
-        <span data-testid="status-paragraph-count" className="hidden shrink-0 whitespace-nowrap sm:inline">
-          Đoạn: <strong className="text-slate-700">{paragraphCount}</strong>
+        <span data-testid="status-paragraph-count" className="hidden shrink-0 whitespace-nowrap tabular-nums sm:inline">
+          Đoạn: <strong className="text-slate-800">{paragraphCount}</strong>
         </span>
         <span data-testid="status-paper-size" className="hidden shrink-0 whitespace-nowrap md:inline">
-          Khổ giấy: <strong className="text-slate-700">A4 (210×297mm)</strong>
+          Khổ giấy: <strong className="text-slate-800">A4 (210×297mm)</strong>
         </span>
       </div>
 
@@ -59,7 +59,7 @@ export function StatusBar({
               value={activeProfile}
               onChange={(e) => onProfileChange(e.target.value)}
               aria-label="Tiêu chuẩn quy cách"
-              className="w-[5.5rem] min-w-0 max-w-full truncate rounded border border-slate-200 bg-slate-50 px-1.5 py-0 text-[11px] font-semibold text-slate-800 cursor-pointer hover:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-auto sm:max-w-[12rem]"
+              className="h-6 w-[6rem] min-w-0 max-w-full truncate rounded border border-slate-200 bg-slate-50 px-1.5 text-xs font-semibold text-slate-800 cursor-pointer hover:border-primary-400 focus:outline-none focus:ring-1 focus:ring-primary-500 sm:w-auto sm:max-w-[12rem]"
             >
               <option value="NĐ 30/2020 TVCI">NĐ 30/2020 TVCI</option>
               <option value="Tập đoàn TKV">Tập đoàn TKV</option>
@@ -67,7 +67,7 @@ export function StatusBar({
               <option value="Văn bản Đảng">Văn bản Đảng</option>
             </select>
           ) : (
-            <strong className="min-w-0 truncate text-slate-700">{profileName}</strong>
+            <strong className="min-w-0 truncate text-slate-800">{profileName}</strong>
           )}
         </div>
 
@@ -76,20 +76,21 @@ export function StatusBar({
           onClick={onOpenAudit}
           aria-label={scoreAccessibleName}
           className={cn(
-            'flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[11px] font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 sm:px-2',
+            'flex h-6 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500',
             (isHighEstimate || !hasValidHealthScore) && 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100',
-            isAmber && 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100',
+            isAmber && 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100',
             isRose && 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
           )}
           title={auditTooltip}
         >
-          {(isHighEstimate || !hasValidHealthScore) && <CircleHelp className="w-3.5 h-3.5 text-slate-500" />}
+          {isHighEstimate && <CheckCircle2 className="w-3.5 h-3.5 text-slate-600" />}
+          {!hasValidHealthScore && <CircleHelp className="w-3.5 h-3.5 text-slate-500" />}
           {isAmber && <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />}
           {isRose && <AlertCircle className="w-3.5 h-3.5 text-rose-600" />}
           {hasValidHealthScore && <span data-testid="status-score-label" className="shrink-0">Ước tính </span>}
-          <span>{displayedScore}</span>
+          <span className="tabular-nums">{displayedScore}</span>
           {issueCount > 0 && (
-            <span className="ml-0.5 text-[10px] opacity-75 font-semibold">({issueCount})</span>
+            <span className="ml-0.5 text-[11px] opacity-80 font-semibold tabular-nums">({issueCount})</span>
           )}
         </button>
       </div>

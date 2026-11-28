@@ -105,7 +105,58 @@ export const A4Canvas: React.FC<A4CanvasProps> = ({
 
   return (
     <div className="a4-canvas-layout flex min-h-0 flex-1 flex-col">
-      <div className="a4-zoom-area no-print w-full min-w-0 bg-slate-50">
+      <div
+        className={`a4-canvas-scroll-container bg-slate-200/60 overflow-auto py-4 px-3 sm:px-4 flex-1 min-h-0 ${className}`}
+        ref={canvasContainerRef}
+        data-testid="a4-canvas-container"
+      >
+        <div className="a4-canvas-stage">
+          {/* A4 Paper Sheet */}
+          <div
+            data-testid="a4-sheet"
+            className={`a4-sheet bg-white text-slate-900 shadow-a4 transition-shadow relative box-border ${
+              showMarginGuides ? 'margin-guides-active' : ''
+            }`}
+            style={{
+              '--a4-zoom': displayedZoom,
+              width: '210mm',
+              minHeight: '297mm',
+              paddingTop: '20mm',
+              paddingBottom: '20mm',
+              paddingLeft: '30mm',
+              paddingRight: '15mm',
+              fontFamily: '"Times New Roman", Times, serif',
+            } as React.CSSProperties}
+          >
+            {/* Visual Margin Guides (optional) */}
+            {showMarginGuides && (
+              <div
+                className="absolute pointer-events-none border border-dashed border-primary-300/60"
+                style={{
+                  top: '20mm',
+                  bottom: '20mm',
+                  left: '30mm',
+                  right: '15mm',
+                }}
+              />
+            )}
+
+            {/* Tiptap Editor Content */}
+            <EditorContent
+              editor={editor}
+              className="tiptap-a4-editor-content focus:outline-none min-h-[257mm]"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="a4-zoom-area no-print w-full min-w-0">
+        <p
+          className="hidden min-w-0 truncate text-xs text-slate-500 md:block"
+          role="note"
+        >
+          Chế độ soạn thảo A4; vị trí ngắt trang có thể khác khi xuất DOCX
+        </p>
         <div className="a4-zoom-controls no-print flex-wrap" role="group" aria-label="Điều khiển mức thu phóng">
           <button
             type="button"
@@ -115,31 +166,6 @@ export const A4Canvas: React.FC<A4CanvasProps> = ({
             disabled={zoomLevel === MIN_ZOOM}
           >
             −
-          </button>
-          <button
-            type="button"
-            className="a4-zoom-button a4-zoom-reset whitespace-nowrap"
-            aria-label="Đặt lại mức thu phóng"
-            onClick={resetZoom}
-            disabled={zoomMode === 'preset' && zoomLevel === 100}
-          >
-            Đặt lại
-          </button>
-          <button
-            type="button"
-            className="a4-zoom-button a4-zoom-reset whitespace-nowrap aria-pressed:bg-indigo-50 aria-pressed:border-indigo-500"
-            aria-pressed={zoomMode === 'fit-width'}
-            onClick={() => selectZoomMode('fit-width')}
-          >
-            Vừa chiều rộng
-          </button>
-          <button
-            type="button"
-            className="a4-zoom-button a4-zoom-reset whitespace-nowrap aria-pressed:bg-indigo-50 aria-pressed:border-indigo-500"
-            aria-pressed={zoomMode === 'fit-page'}
-            onClick={() => selectZoomMode('fit-page')}
-          >
-            Vừa trang
           </button>
           <output
             className="a4-zoom-status"
@@ -159,57 +185,31 @@ export const A4Canvas: React.FC<A4CanvasProps> = ({
           >
             +
           </button>
-        </div>
-        <p
-          className="max-w-full whitespace-normal break-words px-4 pb-2 text-right text-xs leading-snug text-slate-600"
-          role="note"
-        >
-          Chế độ soạn thảo A4; vị trí ngắt trang có thể khác khi xuất DOCX
-        </p>
-      </div>
-
-      <div
-        className={`a4-canvas-scroll-container bg-slate-200/70 overflow-auto py-8 px-4 flex-1 min-h-0 ${className}`}
-        ref={canvasContainerRef}
-        data-testid="a4-canvas-container"
-      >
-        <div className="a4-canvas-stage">
-          {/* A4 Paper Sheet */}
-          <div
-            data-testid="a4-sheet"
-            className={`a4-sheet bg-white text-slate-900 shadow-xl transition-shadow relative box-border ${
-              showMarginGuides ? 'margin-guides-active' : ''
-            }`}
-            style={{
-              '--a4-zoom': displayedZoom,
-              width: '210mm',
-              minHeight: '297mm',
-              paddingTop: '20mm',
-              paddingBottom: '20mm',
-              paddingLeft: '30mm',
-              paddingRight: '15mm',
-              fontFamily: '"Times New Roman", Times, serif',
-            } as React.CSSProperties}
+          <button
+            type="button"
+            className="a4-zoom-button a4-zoom-reset whitespace-nowrap aria-pressed:bg-primary-50 aria-pressed:border-primary-500 aria-pressed:text-primary-700"
+            aria-pressed={zoomMode === 'fit-width'}
+            onClick={() => selectZoomMode('fit-width')}
           >
-            {/* Visual Margin Guides (optional) */}
-            {showMarginGuides && (
-              <div
-                className="absolute pointer-events-none border border-dashed border-indigo-300/60"
-                style={{
-                  top: '20mm',
-                  bottom: '20mm',
-                  left: '30mm',
-                  right: '15mm',
-                }}
-              />
-            )}
-
-            {/* Tiptap Editor Content */}
-            <EditorContent
-              editor={editor}
-              className="tiptap-a4-editor-content focus:outline-none min-h-[257mm]"
-            />
-          </div>
+            Vừa chiều rộng
+          </button>
+          <button
+            type="button"
+            className="a4-zoom-button a4-zoom-reset whitespace-nowrap aria-pressed:bg-primary-50 aria-pressed:border-primary-500 aria-pressed:text-primary-700"
+            aria-pressed={zoomMode === 'fit-page'}
+            onClick={() => selectZoomMode('fit-page')}
+          >
+            Vừa trang
+          </button>
+          <button
+            type="button"
+            className="a4-zoom-button a4-zoom-reset whitespace-nowrap"
+            aria-label="Đặt lại mức thu phóng"
+            onClick={resetZoom}
+            disabled={zoomMode === 'preset' && zoomLevel === 100}
+          >
+            Đặt lại
+          </button>
         </div>
       </div>
     </div>

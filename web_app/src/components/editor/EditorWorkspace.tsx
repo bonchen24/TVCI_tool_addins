@@ -64,9 +64,10 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const [localDocumentId, setLocalDocumentId] = useState(createLocalDocumentId);
   const localDocumentIdRef = useRef(localDocumentId);
   const [isSaved, setIsSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState<SidebarTab>('audit');
+  const [activeTab, setActiveTab] = useState<SidebarTab>('templates');
   const [showOnboarding, setShowOnboarding] = useState(true);
   const [aiDraftingWizardOpen, setAiDraftingWizardOpen] = useState(false);
   const [userSettingsOpen, setUserSettingsOpen] = useState(false);
@@ -249,6 +250,14 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   }), []);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      if (!window.matchMedia('(min-width: 1280px)').matches) {
+        setSidebarOpen(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
     if (!sidebarOpen) sidebarToggleRef.current?.focus();
   }, [sidebarOpen]);
 
@@ -359,6 +368,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     shouldRerenderOnTransaction: true,
     onUpdate: ({ editor: updatedEditor }) => {
       if (!suppressDraftTrackingRef.current) {
+        setShowOnboarding(false);
         markDraftChanged();
         const activeTemplate = selectedTemplateRef.current;
         if (activeTemplate) {
@@ -577,7 +587,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     const draftRevisionBeforeLoad = draftChangeRevisionRef.current;
     const localDocumentIdBeforeLoad = localDocumentIdRef.current;
     if (hasUnsavedChangesRef.current && !window.confirm(
-      'The current editor has unsaved changes. Restore this local copy and replace the editor contents?'
+      'Tài liệu hiện tại có thay đổi chưa lưu. Khôi phục bản nháp cục bộ sẽ thay thế nội dung đang mở. Bạn có muốn tiếp tục?'
     )) return;
 
     let result;
@@ -593,14 +603,14 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     }
     if (!result.value) {
       rememberRecoveryRemoval(snapshot.localDocumentId, snapshot.revision);
-      if (recoveryMountedRef.current) setRecoveryMessage('This local recovery copy is no longer available or may be damaged.');
+      if (recoveryMountedRef.current) setRecoveryMessage('Bản sao khôi phục này không còn tồn tại hoặc đã bị hỏng.');
       return;
     }
     if (
       draftChangeRevisionRef.current !== draftRevisionBeforeLoad ||
       localDocumentIdRef.current !== localDocumentIdBeforeLoad
     ) {
-      if (recoveryMountedRef.current) setRecoveryMessage('The editor changed while recovery was loading. Choose Restore again to replace it.');
+      if (recoveryMountedRef.current) setRecoveryMessage('Tài liệu đã thay đổi trong lúc tải bản khôi phục. Hãy bấm Khôi phục lại nếu vẫn muốn thay thế.');
       return;
     }
 
@@ -638,6 +648,11 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   }, [hasUnsavedChanges]);
 
   useEffect(() => {
+    if (isGuest) {
+      dictionaryErrorRef.current = null;
+      setDictionaryError(null);
+      return;
+    }
     let active = true;
     void fetch('/api/spellcheck/dictionary')
       .then(async (response) => {
@@ -660,9 +675,9 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
         setDictionaryError(message);
       });
     return () => { active = false; };
-  }, []);
+  }, [isGuest]);
 
-  const { healthScore, issueCount, issues, activeProfile, setProfile, reevaluate, lastEvaluatedAt } = useDocumentAudit({
+  const { healthScore, issueCount, issues, activeProfile, setProfile, isAuditing, auditError, reevaluate, lastEvaluatedAt } = useDocumentAudit({
     editor,
     debounceMs: 150,
     initialProfile: 'NĐ 30/2020 TVCI',
@@ -671,7 +686,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   useEffect(() => { if (editor) calculateStats(editor); }, [editor]);
 
   const handleNewDocument = () => {
-    if (!window.confirm('Khởi tạo tài liệu mới? Các thay đổi chưa lưu sẽ bị xóa.')) return;
+    if (hasUnsavedChangesRef.current && !window.confirm('Khởi tạo tài liệu mới? Các thay đổi chưa lưu sẽ bị xóa.')) return;
     flushRecoverySnapshot();
     beginLocalDocument();
     if (editor) {
@@ -708,7 +723,8 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       recoverySourceDriveFileIdRef.current = undefined;
       updateTitle(file.name);
       markDraftChanged();
-      setIsSaved(false)
+      setIsSaved(false);
+      setShowOnboarding(false);
       setSelectedAiResources([]);
       showToast(`Đã nhập tài liệu "${file.name}"`);
     } catch (error) {
@@ -829,6 +845,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
   const handleSaveDocument = async (saveAs = false) => {
     if (saveInFlightRef.current || !editor) return;
     saveInFlightRef.current = true;
+    setIsSaving(true);
     try {
       const requestedSessionGeneration = documentSessionGenerationRef.current;
       const requestedLocalDocumentId = localDocumentIdRef.current;
@@ -906,8 +923,23 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       }
     } finally {
       saveInFlightRef.current = false;
+      setIsSaving(false);
     }
   };
+
+  const handleSaveShortcutRef = useRef(handleSaveDocument);
+  handleSaveShortcutRef.current = handleSaveDocument;
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        void handleSaveShortcutRef.current(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleOpenSavedDocument = (document: ResourceEntry) => {
     if (!editor || document.content === undefined) return;
@@ -922,6 +954,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     recoverySourceDriveFileIdRef.current = savedId;
     updateTitle(document.title);
     setIsSaved(true);
+    setShowOnboarding(false);
     setSelectedAiResources([]);
     showToast(`Đã mở "${document.title}"`);
   };
@@ -937,6 +970,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     recoverySourceDriveFileIdRef.current = undefined;
     updateTitle(`${template.title} - Bản mới`);
     markDraftChanged();
+    setShowOnboarding(false);
     setSelectedAiResources([]);
     showToast(`Đã tạo văn bản từ mẫu "${template.title}"`);
   };
@@ -998,6 +1032,30 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
     applySingleFix(editor, issue);
     reevaluate();
     setIsSaved(false);
+  };
+
+  const handleLocateIssue = (issue: ValidationIssue) => {
+    if (!editor) return;
+    const match = /^(?:p|paragraph)-(\d+)$/i.exec(issue.targetId || '');
+    const targetParagraphIndex = match ? Number(match[1]) : -1;
+    let paragraphIndex = 0;
+    let foundRange: { from: number; to: number } | null = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (foundRange) return false;
+      if (node.type.name === 'paragraph' || node.type.name === 'heading') {
+        if (targetParagraphIndex >= 0 && paragraphIndex === targetParagraphIndex) {
+          foundRange = { from: pos + 1, to: pos + Math.max(1, node.nodeSize - 1) };
+          return false;
+        }
+        paragraphIndex += 1;
+      }
+      return true;
+    });
+    if (foundRange) {
+      editor.chain().setTextSelection(foundRange).scrollIntoView().focus().run();
+    } else {
+      editor.commands.focus();
+    }
   };
 
   const handleLogout = async () => {
@@ -1070,6 +1128,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
       <Header
         documentTitle={documentTitle}
         isSaved={isSaved}
+        isSaving={isSaving}
         sidebarOpen={sidebarOpen}
         username={user.username}
         role={user.role}
@@ -1130,6 +1189,10 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           lastEvaluatedAt={lastEvaluatedAt}
           issueCount={issueCount}
           issues={issues}
+          isAuditing={isAuditing}
+          auditError={auditError}
+          onRetryAudit={reevaluate}
+          onLocateIssue={handleLocateIssue}
           onApplySafeFix={handleApplySafeFix}
           onFixIssue={handleFixIssue}
           spellcheckIssues={spellcheckIssues}
@@ -1183,18 +1246,23 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
           </div>
         )}
         <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-slate-100">
-          {(offeredRecoverySnapshots.length > 0 || recoveryMessage) && <section aria-label="Local recovery" className="mx-3 mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 sm:mx-4">
+          {(offeredRecoverySnapshots.length > 0 || recoveryMessage) && <section aria-label="Khôi phục bản nháp cục bộ" className="mx-3 mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-950 sm:mx-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <h2 className="font-semibold">Local recovery</h2>
-              <p className="text-amber-800">Bản sao này lưu cục bộ trên thiết bị và có thể mất nếu xóa dữ liệu trình duyệt.</p>
+              <h2 className="font-semibold">Khôi phục bản nháp cục bộ</h2>
+              <p className="text-amber-800">Lưu tạm trên trình duyệt (tối đa 20 bản trong 30 ngày); không thay thế bản đã lưu tài khoản.</p>
             </div>
-            {recoveryMessage && <p role="status" aria-label="Recovery status" aria-live="polite" className="mt-1">{recoveryMessage}</p>}
+            {recoveryMessage && <p role="status" aria-label="Trạng thái khôi phục" aria-live="polite" className="mt-1">{recoveryMessage}</p>}
             {offeredRecoverySnapshots.length > 0 && <ul className="mt-2 space-y-1">
-              {offeredRecoverySnapshots.map((snapshot) => <li key={`${snapshot.localDocumentId}:${snapshot.revision}`} className="flex flex-wrap items-center gap-2 rounded border border-amber-200 bg-white/70 px-2 py-1">
-                <span className="min-w-0 flex-1 break-words font-medium">{snapshot.title || 'Untitled draft'}</span>
-                <button type="button" aria-label={`Restore ${snapshot.title}`} onClick={() => { void handleRestoreRecovery(snapshot); }} className="rounded px-2 py-1 font-semibold text-indigo-700 underline hover:bg-indigo-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-600">Restore</button>
-                <button type="button" aria-label={`Discard ${snapshot.title}`} onClick={() => { void handleDiscardRecovery(snapshot); }} className="rounded px-2 py-1 text-slate-700 underline hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-600">Discard</button>
-              </li>)}
+              {offeredRecoverySnapshots.map((snapshot) => {
+                const draftLabel = snapshot.title || 'Bản nháp chưa đặt tên';
+                return (
+                  <li key={`${snapshot.localDocumentId}:${snapshot.revision}`} className="flex flex-wrap items-center gap-2 rounded border border-amber-200 bg-white/80 px-2 py-1">
+                    <span className="min-w-0 flex-1 break-words font-medium">{draftLabel}</span>
+                    <button type="button" aria-label={`Khôi phục ${draftLabel}`} onClick={() => { void handleRestoreRecovery(snapshot); }} className="rounded px-2 py-1 font-semibold text-primary-700 underline hover:bg-primary-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary-600">Khôi phục</button>
+                    <button type="button" aria-label={`Bỏ qua ${draftLabel}`} onClick={() => { void handleDiscardRecovery(snapshot); }} className="rounded px-2 py-1 text-slate-700 underline hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-600">Bỏ qua</button>
+                  </li>
+                );
+              })}
             </ul>}
           </section>}
           <EditorToolbar
@@ -1204,7 +1272,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
             spellcheckLoading={spellcheckLoading}
           />
           {showOnboarding && !selectedTemplate && (
-            <div className="px-3 pt-2 sm:px-4">
+            <div className="bg-slate-200/60 px-3 pt-2.5 sm:px-4">
               <DocumentOnboardingCard
                 onOpenAiDrafting={() => setAiDraftingWizardOpen(true)}
                 onSelectTemplate={() => {
@@ -1212,6 +1280,7 @@ function EditorWorkspaceForUser({ user }: { user: WorkspaceUser }) {
                   setSidebarOpen(true);
                   setActiveTab('templates');
                 }}
+                onImportDocx={() => fileInputRef.current?.click()}
                 onBlankDocument={() => {
                   setShowOnboarding(false);
                   if (editor) {
@@ -1320,10 +1389,10 @@ function mergeRecoverySnapshots(...groups: RecoverySnapshot[][]): RecoverySnapsh
 
 function recoveryFailureMessage(reason: RecoveryFailureReason): string {
   switch (reason) {
-    case 'unavailable': return 'Local recovery is unavailable in this browser.';
+    case 'unavailable': return 'Trình duyệt này không hỗ trợ lưu khôi phục cục bộ.';
     case 'quota': return 'Bộ nhớ phục hồi cục bộ đã đầy. Hãy xóa bớt bản nháp cũ hoặc xuất tệp DOCX.';
-    case 'too-large': return 'This document is too large for local recovery.';
-    case 'invalid': return 'This local recovery copy could not be validated.';
-    case 'storage': return 'Local recovery is temporarily unavailable.';
+    case 'too-large': return 'Văn bản quá lớn để lưu vào bộ nhớ khôi phục cục bộ.';
+    case 'invalid': return 'Không thể xác thực bản sao khôi phục cục bộ.';
+    case 'storage': return 'Bộ nhớ khôi phục cục bộ tạm thời không khả dụng.';
   }
 }

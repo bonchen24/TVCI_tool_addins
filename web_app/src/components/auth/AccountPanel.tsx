@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -77,7 +78,16 @@ export function AccountPanel({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-xl border border-slate-200 p-4">
+      <div className="flex items-center justify-between">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-primary-700 hover:bg-primary-50 transition-colors"
+        >
+          ← Quay lại trình soạn thảo A4
+        </Link>
+      </div>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-4">
         <p className="text-xs uppercase tracking-wide text-slate-500">Tên đăng nhập</p>
         <p className="mt-1 font-semibold text-slate-900">{username}</p>
         <p className="mt-2 text-xs text-slate-600">
@@ -132,7 +142,7 @@ export function AccountPanel({
             className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
           />
         </label>
-        <button className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Đổi mật khẩu</button>
+        <button className="rounded-lg bg-primary-600 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-700 transition-colors cursor-pointer">Đổi mật khẩu</button>
       </form>
 
       {!mustChangePassword && (
@@ -153,7 +163,7 @@ export function AccountPanel({
               <button
                 type="button"
                 onClick={() => navigator.clipboard?.writeText(recoveryCode)}
-                className="text-sm text-indigo-700"
+                className="text-sm font-medium text-primary-700 hover:underline cursor-pointer"
               >
                 Sao chép mã
               </button>

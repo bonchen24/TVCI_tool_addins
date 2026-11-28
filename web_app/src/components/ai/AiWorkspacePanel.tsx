@@ -300,6 +300,13 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
       return;
     }
 
+    // Capture current editor selection before async request so cursor movement cannot shift diff target
+    const capturedSelectedText = editor ? getEditorSelectedText(editor) : '';
+    const capturedSelection = editor?.state?.selection
+      ? { from: editor.state.selection.from, to: editor.state.selection.to }
+      : { from: 0, to: 0 };
+    const hasSelection = capturedSelection.from !== capturedSelection.to;
+
     setLoading(true);
     try {
       const labeledDraftDetails = DRAFT_DETAIL_FIELDS
@@ -309,6 +316,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
         `Thông tin bổ sung cho ${DRAFT_DOC_TYPE_LABELS[docType]}:`,
         labeledDraftDetails,
         'Chỉ dùng căn cứ, số liệu và tên riêng do người dùng cung cấp hoặc có trong tài liệu đã chọn. Không tự tạo căn cứ, số liệu hoặc tên riêng; nếu thiếu, ghi rõ cần bổ sung.',
+        capturedSelectedText.trim() ? `Đoạn văn bản đang chọn trong tài liệu:\n${capturedSelectedText.trim()}` : '',
         draftContext.trim() ? `Bối cảnh bổ sung do người dùng cung cấp:\n${draftContext.trim()}` : '',
       ].filter(Boolean).join('\n\n');
       const res = await fetch('/api/ai/draft', {
@@ -330,18 +338,14 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
       if (selectedContext) onSelectedContextConsumed?.();
 
-      // Generate diff against current editor selection
-      const currentSelected = editor ? getEditorSelectedText(editor) : '';
-      const { from, to } = editor?.state?.selection || { from: 0, to: 0 };
-      const hasSelection = from !== to;
-      const diff = generateAiDiff(currentSelected, data.content);
+      const diff = generateAiDiff(capturedSelectedText, data.content);
       setActiveDiff(diff);
       setDiffContext({
         source: 'drafting',
         isFullDocument: false,
-        range: hasSelection ? { from, to } : null,
+        range: hasSelection ? capturedSelection : null,
       });
-      setDiffTitle(`${provider === 'mock' ? 'Chế độ minh họa · ' : ''}Xem trước soạn thảo: ${docType} (${section})`);
+      setDiffTitle(`${provider === 'mock' ? 'Chế độ minh họa · ' : ''}Xem trước soạn thảo: ${DRAFT_DOC_TYPE_LABELS[docType]}`);
       setIsDiffModalOpen(true);
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Lỗi kết nối dịch vụ AI');
@@ -713,69 +717,63 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
       {/* 1. DRAFTING TAB                                                     */}
       {/* =================================================================== */}
       {subTab === 'drafting' && (
-        <div className="space-y-3">
-          <ol
-            aria-label="Quy trình soạn thảo: Nhập yêu cầu, Bổ sung dữ liệu, Xem dự thảo"
-            className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1 text-[10px] text-slate-600"
-          >
-            <li>Nhập yêu cầu</li>
-            <li aria-hidden="true"><ArrowRight className="h-3 w-3" /></li>
-            <li>Bổ sung dữ liệu</li>
-            <li aria-hidden="true"><ArrowRight className="h-3 w-3" /></li>
-            <li>Xem dự thảo</li>
-          </ol>
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <label htmlFor="ai-draft-doc-type" className="text-[11px] font-medium text-slate-600">Loại văn bản</label>
+              <select
+                id="ai-draft-doc-type"
+                value={docType}
+                onChange={(e) => setDocType(e.target.value as AdministrativeDocType)}
+                className="h-8 w-full truncate px-2 rounded border border-slate-300 bg-white text-xs"
+              >
+                <option value="cong_van">Công văn hành chính</option>
+                <option value="quyet_dinh">Quyết định ban hành</option>
+                <option value="to_trinh">Tờ trình phê duyệt</option>
+                <option value="thong_bao">Thông báo điều hành</option>
+                <option value="bao_cao">Báo cáo định kỳ / chuyên đề</option>
+                <option value="bien_ban">Biên bản cuộc họp</option>
+                <option value="ke_hoach">Kế hoạch công tác</option>
+              </select>
+            </div>
 
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-600">Loại văn bản:</label>
-            <select
-              value={docType}
-              onChange={(e) => setDocType(e.target.value as AdministrativeDocType)}
-              className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs"
-            >
-              <option value="cong_van">Công văn hành chính</option>
-              <option value="quyet_dinh">Quyết định ban hành</option>
-              <option value="to_trinh">Tờ trình phê duyệt</option>
-              <option value="thong_bao">Thông báo điều hành</option>
-              <option value="bao_cao">Báo cáo định kỳ / chuyên đề</option>
-              <option value="bien_ban">Biên bản cuộc họp</option>
-              <option value="ke_hoach">Kế hoạch công tác</option>
-            </select>
+            <div className="space-y-1">
+              <label htmlFor="ai-draft-section" className="text-[11px] font-medium text-slate-600">Phần cần soạn</label>
+              <select
+                id="ai-draft-section"
+                value={section}
+                onChange={(e) => setSection(e.target.value as AdministrativeSection)}
+                className="h-8 w-full truncate px-2 rounded border border-slate-300 bg-white text-xs"
+              >
+                <option value="noi_dung">Nội dung chính</option>
+                <option value="mo_dau">Mở đầu / Kính gửi</option>
+                <option value="can_cu">Căn cứ ban hành</option>
+                <option value="dieu_khoan">Điều khoản quyết định</option>
+                <option value="ket_luan">Kết luận / Kiến nghị</option>
+              </select>
+            </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-600">Phần cần soạn:</label>
-            <select
-              value={section}
-              onChange={(e) => setSection(e.target.value as AdministrativeSection)}
-              className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs"
-            >
-              <option value="noi_dung">Nội dung chính</option>
-              <option value="mo_dau">Mở đầu / Kính gửi</option>
-              <option value="can_cu">Căn cứ ban hành</option>
-              <option value="dieu_khoan">Điều khoản quyết định</option>
-              <option value="ket_luan">Kết luận / Đề xuất kiến nghị</option>
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-600">
+            <label htmlFor="ai-draft-prompt" className="text-[11px] font-medium text-slate-600">
               Yêu cầu soạn thảo:
             </label>
             <textarea
+              id="ai-draft-prompt"
               rows={3}
-              placeholder="Ví dụ: Báo cáo công tác kiểm toán nội bộ quý 3/2026..."
+              placeholder="Ví dụ: Viết lại đoạn đang chọn cho súc tích, đúng văn phong công văn..."
               value={draftPrompt}
               onChange={(e) => setDraftPrompt(e.target.value)}
               className="w-full px-2.5 py-2 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-primary-500 focus:outline-none"
               data-testid="input-draft-prompt"
             />
-            <div className="flex flex-wrap gap-1 pt-1" data-testid="draft-prompt-pills">
+            <div className="flex flex-wrap gap-1 pt-0.5" data-testid="draft-prompt-pills">
               {AI_DRAFT_PROMPT_PILLS.map((pill) => (
                 <button
                   key={pill.label}
                   type="button"
                   onClick={() => setDraftPrompt((prev) => (prev.trim() ? `${prev.trim()}\n${pill.text}` : pill.text))}
-                  className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-700 hover:bg-slate-100 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-500 transition-colors"
+                  className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] text-slate-700 hover:bg-slate-100 hover:border-slate-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary-500 transition-colors cursor-pointer"
                 >
                   {pill.label}
                 </button>
@@ -783,15 +781,37 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
             </div>
           </div>
 
-          <section aria-labelledby="draft-details-heading" className="min-w-0 space-y-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
-            <div className="space-y-0.5">
-              <h3 id="draft-details-heading" className="text-[11px] font-semibold text-slate-700">
-                Gợi ý bổ sung theo loại văn bản (tùy chọn)
-              </h3>
-              <p className="text-[10px] text-slate-500">{DRAFT_DOC_TYPE_LABELS[docType]}</p>
-            </div>
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={handleRunDrafting}
+            disabled={loading || !canRunAi}
+            className="w-full py-2 gap-1.5 font-semibold"
+            data-testid="btn-run-drafting"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Đang soạn thảo...
+              </>
+            ) : (
+              <>
+                <Sparkles className="w-3.5 h-3.5" />
+                Soạn thảo &amp; Xem khác biệt
+              </>
+            )}
+          </Button>
 
-            <div className="min-w-0 space-y-2">
+          <details className="min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 p-2.5">
+            <summary className="flex cursor-pointer items-center justify-between gap-2 text-[11px] font-semibold text-slate-700 select-none">
+              <span id="draft-details-heading">Gợi ý bổ sung theo loại văn bản (tùy chọn)</span>
+              <span className="text-[11px] font-normal text-slate-500">
+                {DRAFT_DETAIL_FIELDS.length - missingDraftDetailLabels.length}/{DRAFT_DETAIL_FIELDS.length}
+              </span>
+            </summary>
+
+            <div className="mt-2.5 min-w-0 space-y-2 border-t border-slate-200/80 pt-2">
+              <p className="text-[11px] text-slate-500">{DRAFT_DOC_TYPE_LABELS[docType]}</p>
               {DRAFT_DETAIL_FIELDS.map(({ key, label, testId }) => {
                 const inputId = `draft-detail-${key}`;
                 const statusId = `${inputId}-status`;
@@ -801,14 +821,14 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
                 return (
                   <div key={key} className="min-w-0 space-y-1">
                     <div className="flex min-w-0 items-start justify-between gap-2">
-                      <label htmlFor={inputId} className="min-w-0 break-words text-[10px] font-medium text-slate-700">
+                      <label htmlFor={inputId} className="min-w-0 break-words text-[11px] font-medium text-slate-700">
                         {label}
                       </label>
-                      <span id={statusId} className={`shrink-0 text-[10px] ${hasValue ? 'text-emerald-700' : 'text-slate-500'}`}>
+                      <span id={statusId} className={`shrink-0 text-[11px] ${hasValue ? 'text-emerald-700' : 'text-slate-500'}`}>
                         {hasValue ? 'Đã bổ sung' : 'Chưa cung cấp'}
                       </span>
                     </div>
-                    <p id={questionId} className="break-words text-[10px] leading-snug text-slate-500">
+                    <p id={questionId} className="break-words text-[11px] leading-snug text-slate-500">
                       {DRAFTING_GUIDANCE[docType][key]}
                     </p>
                     <textarea
@@ -824,47 +844,28 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
                   </div>
                 );
               })}
+
+              <p aria-live="polite" className="break-words text-[11px] text-slate-500">
+                {missingDraftDetailLabels.length > 0
+                  ? `Chưa có dữ liệu (tùy chọn): ${missingDraftDetailLabels.join(', ')}`
+                  : 'Đã nhập các đầu mục gợi ý; các trường này vẫn không bắt buộc.'}
+              </p>
+
+              <div className="space-y-1 pt-1">
+                <label htmlFor="ai-draft-context" className="text-[11px] font-medium text-slate-600">
+                  Thông tin khác (tùy chọn):
+                </label>
+                <textarea
+                  id="ai-draft-context"
+                  rows={2}
+                  placeholder="Thông tin liên quan khác do bạn cung cấp..."
+                  value={draftContext}
+                  onChange={(e) => setDraftContext(e.target.value)}
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs focus:ring-1 focus:ring-primary-500 focus:outline-none"
+                />
+              </div>
             </div>
-
-            <p aria-live="polite" className="break-words text-[10px] text-slate-500">
-              {missingDraftDetailLabels.length > 0
-                ? `Chưa có dữ liệu (tùy chọn): ${missingDraftDetailLabels.join(', ')}`
-                : 'Đã nhập các đầu mục gợi ý; các trường này vẫn không bắt buộc.'}
-            </p>
-          </section>
-
-          <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-600">
-              Thông tin khác (tùy chọn):
-            </label>
-            <textarea
-              rows={2}
-              placeholder="Thông tin liên quan khác do bạn cung cấp..."
-              value={draftContext}
-              onChange={(e) => setDraftContext(e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs focus:ring-1 focus:ring-primary-500 focus:outline-none"
-            />
-          </div>
-
-          <Button
-            size="sm"
-            onClick={handleRunDrafting}
-            disabled={loading || !canRunAi}
-            className="w-full py-2 bg-primary-600 hover:bg-primary-700 text-white gap-1.5 font-medium"
-            data-testid="btn-run-drafting"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Đang soạn thảo...
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5" />
-                Soạn thảo & Xem khác biệt
-              </>
-            )}
-          </Button>
+          </details>
         </div>
       )}
 
@@ -874,18 +875,20 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
       {subTab === 'proofreading' && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-medium text-slate-600">
+            <label htmlFor="ai-proofread-text" className="text-[11px] font-medium text-slate-600">
               Văn bản cần kiểm tra:
             </label>
             <button
+              type="button"
               onClick={handleGrabEditorSelection}
-              className="text-[11px] text-primary-600 hover:text-primary-800 font-medium"
+              className="text-[11px] text-primary-600 hover:text-primary-800 font-semibold cursor-pointer"
             >
               Lấy từ tài liệu
             </button>
           </div>
 
           <textarea
+            id="ai-proofread-text"
             rows={4}
             placeholder="Dán đoạn văn bản cần soát chính tả, ngữ pháp hoặc văn phong hành chính..."
             value={proofreadText}
@@ -896,15 +899,16 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
           <Button
             size="sm"
+            variant="primary"
             onClick={handleRunProofreading}
             disabled={loading || !canRunAi}
-            className="w-full py-2 bg-primary-600 hover:bg-primary-700 text-white gap-1.5 font-medium"
+            className="w-full py-2 gap-1.5 font-semibold"
             data-testid="btn-run-proofread"
           >
             {loading ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                Đang thẩm tra 5 nhóm lỗi...
+                Đang soát lỗi...
               </>
             ) : (
               <>
@@ -926,9 +930,9 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
                     size="sm"
                     variant="action"
                     onClick={handleOpenProofreadDiff}
-                    className="h-6 px-2 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white gap-1"
+                    className="h-7 px-2 text-xs gap-1"
                   >
-                    Xem Diff & Áp dụng
+                    So sánh &amp; Áp dụng
                   </Button>
                 )}
               </div>
@@ -978,28 +982,29 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
       {subTab === 'template_fill' && (
         <div className="space-y-3">
           <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <label className="text-[11px] font-medium text-slate-600">
-                Chọn mẫu biểu đích:
+            <div className="flex items-center justify-between gap-1">
+              <label htmlFor="ai-template-schema" className="text-[11px] font-medium text-slate-600">
+                Biểu mẫu đích:
               </label>
-              <div className="flex items-center gap-1 text-[9px]">
+              <div className="flex items-center gap-1 text-[11px]">
                 {(['all', 'TVCI', 'IEMM', 'TKV', 'DANG'] as const).map((org) => (
                   <button
                     key={org}
                     type="button"
                     onClick={() => setTemplateOrgFilter(org)}
-                    className={`px-1.5 py-0.5 rounded font-semibold transition-colors ${
+                    className={`px-1.5 py-0.5 rounded font-semibold transition-colors cursor-pointer ${
                       templateOrgFilter === org
-                        ? 'bg-slate-800 text-white'
+                        ? 'bg-primary-600 text-white'
                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                     }`}
                   >
-                    {org === 'all' ? 'Tất cả' : org}
+                    {org === 'all' ? 'Tất cả' : org === 'DANG' ? 'Đảng' : org}
                   </button>
                 ))}
               </div>
             </div>
             <select
+              id="ai-template-schema"
               value={selectedSchemaId}
               onChange={(e) => setSelectedSchemaId(e.target.value)}
               className="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-white text-xs"
@@ -1007,17 +1012,18 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
             >
               {filteredSchemas.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.name} ({s.id})
+                  {s.name}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[11px] font-medium text-slate-600">
+            <label htmlFor="ai-template-notes" className="text-[11px] font-medium text-slate-600">
               Ghi chú thô / Dữ liệu cần trích:
             </label>
             <textarea
+              id="ai-template-notes"
               rows={4}
               placeholder="Dán nội dung yêu cầu, email trao đổi hoặc tóm tắt công việc..."
               value={userNotes}
@@ -1029,9 +1035,10 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
 
           <Button
             size="sm"
+            variant="primary"
             onClick={handleRunTemplateFill}
             disabled={loading || !canRunAi}
-            className="w-full py-2 bg-primary-600 hover:bg-primary-700 text-white gap-1.5 font-medium"
+            className="w-full py-2 gap-1.5 font-semibold"
             data-testid="btn-run-template-fill"
           >
             {loading ? (
@@ -1042,7 +1049,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
             ) : (
               <>
                 <FormInput className="w-3.5 h-3.5" />
-                Trích xuất & Điền mẫu
+                Trích xuất &amp; Điền mẫu
               </>
             )}
           </Button>
@@ -1050,19 +1057,19 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
           {/* Template Fill Results */}
           {templateFillResult && (
             <div className="space-y-2 pt-2 border-t border-slate-200">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-700 text-xs">
                   Kết quả trích xuất ({Object.keys(templateFillResult.fields).length} trường)
                 </span>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">
-                  {templateFillResultProvider === 'mock' ? 'Chỉ số minh họa' : 'Độ tin cậy'}: {Math.round(templateFillResult.confidence * 100)}%
+                <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700">
+                  {templateFillResultProvider === 'mock' ? 'Minh họa · Cần kiểm tra' : 'Cần kiểm tra lại'}
                 </span>
               </div>
 
               <div className="space-y-1.5 max-h-48 overflow-y-auto">
                 {Object.entries(templateFillResult.fields).map(([tag, val]) => (
                   <div key={tag} className="p-2 rounded border border-slate-200 bg-slate-50/70">
-                    <span className="text-[10px] font-bold text-slate-500">{tag}:</span>
+                    <span className="text-[11px] font-semibold text-slate-500">{tag}:</span>
                     <div className="text-xs text-slate-800 font-medium">
                       {Array.isArray(val) ? val.join(', ') : String(val)}
                     </div>
@@ -1074,7 +1081,7 @@ export function AiWorkspacePanel({ editor, onApplyTemplate, selectedContext, sel
               <div className="pt-2 flex flex-col gap-2">
                 {!canApplySelectedTemplate && (
                   <p role="status" data-testid="unverified-template-apply-blocked" className="text-[11px] text-amber-800">
-                    Chưa có biểu mẫu nguồn canonical được xác minh cho loại văn bản này; thao tác áp dụng đang khóa.
+                    Chưa có biểu mẫu chuẩn được xác minh cho loại văn bản này; thao tác áp dụng đang khóa.
                   </p>
                 )}
                 <Button

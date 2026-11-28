@@ -79,7 +79,7 @@ export function DraftRefinementStep({
 }: DraftRefinementStepProps) {
   const { model } = useAiRuntimeConfig();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [showCandidateDiff, setShowCandidateDiff] = useState(true);
+  const [showCandidateDiff, setShowCandidateDiff] = useState(false);
 
   const wordCount = body.trim() ? body.trim().split(/\s+/u).length : 0;
   const charCount = body.length;
@@ -379,7 +379,7 @@ export function DraftRefinementStep({
                   className="inline-flex items-center gap-1 rounded border border-primary-200 bg-white px-2 py-1 text-[11px] font-medium text-primary-800 hover:bg-primary-50"
                 >
                   <GitCompareArrows className="h-3 w-3" aria-hidden="true" />
-                  {showCandidateDiff ? 'Ẩn so sánh' : 'So sánh thay đổi'}
+                  {showCandidateDiff ? 'Xem văn bản' : 'So sánh thay đổi'}
                 </button>
               </div>
 
@@ -399,7 +399,7 @@ export function DraftRefinementStep({
               {showCandidateDiff ? (
                 <div
                   data-testid="step4-candidate-diff"
-                  className="max-h-44 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-primary-200 bg-white p-2.5 text-xs leading-5 text-slate-900"
+                  className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-primary-200 bg-white p-2.5 text-xs leading-5 text-slate-900"
                 >
                   {diffSpans.map((span, idx) => {
                     if (span.added) {
@@ -427,16 +427,16 @@ export function DraftRefinementStep({
                     return <span key={idx}>{span.value}</span>;
                   })}
                 </div>
-              ) : null}
-
-              <textarea
-                id="wizard-ai-candidate"
-                aria-label="Bản AI đề xuất"
-                readOnly
-                value={resolvedCandidateFull}
-                rows={4}
-                className="w-full rounded-md border border-primary-200 bg-white p-2.5 text-xs leading-5 text-slate-900"
-              />
+              ) : (
+                <textarea
+                  id="wizard-ai-candidate"
+                  aria-label="Bản AI đề xuất"
+                  readOnly
+                  value={resolvedCandidateFull}
+                  rows={5}
+                  className="w-full rounded-md border border-primary-200 bg-white p-2.5 text-xs leading-5 text-slate-900"
+                />
+              )}
 
               <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="primary" size="sm" onClick={onAcceptCandidate}>

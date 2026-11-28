@@ -68,6 +68,13 @@ describe('Vietnamese spell-check engine', () => {
     expect(issues.filter((issue) => issue.category === 'spelling')).toEqual([]);
   });
 
+  it('ignores ellipsis placeholders in Vietnamese administrative date templates', () => {
+    const text = '[Địa danh], ngày ... tháng ... năm ...';
+    const issues = checkText(text, createDictionary(['địa', 'danh', 'ngày', 'tháng', 'năm']));
+
+    expect(issues).toEqual([]);
+  });
+
   it('does not alter source text while checking', () => {
     const text = 'Văn bảnn';
     checkText(text, createDictionary(['văn', 'bản'], { bảnn: ['bản'] }));

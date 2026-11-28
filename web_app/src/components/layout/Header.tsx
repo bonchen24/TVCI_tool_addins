@@ -7,7 +7,8 @@ import {
   CheckCircle2,
   ChevronDown,
   Download,
-  MoreHorizontal,
+  FileText,
+  Loader2,
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
@@ -23,6 +24,7 @@ import { Badge } from '@/components/ui/Badge';
 export interface HeaderProps {
   documentTitle: string;
   isSaved: boolean;
+  isSaving?: boolean;
   sidebarOpen: boolean;
   username: string;
   role: 'user' | 'superadmin';
@@ -45,6 +47,7 @@ export interface HeaderProps {
 export function Header({
   documentTitle,
   isSaved,
+  isSaving = false,
   sidebarOpen,
   username,
   role,
@@ -86,6 +89,12 @@ export function Header({
   }, [fileMenuOpen]);
 
   useEffect(() => {
+    if (accountMenuOpen) {
+      accountMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    }
+  }, [accountMenuOpen]);
+
+  useEffect(() => {
     if (!fileMenuOpen && !accountMenuOpen) return;
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -116,9 +125,12 @@ export function Header({
     };
   }, [fileMenuOpen, accountMenuOpen]);
 
-  const handleFileMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleMenuKeyDown = (
+    event: React.KeyboardEvent<HTMLDivElement>,
+    containerRef: React.RefObject<HTMLDivElement | null>,
+  ) => {
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-    const items = Array.from(fileMenuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+    const items = Array.from(containerRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
     if (!items.length) return;
 
     event.preventDefault();
@@ -136,13 +148,15 @@ export function Header({
     action();
   };
 
-  const saveStatus = isGuest
-    ? isSaved
-      ? { label: 'Đã lưu trên máy', variant: 'success' as const, Icon: CheckCircle2 }
-      : { label: 'Lưu cục bộ', variant: 'warning' as const, Icon: AlertCircle }
-    : isSaved
-      ? { label: 'Đã lưu', variant: 'success' as const, Icon: CheckCircle2 }
-      : { label: 'Chưa lưu', variant: 'warning' as const, Icon: AlertCircle };
+  const saveStatus = isSaving
+    ? { label: 'Đang lưu...', variant: 'primary' as const, Icon: Loader2, spinning: true }
+    : isGuest
+      ? isSaved
+        ? { label: 'Đã lưu trên máy', variant: 'success' as const, Icon: CheckCircle2, spinning: false }
+        : { label: 'Lưu cục bộ', variant: 'neutral' as const, Icon: AlertCircle, spinning: false }
+      : isSaved
+        ? { label: 'Đã lưu', variant: 'success' as const, Icon: CheckCircle2, spinning: false }
+        : { label: 'Chưa lưu', variant: 'warning' as const, Icon: AlertCircle, spinning: false };
 
   return (
     <header className="relative z-20 flex min-h-[4rem] shrink-0 flex-col justify-center gap-1.5 overflow-visible border-b border-slate-200 bg-white px-2 py-1.5 shadow-2xs sm:px-3 lg:min-h-0 lg:h-11 lg:flex-row lg:items-center lg:justify-between lg:gap-2 lg:py-0">
@@ -156,10 +170,11 @@ export function Header({
           </div>
         </div>
 
-        <div data-testid="header-title-container" className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden sm:gap-2">
+        <div data-testid="header-title-container" className="flex min-w-0 flex-1 items-center gap-1.5 overflow-hidden sm:gap-2">
           {editingTitle ? (
             <input
               type="text"
+              aria-label="Tên tài liệu"
               value={tempTitle}
               autoFocus
               onChange={(event) => setTempTitle(event.target.value)}
@@ -186,27 +201,27 @@ export function Header({
               {documentTitle}
             </button>
           )}
-          <Badge data-testid="header-save-status" variant={saveStatus.variant} title={saveStatus.label} aria-label={saveStatus.label} className="shrink-0 px-1.5 py-0.5 text-[10px] sm:px-2">
-            <saveStatus.Icon className="h-3 w-3" />
+          <Badge data-testid="header-save-status" variant={saveStatus.variant} title={saveStatus.label} aria-label={saveStatus.label} className="shrink-0 px-2 py-0.5 text-[11px]">
+            <saveStatus.Icon className={`h-3 w-3 ${saveStatus.spinning ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{saveStatus.label}</span>
           </Badge>
         </div>
       </div>
 
-      <div data-testid="header-action-group" className="flex w-full min-w-0 items-center justify-between gap-1 lg:ml-auto lg:w-auto lg:shrink-0 lg:justify-end lg:gap-1">
-        <div className="flex min-w-0 items-center gap-1">
+      <div data-testid="header-action-group" className="flex w-full min-w-0 items-center justify-between gap-1.5 lg:ml-auto lg:w-auto lg:shrink-0 lg:justify-end lg:gap-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
           <Button
             ref={aiDraftingTriggerRef}
             type="button"
-            variant="action"
+            variant="outline"
             size="sm"
             onClick={() => onOpenAiDrafting?.()}
             aria-label="Soạn thảo AI"
-            title="Soạn thảo AI"
+            title="Mở Trợ lý soạn thảo văn bản"
             data-testid="header-ai-drafting"
-            className="h-8 shrink-0 gap-1 px-1.5 text-[11px] font-semibold sm:gap-1.5 sm:px-2.5 sm:text-xs"
+            className="h-8 shrink-0 gap-1 border-primary-200 bg-primary-50/80 px-2 text-xs font-semibold text-primary-700 hover:bg-primary-100 sm:gap-1.5 sm:px-2.5"
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0" />
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary-600" />
             <span className="sm:hidden">Soạn AI</span>
             <span className="hidden sm:inline">Soạn thảo AI</span>
           </Button>
@@ -227,20 +242,20 @@ export function Header({
               aria-haspopup="menu"
               aria-expanded={fileMenuOpen}
               aria-controls={fileMenuOpen ? 'header-file-menu' : undefined}
-              title="Tệp"
+              title="Tệp (Tạo mới, Nhập DOCX, Thư viện)"
               data-testid="header-file-menu-trigger"
-              className="h-8 min-w-8 gap-1 px-2 text-xs"
+              className="h-8 min-w-8 gap-1 px-2 text-xs text-slate-700"
             >
-              <MoreHorizontal className="h-4 w-4" />
+              <FileText className="h-3.5 w-3.5" />
               <span>Tệp</span>
-              <ChevronDown className="h-3 w-3" />
+              <ChevronDown className="h-3 w-3 text-slate-400" />
             </Button>
             {fileMenuOpen && (
               <div
                 id="header-file-menu"
                 role="menu"
                 aria-label="Tệp"
-                onKeyDown={handleFileMenuKeyDown}
+                onKeyDown={(event) => handleMenuKeyDown(event, fileMenuRef)}
                 className="absolute right-0 top-10 z-50 w-52 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl sm:w-56"
               >
                 <button
@@ -312,23 +327,29 @@ export function Header({
 
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="icon"
+            disabled={isSaving}
+            aria-busy={isSaving}
             onClick={onSaveDocument}
-            title={isGuest ? 'Lưu bản nháp vào trình duyệt của thiết bị này' : 'Lưu tài liệu vào thư viện tài khoản'}
+            title={isGuest ? 'Lưu bản nháp vào trình duyệt của thiết bị này (Ctrl+S)' : 'Lưu tài liệu vào thư viện tài khoản (Ctrl+S)'}
             aria-label={isGuest ? 'Lưu trên máy' : 'Lưu tài liệu'}
             data-testid={isGuest ? 'header-save-local' : 'header-save-document'}
             className="h-8 w-8 shrink-0 lg:h-8 lg:w-auto lg:px-2.5 text-xs shadow-2xs"
           >
-            <Save className={`h-3.5 w-3.5 ${isGuest ? 'text-slate-600' : 'text-indigo-500'}`} />
+            {isSaving ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary-600" />
+            ) : (
+              <Save className={`h-3.5 w-3.5 ${isGuest ? 'text-slate-600' : 'text-primary-600'}`} />
+            )}
             <span className="sr-only lg:not-sr-only lg:inline">
-              {isGuest ? 'Lưu trên máy' : 'Lưu tài liệu'}
+              {isSaving ? 'Đang lưu...' : isGuest ? 'Lưu trên máy' : 'Lưu tài liệu'}
             </span>
           </Button>
 
           <Button
             type="button"
-            variant="action"
+            variant="primary"
             size="md"
             onClick={onExportDocx}
             title="Xuất văn bản ra tệp DOCX"
@@ -349,6 +370,12 @@ export function Header({
               variant="ghost"
               size="icon"
               onClick={() => setAccountMenuOpen((open) => !open)}
+              onKeyDown={(event) => {
+                if (event.key === 'ArrowDown' && !accountMenuOpen) {
+                  event.preventDefault();
+                  setAccountMenuOpen(true);
+                }
+              }}
               aria-label={isGuest ? 'Tài khoản Khách' : `Tài khoản ${username}`}
               aria-haspopup="menu"
               aria-expanded={accountMenuOpen}
@@ -359,7 +386,13 @@ export function Header({
               <span className="hidden truncate lg:inline">{isGuest ? 'Khách' : username}</span>
             </Button>
             {accountMenuOpen && (
-              <div id="header-account-menu" className="absolute right-0 top-10 z-50 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl" role="menu" aria-label="Menu tài khoản">
+              <div
+                id="header-account-menu"
+                onKeyDown={(event) => handleMenuKeyDown(event, accountMenuRef)}
+                className="absolute right-0 top-10 z-50 w-56 rounded-xl border border-slate-200 bg-white p-2 shadow-xl"
+                role="menu"
+                aria-label="Menu tài khoản"
+              >
                 <p className="truncate px-2 py-1 text-xs font-semibold text-slate-700">
                   {isGuest ? 'Chế độ Khách' : username}
                 </p>
@@ -379,7 +412,7 @@ export function Header({
                 </button>
                 {isGuest ? (
                   <>
-                    <a role="menuitem" href="/login" className="block rounded-lg px-2 py-2 text-sm text-indigo-700 font-medium hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Đăng nhập đồng bộ</a>
+                    <a role="menuitem" href="/login" className="block rounded-lg px-2 py-2 text-sm text-primary-700 font-medium hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Đăng nhập đồng bộ</a>
                     <a role="menuitem" href="/register" className="block rounded-lg px-2 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500">Tạo tài khoản mới</a>
                   </>
                 ) : (

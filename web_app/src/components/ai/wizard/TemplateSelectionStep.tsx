@@ -140,7 +140,7 @@ export function TemplateSelectionStep({
       </div>
 
       {/* Single Unified Template List */}
-      <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4 pr-1">
         {filteredTemplates.length === 0 ? (
           <div className="flex h-full min-h-[12rem] flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50/40 p-6 text-center">
             <p className="text-sm font-medium text-slate-800">
@@ -178,7 +178,7 @@ export function TemplateSelectionStep({
                 >
                   <div className="mb-1.5 flex w-full items-center justify-between gap-2 text-[11px]">
                     <span className="font-semibold text-slate-600">
-                      {template.organization} · {template.vietnameseCategory}
+                      {template.organization === 'DANG' ? 'Đảng' : template.organization} · {template.vietnameseCategory}
                     </span>
                     {isSelected && (
                       <span className="inline-flex items-center gap-1 rounded bg-primary-600 px-1.5 py-0.5 text-[10px] font-semibold text-white">

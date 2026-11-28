@@ -35,7 +35,8 @@ describe('spell-check sidebar navigation', () => {
       onRemoveSpellcheckTerm={vi.fn()}
     />);
 
-    expect(screen.getByRole('tab', { name: 'Chính tả' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Rà soát' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: /Chính tả/i })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText('Chính tả (1)')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Sửa thành “bản”' }));
     const ignoreButton = screen.getByRole('button', { name: 'Bỏ qua' });

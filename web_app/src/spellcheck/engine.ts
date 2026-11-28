@@ -30,6 +30,8 @@ function addPresentationIssues(text: string, issues: SpellcheckIssue[], ignoredS
   const spaceBeforePunctuation = /[ \t]+([,.;:!?])/gu;
   while ((match = spaceBeforePunctuation.exec(text)) !== null) {
     const punctuationAt = match.index + match[0].length - 1;
+    // Skip ellipsis placeholders such as "ngày ... tháng ... năm ..."
+    if (match[1] === '.' && text[punctuationAt + 1] === '.') continue;
     issues.push(createIssue('presentation', 'space-before-punctuation', 'Không đặt khoảng trắng trước dấu câu.', match[0], match.index, punctuationAt + 1, [match[1]]));
   }
 
@@ -49,6 +51,8 @@ function addPresentationIssues(text: string, issues: SpellcheckIssue[], ignoredS
     if (isInsideIgnoredSpan(from, from + match[2].length, ignoredSpans)) continue;
     const periodAt = match.index + match[1].lastIndexOf('.');
     if (periodAt >= 0 && isInsideIgnoredSpan(periodAt, periodAt + 1, ignoredSpans)) continue;
+    // Skip lowercase words continuing after an ellipsis placeholder ("ngày ... tháng ... năm ...")
+    if (periodAt > 0 && text[periodAt - 1] === '.') continue;
     issues.push(createIssue('presentation', 'sentence-capitalization', 'Nên viết hoa đầu câu.', match[2], from, from + match[2].length, [match[2].toLocaleUpperCase('vi')]));
   }
 }

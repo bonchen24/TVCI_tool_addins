@@ -135,7 +135,7 @@ describe('WizardShell, Stepper, and Footer', () => {
       />
     );
 
-    const primaryBtn = screen.getByRole('button', { name: /Mở Trợ lý soạn thảo/i });
+    const primaryBtn = screen.getByRole('button', { name: /Trợ lý AI/i });
     expect(primaryBtn).toBeVisible();
     fireEvent.click(primaryBtn);
     expect(onOpenAiDrafting).toHaveBeenCalledOnce();
