@@ -68,21 +68,24 @@ export function AiSettingsModal({
   const content = (
     <div
       className={`aiSettingsModalDialog ${isDialog ? "dialogRootWindow" : "modalDialog"}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Cài đặt kết nối AI"
       style={isDialog ? { width: "100%", height: "100vh", display: "flex", flexDirection: "column", background: "#f8fafc" } : undefined}
       onClick={(e) => e.stopPropagation()}
     >
       <div className="modalHeader">
         <div className="modalTitle">
-          <span>⚙️</span> Cài đặt Kết nối AI
+          Cài đặt Kết nối AI
         </div>
-        <button type="button" className="modalCloseBtn" onClick={onClose}>
+        <button type="button" className="modalCloseBtn" onClick={onClose} aria-label="Đóng">
           ✕
         </button>
       </div>
 
         <div className="modalBody">
           <div className="warning" style={{ margin: "0 0 12px", fontSize: "11px" }}>
-            🔒 <strong>Bảo mật:</strong> Khóa API được lưu trữ cục bộ trên máy tính của bạn và chỉ kết nối trực tiếp đến nhà cung cấp AI khi bạn gửi yêu cầu.
+            <strong>Bảo mật:</strong> Khóa API được lưu trữ cục bộ trên máy tính của bạn và chỉ kết nối trực tiếp đến nhà cung cấp AI khi bạn gửi yêu cầu.
           </div>
 
           <div style={{ marginBottom: 12 }}>
@@ -159,7 +162,7 @@ export function AiSettingsModal({
                 rel="noopener noreferrer"
                 style={{
                   fontSize: "11px",
-                  color: "#0284c7",
+                  color: "#0f3f67",
                   textDecoration: "underline",
                   fontWeight: 600,
                   display: "inline-flex",
@@ -168,7 +171,7 @@ export function AiSettingsModal({
                 }}
                 title={`Mở trang web chính thức của ${aiProvider === "gemini" ? "Google AI Studio" : "OpenAI Platform"} để lấy khóa`}
               >
-                🔗 Lấy API Key {aiProvider === "gemini" ? "Gemini (Miễn phí)" : "OpenAI"} ↗
+                Lấy API Key {aiProvider === "gemini" ? "Gemini (Miễn phí)" : "OpenAI"} ↗
               </a>
             </div>
             <input
@@ -195,7 +198,7 @@ export function AiSettingsModal({
               title="Kết nối API và tải danh sách các mô hình hợp lệ"
               style={{ fontSize: "11.5px", padding: "6px 12px" }}
             >
-              ⚡ Kiểm tra & Lấy model
+              Kiểm tra & Lấy model
             </button>
             <button
               type="button"
@@ -204,7 +207,7 @@ export function AiSettingsModal({
               disabled={busy}
               style={{ fontSize: "11.5px", padding: "6px 14px", fontWeight: 600 }}
             >
-              💾 Lưu cài đặt
+              Lưu cài đặt
             </button>
             <button
               type="button"
@@ -212,7 +215,7 @@ export function AiSettingsModal({
               disabled={busy || !aiApiKey}
               style={{ fontSize: "11.5px", padding: "6px 10px", color: "#b91c1c" }}
             >
-              🗑️ Xóa key
+              Xóa key
             </button>
           </div>
 

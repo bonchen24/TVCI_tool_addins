@@ -29,66 +29,15 @@
           <ExtensionPoint xsi:type="PrimaryCommandSurface">
             <CustomTab id="TabTVCI">
 
-              <!-- NHÓM 1: AI TRỢ LÝ -->
-              <Group id="GroupAi">
-                <Label resid="AiGroup.Label"/>
+              <!-- NHÓM 1: SOẠN THẢO -->
+              <Group id="GroupDrafting">
+                <Label resid="DraftingGroup.Label"/>
                 <Icon>
-                  <bt:Image size="16" resid="Icon.Ai.16"/>
-                  <bt:Image size="32" resid="Icon.Ai.32"/>
-                  <bt:Image size="80" resid="Icon.Ai.80"/>
-                </Icon>
-                <Control xsi:type="Button" id="SmartDraftingButton">
-                  <Label resid="SmartDrafting.Label"/>
-                  <Supertip><Title resid="SmartDrafting.Label"/><Description resid="SmartDrafting.Tooltip"/></Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon.Ai.16"/>
-                    <bt:Image size="32" resid="Icon.Ai.32"/>
-                    <bt:Image size="80" resid="Icon.Ai.80"/>
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>openSmartDraftingDialog</FunctionName></Action>
-                </Control>
-                <Control xsi:type="Button" id="LearnExperienceButton">
-                  <Label resid="LearnExperience.Label"/>
-                  <Supertip><Title resid="LearnExperience.Label"/><Description resid="LearnExperience.Tooltip"/></Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon.Guidance.16"/>
-                    <bt:Image size="32" resid="Icon.Guidance.32"/>
-                    <bt:Image size="80" resid="Icon.Guidance.80"/>
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>openLearnExperienceDialog</FunctionName></Action>
-                </Control>
-                <Control xsi:type="Button" id="KnowledgeButton">
-                  <Label resid="Knowledge.Label"/>
-                  <Supertip><Title resid="Knowledge.Label"/><Description resid="Knowledge.Tooltip"/></Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon.Read.16"/>
-                    <bt:Image size="32" resid="Icon.Read.32"/>
-                    <bt:Image size="80" resid="Icon.Read.80"/>
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>openKnowledgeDialog</FunctionName></Action>
-                </Control>
-                <Control xsi:type="Button" id="SettingsButton">
-                  <Label resid="Settings.Label"/>
-                  <Supertip><Title resid="Settings.Label"/><Description resid="Settings.Tooltip"/></Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon.Brand.16"/>
-                    <bt:Image size="32" resid="Icon.Brand.32"/>
-                    <bt:Image size="80" resid="Icon.Brand.80"/>
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>openSettingsDialog</FunctionName></Action>
-                </Control>
-              </Group>
-
-              <!-- NHÓM 2: VĂN BẢN VÀ BIỂU MẪU -->
-              <Group id="GroupDocument">
-                <Label resid="DocumentGroup.Label"/>
-                <Icon>
-                  <bt:Image size="16" resid="Icon.Proofread.16"/>
-                  <bt:Image size="32" resid="Icon.Proofread.32"/>
-                  <bt:Image size="80" resid="Icon.Proofread.80"/>
+                  <bt:Image size="16" resid="Icon.Drafting.16"/>
+                  <bt:Image size="32" resid="Icon.Drafting.32"/>
+                  <bt:Image size="80" resid="Icon.Drafting.80"/>
                 </Icon>
 
-                <!-- MENU TẠO VĂN BẢN -->
                 <Control xsi:type="Menu" id="CreateDocMenu">
                   <Label resid="CreateDocMenu.Label"/>
                   <Supertip><Title resid="CreateDocMenu.Label"/><Description resid="CreateDocMenu.Tooltip"/></Supertip>
@@ -108,25 +57,15 @@
                       </Icon>
                       <Action xsi:type="ExecuteFunction"><FunctionName>createCongVan</FunctionName></Action>
                     </Item>
-                    <Item id="ItemCreateQuyetDinh">
-                      <Label resid="ItemQuyetDinh.Label"/>
-                      <Supertip><Title resid="ItemQuyetDinh.Label"/><Description resid="ItemQuyetDinh.Tooltip"/></Supertip>
+                    <Item id="ItemCreateToTrinh">
+                      <Label resid="ItemToTrinh.Label"/>
+                      <Supertip><Title resid="ItemToTrinh.Label"/><Description resid="ItemToTrinh.Tooltip"/></Supertip>
                       <Icon>
                         <bt:Image size="16" resid="Icon.Drafting.16"/>
                         <bt:Image size="32" resid="Icon.Drafting.32"/>
                         <bt:Image size="80" resid="Icon.Drafting.80"/>
                       </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>createQuyetDinh</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemCreateThongBao">
-                      <Label resid="ItemThongBao.Label"/>
-                      <Supertip><Title resid="ItemThongBao.Label"/><Description resid="ItemThongBao.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Drafting.16"/>
-                        <bt:Image size="32" resid="Icon.Drafting.32"/>
-                        <bt:Image size="80" resid="Icon.Drafting.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>createThongBao</FunctionName></Action>
+                      <Action xsi:type="ExecuteFunction"><FunctionName>createToTrinh</FunctionName></Action>
                     </Item>
                     <Item id="ItemCreateBaoCao">
                       <Label resid="ItemBaoCao.Label"/>
@@ -138,15 +77,25 @@
                       </Icon>
                       <Action xsi:type="ExecuteFunction"><FunctionName>createBaoCao</FunctionName></Action>
                     </Item>
-                    <Item id="ItemCreateToTrinh">
-                      <Label resid="ItemToTrinh.Label"/>
-                      <Supertip><Title resid="ItemToTrinh.Label"/><Description resid="ItemToTrinh.Tooltip"/></Supertip>
+                    <Item id="ItemCreateThongBao">
+                      <Label resid="ItemThongBao.Label"/>
+                      <Supertip><Title resid="ItemThongBao.Label"/><Description resid="ItemThongBao.Tooltip"/></Supertip>
                       <Icon>
                         <bt:Image size="16" resid="Icon.Drafting.16"/>
                         <bt:Image size="32" resid="Icon.Drafting.32"/>
                         <bt:Image size="80" resid="Icon.Drafting.80"/>
                       </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>createToTrinh</FunctionName></Action>
+                      <Action xsi:type="ExecuteFunction"><FunctionName>createThongBao</FunctionName></Action>
+                    </Item>
+                    <Item id="ItemCreateQuyetDinh">
+                      <Label resid="ItemQuyetDinh.Label"/>
+                      <Supertip><Title resid="ItemQuyetDinh.Label"/><Description resid="ItemQuyetDinh.Tooltip"/></Supertip>
+                      <Icon>
+                        <bt:Image size="16" resid="Icon.Drafting.16"/>
+                        <bt:Image size="32" resid="Icon.Drafting.32"/>
+                        <bt:Image size="80" resid="Icon.Drafting.80"/>
+                      </Icon>
+                      <Action xsi:type="ExecuteFunction"><FunctionName>createQuyetDinh</FunctionName></Action>
                     </Item>
                     <Item id="ItemCreateBienBan">
                       <Label resid="ItemBienBan.Label"/>
@@ -178,69 +127,150 @@
                       </Icon>
                       <Action xsi:type="ExecuteFunction"><FunctionName>createGiayMoi</FunctionName></Action>
                     </Item>
-                    <Item id="ItemCreatePhieu">
-                      <Label resid="ItemPhieu.Label"/>
-                      <Supertip><Title resid="ItemPhieu.Label"/><Description resid="ItemPhieu.Tooltip"/></Supertip>
+                    <Item id="ItemCreateGiayDeNghi">
+                      <Label resid="ItemGiayDeNghi.Label"/>
+                      <Supertip><Title resid="ItemGiayDeNghi.Label"/><Description resid="ItemGiayDeNghi.Tooltip"/></Supertip>
                       <Icon>
                         <bt:Image size="16" resid="Icon.Drafting.16"/>
                         <bt:Image size="32" resid="Icon.Drafting.32"/>
                         <bt:Image size="80" resid="Icon.Drafting.80"/>
                       </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>createPhieu</FunctionName></Action>
+                      <Action xsi:type="ExecuteFunction"><FunctionName>createGiayDeNghi</FunctionName></Action>
                     </Item>
                   </Items>
                 </Control>
 
-                <Control xsi:type="Button" id="TemplateLibraryButton">
-                  <Label resid="TemplateLibrary.Label"/>
-                  <Supertip><Title resid="TemplateLibrary.Label"/><Description resid="TemplateLibrary.Tooltip"/></Supertip>
+                <Control xsi:type="Button" id="SelectTemplateButton">
+                  <Label resid="SelectTemplate.Label"/>
+                  <Supertip><Title resid="SelectTemplate.Label"/><Description resid="SelectTemplate.Tooltip"/></Supertip>
                   <Icon>
                     <bt:Image size="16" resid="Icon.Library.16"/>
                     <bt:Image size="32" resid="Icon.Library.32"/>
                     <bt:Image size="80" resid="Icon.Library.80"/>
                   </Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>openTemplateLibraryDialog</FunctionName></Action>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openTaskpaneTemplates</FunctionName></Action>
                 </Control>
-                <Control xsi:type="Button" id="TemplateWizardButton">
-                  <Label resid="TemplateWizard.Label"/>
-                  <Supertip><Title resid="TemplateWizard.Label"/><Description resid="TemplateWizard.Tooltip"/></Supertip>
+
+                <Control xsi:type="Button" id="SmartDraftingButton">
+                  <Label resid="SmartDrafting.Label"/>
+                  <Supertip><Title resid="SmartDrafting.Label"/><Description resid="SmartDrafting.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Ai.16"/>
+                    <bt:Image size="32" resid="Icon.Ai.32"/>
+                    <bt:Image size="80" resid="Icon.Ai.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openTaskpaneAiDraft</FunctionName></Action>
+                </Control>
+
+                <Control xsi:type="Button" id="DocInfoButton">
+                  <Label resid="DocInfo.Label"/>
+                  <Supertip><Title resid="DocInfo.Label"/><Description resid="DocInfo.Tooltip"/></Supertip>
                   <Icon>
                     <bt:Image size="16" resid="Icon.Builder.16"/>
                     <bt:Image size="32" resid="Icon.Builder.32"/>
                     <bt:Image size="80" resid="Icon.Builder.80"/>
                   </Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>openTemplateWizardDialog</FunctionName></Action>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openTaskpaneInfo</FunctionName></Action>
                 </Control>
-                <Control xsi:type="Menu" id="DocumentToolsMenu">
-                  <Label resid="DocumentToolsMenu.Label"/>
-                  <Supertip><Title resid="DocumentToolsMenu.Label"/><Description resid="DocumentToolsMenu.Tooltip"/></Supertip>
+              </Group>
+
+              <!-- NHÓM 2: HIỆU CHỈNH -->
+              <Group id="GroupRefine">
+                <Label resid="RefineGroup.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.Ai.16"/>
+                  <bt:Image size="32" resid="Icon.Ai.32"/>
+                  <bt:Image size="80" resid="Icon.Ai.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="RefineRewriteButton">
+                  <Label resid="RefineRewrite.Label"/>
+                  <Supertip><Title resid="RefineRewrite.Label"/><Description resid="RefineRewrite.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Ai.16"/>
+                    <bt:Image size="32" resid="Icon.Ai.32"/>
+                    <bt:Image size="80" resid="Icon.Ai.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>refineRewriteCmd</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="RefineToneButton">
+                  <Label resid="RefineTone.Label"/>
+                  <Supertip><Title resid="RefineTone.Label"/><Description resid="RefineTone.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Guidance.16"/>
+                    <bt:Image size="32" resid="Icon.Guidance.32"/>
+                    <bt:Image size="80" resid="Icon.Guidance.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>refineToneCmd</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="RefineShortenButton">
+                  <Label resid="RefineShorten.Label"/>
+                  <Supertip><Title resid="RefineShorten.Label"/><Description resid="RefineShorten.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.FixSpacing.16"/>
+                    <bt:Image size="32" resid="Icon.FixSpacing.32"/>
+                    <bt:Image size="80" resid="Icon.FixSpacing.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>refineShortenCmd</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="RefineExpandButton">
+                  <Label resid="RefineExpand.Label"/>
+                  <Supertip><Title resid="RefineExpand.Label"/><Description resid="RefineExpand.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Appendix.16"/>
+                    <bt:Image size="32" resid="Icon.Appendix.32"/>
+                    <bt:Image size="80" resid="Icon.Appendix.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>refineExpandCmd</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="RefineTermsButton">
+                  <Label resid="RefineTerms.Label"/>
+                  <Supertip><Title resid="RefineTerms.Label"/><Description resid="RefineTerms.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Rule.16"/>
+                    <bt:Image size="32" resid="Icon.Rule.32"/>
+                    <bt:Image size="80" resid="Icon.Rule.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>refineTermsCmd</FunctionName></Action>
+                </Control>
+              </Group>
+
+              <!-- NHÓM 3: KIỂM TRA -->
+              <Group id="GroupCheck">
+                <Label resid="CheckGroup.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.Proofread.16"/>
+                  <bt:Image size="32" resid="Icon.Proofread.32"/>
+                  <bt:Image size="80" resid="Icon.Proofread.80"/>
+                </Icon>
+                <Control xsi:type="Button" id="CheckSpellingButton">
+                  <Label resid="CheckSpelling.Label"/>
+                  <Supertip><Title resid="CheckSpelling.Label"/><Description resid="CheckSpelling.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Read.16"/>
+                    <bt:Image size="32" resid="Icon.Read.32"/>
+                    <bt:Image size="80" resid="Icon.Read.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openTaskpaneSpellcheck</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="CheckFormatButton">
+                  <Label resid="CheckFormat.Label"/>
+                  <Supertip><Title resid="CheckFormat.Label"/><Description resid="CheckFormat.Tooltip"/></Supertip>
                   <Icon>
                     <bt:Image size="16" resid="Icon.Proofread.16"/>
                     <bt:Image size="32" resid="Icon.Proofread.32"/>
                     <bt:Image size="80" resid="Icon.Proofread.80"/>
                   </Icon>
-                  <Items>
-                    <Item id="ItemCheckDocument">
-                      <Label resid="CheckDocument.Label"/>
-                      <Supertip><Title resid="CheckDocument.Label"/><Description resid="CheckDocument.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Proofread.16"/>
-                        <bt:Image size="32" resid="Icon.Proofread.32"/>
-                        <bt:Image size="80" resid="Icon.Proofread.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>openInspectorDialog</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemDocumentSettings">
-                      <Label resid="DocumentSettings.Label"/>
-                      <Supertip><Title resid="DocumentSettings.Label"/><Description resid="DocumentSettings.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Drafting.16"/>
-                        <bt:Image size="32" resid="Icon.Drafting.32"/>
-                        <bt:Image size="80" resid="Icon.Drafting.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>openDocumentSettingsDialog</FunctionName></Action>
-                    </Item>
-                  </Items>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openTaskpaneFormatCheck</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="CheckContentButton">
+                  <Label resid="CheckContent.Label"/>
+                  <Supertip><Title resid="CheckContent.Label"/><Description resid="CheckContent.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Guidance.16"/>
+                    <bt:Image size="32" resid="Icon.Guidance.32"/>
+                    <bt:Image size="80" resid="Icon.Guidance.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openTaskpaneContentCheck</FunctionName></Action>
                 </Control>
                 <Control xsi:type="Button" id="QuickStandardizeButton">
                   <Label resid="QuickStandardize.Label"/>
@@ -252,187 +282,55 @@
                   </Icon>
                   <Action xsi:type="ExecuteFunction"><FunctionName>run1ClickStandardize</FunctionName></Action>
                 </Control>
-                <Control xsi:type="Button" id="RollbackButton">
-                  <Label resid="Rollback.Label"/>
-                  <Supertip><Title resid="Rollback.Label"/><Description resid="Rollback.Tooltip"/></Supertip>
-                  <Icon>
-                    <bt:Image size="16" resid="Icon.Rollback.16"/>
-                    <bt:Image size="32" resid="Icon.Rollback.32"/>
-                    <bt:Image size="80" resid="Icon.Rollback.80"/>
-                  </Icon>
-                  <Action xsi:type="ExecuteFunction"><FunctionName>runRollbackLastAction</FunctionName></Action>
-                </Control>
               </Group>
 
-              <!-- NHÓM 3: CHÈN NHANH -->
-              <Group id="GroupQuickInsert">
-                <Label resid="QuickInsertGroup.Label"/>
+              <!-- NHÓM 4: QUẢN LÝ -->
+              <Group id="GroupManage">
+                <Label resid="ManageGroup.Label"/>
                 <Icon>
-                  <bt:Image size="16" resid="Icon.Drafting.16"/>
-                  <bt:Image size="32" resid="Icon.Drafting.32"/>
-                  <bt:Image size="80" resid="Icon.Drafting.80"/>
+                  <bt:Image size="16" resid="Icon.Brand.16"/>
+                  <bt:Image size="32" resid="Icon.Brand.32"/>
+                  <bt:Image size="80" resid="Icon.Brand.80"/>
                 </Icon>
-                <Control xsi:type="Menu" id="QuickInsertMenu">
-                  <Label resid="QuickInsertMenu.Label"/>
-                  <Supertip><Title resid="QuickInsertMenu.Label"/><Description resid="QuickInsertMenu.Tooltip"/></Supertip>
+                <Control xsi:type="Button" id="TemplateLibraryButton">
+                  <Label resid="TemplateLibrary.Label"/>
+                  <Supertip><Title resid="TemplateLibrary.Label"/><Description resid="TemplateLibrary.Tooltip"/></Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="Icon.Drafting.16"/>
-                    <bt:Image size="32" resid="Icon.Drafting.32"/>
-                    <bt:Image size="80" resid="Icon.Drafting.80"/>
+                    <bt:Image size="16" resid="Icon.Library.16"/>
+                    <bt:Image size="32" resid="Icon.Library.32"/>
+                    <bt:Image size="80" resid="Icon.Library.80"/>
                   </Icon>
-                  <Items>
-                    <Item id="ItemAddressee">
-                      <Label resid="Addressee.Label"/>
-                      <Supertip><Title resid="Addressee.Label"/><Description resid="Addressee.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Addressee.16"/>
-                        <bt:Image size="32" resid="Icon.Addressee.32"/>
-                        <bt:Image size="80" resid="Icon.Addressee.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>insertAddresseeCmd</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemLegalBasis">
-                      <Label resid="LegalBasis.Label"/>
-                      <Supertip><Title resid="LegalBasis.Label"/><Description resid="LegalBasis.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Rule.16"/>
-                        <bt:Image size="32" resid="Icon.Rule.32"/>
-                        <bt:Image size="80" resid="Icon.Rule.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>insertLegalBasisCmd</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemRecipients">
-                      <Label resid="Recipients.Label"/>
-                      <Supertip><Title resid="Recipients.Label"/><Description resid="Recipients.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Recipients.16"/>
-                        <bt:Image size="32" resid="Icon.Recipients.32"/>
-                        <bt:Image size="80" resid="Icon.Recipients.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>insertRecipientsCmd</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemSigner">
-                      <Label resid="Signer.Label"/>
-                      <Supertip><Title resid="Signer.Label"/><Description resid="Signer.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Drafting.16"/>
-                        <bt:Image size="32" resid="Icon.Drafting.32"/>
-                        <bt:Image size="80" resid="Icon.Drafting.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>insertSignerCmd</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemAppendix">
-                      <Label resid="Appendix.Label"/>
-                      <Supertip><Title resid="Appendix.Label"/><Description resid="Appendix.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Appendix.16"/>
-                        <bt:Image size="32" resid="Icon.Appendix.32"/>
-                        <bt:Image size="80" resid="Icon.Appendix.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>insertAppendixCmd</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemOutline">
-                      <Label resid="Outline.Label"/>
-                      <Supertip><Title resid="Outline.Label"/><Description resid="Outline.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.Drafting.16"/>
-                        <bt:Image size="32" resid="Icon.Drafting.32"/>
-                        <bt:Image size="80" resid="Icon.Drafting.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>insertOutlineCmd</FunctionName></Action>
-                    </Item>
-                  </Items>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openTemplateLibraryDialog</FunctionName></Action>
                 </Control>
-              </Group>
-
-              <!-- NHÓM 4: TRANG VÀ CÔNG CỤ -->
-              <Group id="GroupLayout">
-                <Label resid="PageLayoutGroup.Label"/>
-                <Icon>
-                  <bt:Image size="16" resid="Icon.A4Margins.16"/>
-                  <bt:Image size="32" resid="Icon.A4Margins.32"/>
-                  <bt:Image size="80" resid="Icon.A4Margins.80"/>
-                </Icon>
-                <Control xsi:type="Menu" id="PageLayoutMenu">
-                  <Label resid="PageLayoutMenu.Label"/>
-                  <Supertip><Title resid="PageLayoutMenu.Label"/><Description resid="PageLayoutMenu.Tooltip"/></Supertip>
+                <Control xsi:type="Button" id="SaveToSystemButton">
+                  <Label resid="SaveToSystem.Label"/>
+                  <Supertip><Title resid="SaveToSystem.Label"/><Description resid="SaveToSystem.Tooltip"/></Supertip>
                   <Icon>
-                    <bt:Image size="16" resid="Icon.PageNumbers.16"/>
-                    <bt:Image size="32" resid="Icon.PageNumbers.32"/>
-                    <bt:Image size="80" resid="Icon.PageNumbers.80"/>
+                    <bt:Image size="16" resid="Icon.A4Margins.16"/>
+                    <bt:Image size="32" resid="Icon.A4Margins.32"/>
+                    <bt:Image size="80" resid="Icon.A4Margins.80"/>
                   </Icon>
-                  <Items>
-                    <Item id="ItemStandardA4">
-                      <Label resid="ItemStandardA4.Label"/>
-                      <Supertip><Title resid="ItemStandardA4.Label"/><Description resid="ItemStandardA4.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.A4Margins.16"/>
-                        <bt:Image size="32" resid="Icon.A4Margins.32"/>
-                        <bt:Image size="80" resid="Icon.A4Margins.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>applyA4Margins</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemToggleOrientation">
-                      <Label resid="ItemToggleOrientation.Label"/>
-                      <Supertip><Title resid="ItemToggleOrientation.Label"/><Description resid="ItemToggleOrientation.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.A4Margins.16"/>
-                        <bt:Image size="32" resid="Icon.A4Margins.32"/>
-                        <bt:Image size="80" resid="Icon.A4Margins.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>toggleOrientationCmd</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemConvertUnicode">
-                      <Label resid="ConvertUnicode.Label"/>
-                      <Supertip><Title resid="ConvertUnicode.Label"/><Description resid="ConvertUnicode.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.ConvertUnicode.16"/>
-                        <bt:Image size="32" resid="Icon.ConvertUnicode.32"/>
-                        <bt:Image size="80" resid="Icon.ConvertUnicode.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>convertSelectionToUnicode</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemCleanExtraSpaces">
-                      <Label resid="CleanExtraSpaces.Label"/>
-                      <Supertip><Title resid="CleanExtraSpaces.Label"/><Description resid="CleanExtraSpaces.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.FixSpacing.16"/>
-                        <bt:Image size="32" resid="Icon.FixSpacing.32"/>
-                        <bt:Image size="80" resid="Icon.FixSpacing.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>cleanExtraSpacesCmd</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemPageNumbers">
-                      <Label resid="PageNumbers.Label"/>
-                      <Supertip><Title resid="PageNumbers.Label"/><Description resid="PageNumbers.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.PageNumbers.16"/>
-                        <bt:Image size="32" resid="Icon.PageNumbers.32"/>
-                        <bt:Image size="80" resid="Icon.PageNumbers.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>togglePageNumbers</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemFixTable">
-                      <Label resid="FixTableOverflow.Label"/>
-                      <Supertip><Title resid="FixTableOverflow.Label"/><Description resid="FixTableOverflow.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.TableFit.16"/>
-                        <bt:Image size="32" resid="Icon.TableFit.32"/>
-                        <bt:Image size="80" resid="Icon.TableFit.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>autoFitTableToWindow</FunctionName></Action>
-                    </Item>
-                    <Item id="ItemDeleteBlankPages">
-                      <Label resid="DeleteBlankPages.Label"/>
-                      <Supertip><Title resid="DeleteBlankPages.Label"/><Description resid="DeleteBlankPages.Tooltip"/></Supertip>
-                      <Icon>
-                        <bt:Image size="16" resid="Icon.DeleteBlankPages.16"/>
-                        <bt:Image size="32" resid="Icon.DeleteBlankPages.32"/>
-                        <bt:Image size="80" resid="Icon.DeleteBlankPages.80"/>
-                      </Icon>
-                      <Action xsi:type="ExecuteFunction"><FunctionName>cleanBlankPagesSafe</FunctionName></Action>
-                    </Item>
-                  </Items>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>saveDocumentToSystemCmd</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="OpenWebAppButton">
+                  <Label resid="OpenWebApp.Label"/>
+                  <Supertip><Title resid="OpenWebApp.Label"/><Description resid="OpenWebApp.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Read.16"/>
+                    <bt:Image size="32" resid="Icon.Read.32"/>
+                    <bt:Image size="80" resid="Icon.Read.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openWebAppCmd</FunctionName></Action>
+                </Control>
+                <Control xsi:type="Button" id="SettingsButton">
+                  <Label resid="Settings.Label"/>
+                  <Supertip><Title resid="Settings.Label"/><Description resid="Settings.Tooltip"/></Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.Brand.16"/>
+                    <bt:Image size="32" resid="Icon.Brand.32"/>
+                    <bt:Image size="80" resid="Icon.Brand.80"/>
+                  </Icon>
+                  <Action xsi:type="ExecuteFunction"><FunctionName>openTaskpaneSettings</FunctionName></Action>
                 </Control>
               </Group>
 
@@ -509,96 +407,74 @@
         <bt:Url id="Commands.Url" DefaultValue="https://localhost:38473/commands.html"/>
       </bt:Urls>
       <bt:ShortStrings>
-        <bt:String id="Tab.Label" DefaultValue="TVCI"/>
-        <bt:String id="DocumentGroup.Label" DefaultValue="Văn bản và biểu mẫu"/>
-        <bt:String id="QuickInsertGroup.Label" DefaultValue="Chèn nhanh"/>
-        <bt:String id="PageLayoutGroup.Label" DefaultValue="Trang và công cụ"/>
-        <bt:String id="AiGroup.Label" DefaultValue="AI trợ lý"/>
+        <bt:String id="Tab.Label" DefaultValue="Văn bản và Thể chế"/>
+        <bt:String id="DraftingGroup.Label" DefaultValue="Soạn thảo"/>
+        <bt:String id="RefineGroup.Label" DefaultValue="Hiệu chỉnh"/>
+        <bt:String id="CheckGroup.Label" DefaultValue="Kiểm tra"/>
+        <bt:String id="ManageGroup.Label" DefaultValue="Quản lý"/>
 
-        <bt:String id="CreateDocMenu.Label" DefaultValue="Tạo văn bản"/>
+        <bt:String id="CreateDocMenu.Label" DefaultValue="Tạo văn bản mới"/>
         <bt:String id="ItemCongVan.Label" DefaultValue="Công văn"/>
-        <bt:String id="ItemQuyetDinh.Label" DefaultValue="Quyết định"/>
-        <bt:String id="ItemThongBao.Label" DefaultValue="Thông báo"/>
         <bt:String id="ItemToTrinh.Label" DefaultValue="Tờ trình"/>
         <bt:String id="ItemBaoCao.Label" DefaultValue="Báo cáo"/>
-        <bt:String id="ItemKeHoach.Label" DefaultValue="Kế hoạch"/>
+        <bt:String id="ItemThongBao.Label" DefaultValue="Thông báo"/>
+        <bt:String id="ItemQuyetDinh.Label" DefaultValue="Quyết định"/>
         <bt:String id="ItemBienBan.Label" DefaultValue="Biên bản"/>
+        <bt:String id="ItemKeHoach.Label" DefaultValue="Kế hoạch"/>
         <bt:String id="ItemGiayMoi.Label" DefaultValue="Giấy mời"/>
-        <bt:String id="ItemPhieu.Label" DefaultValue="Phiếu"/>
+        <bt:String id="ItemGiayDeNghi.Label" DefaultValue="Giấy đề nghị"/>
+
+        <bt:String id="SelectTemplate.Label" DefaultValue="Chọn biểu mẫu"/>
+        <bt:String id="SmartDrafting.Label" DefaultValue="Soạn thảo bằng AI"/>
+        <bt:String id="DocInfo.Label" DefaultValue="Nhập thông tin văn bản"/>
+
+        <bt:String id="RefineRewrite.Label" DefaultValue="Viết lại nội dung"/>
+        <bt:String id="RefineTone.Label" DefaultValue="Điều chỉnh văn phong"/>
+        <bt:String id="RefineShorten.Label" DefaultValue="Rút gọn nội dung"/>
+        <bt:String id="RefineExpand.Label" DefaultValue="Mở rộng nội dung"/>
+        <bt:String id="RefineTerms.Label" DefaultValue="Chuẩn hóa thuật ngữ"/>
+
+        <bt:String id="CheckSpelling.Label" DefaultValue="Kiểm tra chính tả"/>
+        <bt:String id="CheckFormat.Label" DefaultValue="Kiểm tra thể thức"/>
+        <bt:String id="CheckContent.Label" DefaultValue="Kiểm tra nội dung"/>
+        <bt:String id="QuickStandardize.Label" DefaultValue="Chuẩn hóa văn bản"/>
 
         <bt:String id="TemplateLibrary.Label" DefaultValue="Kho biểu mẫu"/>
-        <bt:String id="TemplateWizard.Label" DefaultValue="Tạo biểu mẫu"/>
-
-        <bt:String id="DocumentSettings.Label" DefaultValue="Cấu hình văn bản"/>
-        <bt:String id="CheckDocument.Label" DefaultValue="Kiểm tra văn bản"/>
-        <bt:String id="DocumentToolsMenu.Label" DefaultValue="Kiểm tra &amp; cấu hình"/>
-        <bt:String id="QuickStandardize.Label" DefaultValue="Chuẩn hóa nhanh"/>
-        <bt:String id="Rollback.Label" DefaultValue="Hoàn tác chuẩn hóa"/>
-
-        <bt:String id="QuickInsertMenu.Label" DefaultValue="Chèn nhanh"/>
-        <bt:String id="Addressee.Label" DefaultValue="Kính gửi"/>
-        <bt:String id="LegalBasis.Label" DefaultValue="Căn cứ"/>
-        <bt:String id="Recipients.Label" DefaultValue="Nơi nhận"/>
-        <bt:String id="Signer.Label" DefaultValue="Người ký"/>
-        <bt:String id="Appendix.Label" DefaultValue="Phụ lục"/>
-        <bt:String id="Outline.Label" DefaultValue="Đề mục"/>
-
-        <bt:String id="ItemStandardA4.Label" DefaultValue="Khổ lề A4"/>
-        <bt:String id="ItemToggleOrientation.Label" DefaultValue="Hướng trang"/>
-        <bt:String id="PageLayoutMenu.Label" DefaultValue="Bố cục trang"/>
-        <bt:String id="ConvertUnicode.Label" DefaultValue="Chuyển Unicode"/>
-        <bt:String id="CleanExtraSpaces.Label" DefaultValue="Dọn khoảng trắng"/>
-        <bt:String id="PageNumbers.Label" DefaultValue="Số trang"/>
-        <bt:String id="FixTableOverflow.Label" DefaultValue="Co bảng vừa trang"/>
-        <bt:String id="DeleteBlankPages.Label" DefaultValue="Xóa trang trắng"/>
-
-        <bt:String id="SmartDrafting.Label" DefaultValue="Soạn thảo AI"/>
-        <bt:String id="LearnExperience.Label" DefaultValue="Tạo kinh nghiệm"/>
-        <bt:String id="Knowledge.Label" DefaultValue="Kho tri thức"/>
-        <bt:String id="Settings.Label" DefaultValue="Cài đặt AI"/>
+        <bt:String id="SaveToSystem.Label" DefaultValue="Lưu văn bản lên hệ thống"/>
+        <bt:String id="OpenWebApp.Label" DefaultValue="Mở Web App"/>
+        <bt:String id="Settings.Label" DefaultValue="Thiết lập"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="CreateDocMenu.Tooltip" DefaultValue="Chọn loại văn bản hành chính để tạo khung chuẩn."/>
+        <bt:String id="CreateDocMenu.Tooltip" DefaultValue="Tạo nhanh văn bản mới theo loại văn bản hành chính chuẩn Nghị định 30."/>
         <bt:String id="ItemCongVan.Tooltip" DefaultValue="Tạo văn bản thể thức Công văn chuẩn Nghị định 30."/>
-        <bt:String id="ItemQuyetDinh.Tooltip" DefaultValue="Tạo khung văn bản Quyết định ban hành / cá biệt."/>
-        <bt:String id="ItemThongBao.Tooltip" DefaultValue="Tạo văn bản Thông báo nội bộ hoặc ngoài đơn vị."/>
         <bt:String id="ItemToTrinh.Tooltip" DefaultValue="Tạo khung văn bản Tờ trình cấp trên phê duyệt."/>
         <bt:String id="ItemBaoCao.Tooltip" DefaultValue="Tạo khung Báo cáo công tác chuyên môn."/>
-        <bt:String id="ItemKeHoach.Tooltip" DefaultValue="Tạo khung Kế hoạch triển khai công việc."/>
+        <bt:String id="ItemThongBao.Tooltip" DefaultValue="Tạo văn bản Thông báo nội bộ hoặc ngoài đơn vị."/>
+        <bt:String id="ItemQuyetDinh.Tooltip" DefaultValue="Tạo khung văn bản Quyết định ban hành / cá biệt."/>
         <bt:String id="ItemBienBan.Tooltip" DefaultValue="Tạo Biên bản cuộc họp hoặc biên bản hiện trường."/>
+        <bt:String id="ItemKeHoach.Tooltip" DefaultValue="Tạo khung Kế hoạch triển khai công việc."/>
         <bt:String id="ItemGiayMoi.Tooltip" DefaultValue="Tạo Giấy mời / Thư mời họp trang trọng."/>
-        <bt:String id="ItemPhieu.Tooltip" DefaultValue="Tạo mẫu Phiếu yêu cầu / đề nghị thử nghiệm."/>
-        <bt:String id="ItemStandardA4.Tooltip" DefaultValue="Thiết lập lề trang A4 chuẩn (20-20-30-15 mm) theo NĐ30."/>
-        <bt:String id="ItemToggleOrientation.Tooltip" DefaultValue="Chuyển hướng trang dọc hoặc ngang."/>
-        <bt:String id="ConvertUnicode.Tooltip" DefaultValue="Đổi vùng chọn từ TCVN3 hoặc VNI sang Unicode."/>
-        <bt:String id="CleanExtraSpaces.Tooltip" DefaultValue="Dọn khoảng trắng, ngắt dòng thủ công và dấu câu trong vùng chọn."/>
+        <bt:String id="ItemGiayDeNghi.Tooltip" DefaultValue="Tạo Giấy đề nghị chuẩn thể thức hành chính."/>
 
-        <bt:String id="TemplateLibrary.Tooltip" DefaultValue="Mở Kho biểu mẫu để tìm và chọn mẫu."/>
-        <bt:String id="TemplateWizard.Tooltip" DefaultValue="Tạo và lưu biểu mẫu mới từ tài liệu hiện tại."/>
+        <bt:String id="SelectTemplate.Tooltip" DefaultValue="Mở danh mục biểu mẫu trong Task Pane để chọn và áp dụng."/>
+        <bt:String id="SmartDrafting.Tooltip" DefaultValue="Mở Trợ lý AI soạn thảo văn bản theo quy trình 7 bước."/>
+        <bt:String id="DocInfo.Tooltip" DefaultValue="Nhập và đồng bộ thông tin văn bản với Content Controls trong Word."/>
 
-        <bt:String id="DocumentSettings.Tooltip" DefaultValue="Mở hộp thoại cấu hình thể thức, căn lề, cơ quan ban hành và người ký."/>
-        <bt:String id="CheckDocument.Tooltip" DefaultValue="Mở hộp thoại kiểm tra và đánh giá thể thức 4 trạng thái theo NĐ30."/>
-        <bt:String id="DocumentToolsMenu.Tooltip" DefaultValue="Kiểm tra thể thức hoặc cấu hình văn bản."/>
-        <bt:String id="QuickStandardize.Tooltip" DefaultValue="Tự động căn lề A4 và sửa toàn bộ lỗi thể thức an toàn trong 1-click."/>
-        <bt:String id="Rollback.Tooltip" DefaultValue="Khôi phục thay đổi mới nhất do luồng chuẩn hóa của tiện ích TVCI thực hiện."/>
+        <bt:String id="RefineRewrite.Tooltip" DefaultValue="Viết lại đoạn văn đang chọn mạch lạc và chuẩn mực hơn."/>
+        <bt:String id="RefineTone.Tooltip" DefaultValue="Điều chỉnh văn phong hành chính, trang trọng hoặc súc tích."/>
+        <bt:String id="RefineShorten.Tooltip" DefaultValue="Rút gọn đoạn văn đang chọn nhưng giữ đủ ý chính."/>
+        <bt:String id="RefineExpand.Tooltip" DefaultValue="Mở rộng, bổ sung lập luận và chi tiết cho đoạn văn đang chọn."/>
+        <bt:String id="RefineTerms.Tooltip" DefaultValue="Chuẩn hóa thuật ngữ hành chính và chuyên ngành."/>
 
-        <bt:String id="QuickInsertMenu.Tooltip" DefaultValue="Chèn nhanh thành phần thể thức văn bản."/>
-        <bt:String id="Addressee.Tooltip" DefaultValue="Chèn nhanh khối Kính gửi chuẩn quy cách hành chính."/>
-        <bt:String id="LegalBasis.Tooltip" DefaultValue="Chèn căn cứ pháp lý in nghiêng có dấu chấm phẩy."/>
-        <bt:String id="Recipients.Tooltip" DefaultValue="Chèn khối Nơi nhận đúng quy chuẩn thể thức."/>
-        <bt:String id="Signer.Tooltip" DefaultValue="Chèn chức vụ và họ tên người ký văn bản."/>
-        <bt:String id="Appendix.Tooltip" DefaultValue="Chèn phụ lục và bảng danh mục đính kèm."/>
-        <bt:String id="Outline.Tooltip" DefaultValue="Chèn cấu trúc đề mục I, 1, a, - chuẩn thể thức."/>
+        <bt:String id="CheckSpelling.Tooltip" DefaultValue="Kiểm tra chính tả tiếng Việt theo từ điển và quy tắc ngữ cảnh."/>
+        <bt:String id="CheckFormat.Tooltip" DefaultValue="Kiểm tra thể thức văn bản hành chính theo Nghị định 30/2020/NĐ-CP."/>
+        <bt:String id="CheckContent.Tooltip" DefaultValue="Kiểm tra nội dung, diễn đạt và tính logic của văn bản."/>
+        <bt:String id="QuickStandardize.Tooltip" DefaultValue="Tự động căn lề A4 và chuẩn hóa các lỗi thể thức an toàn."/>
 
-        <bt:String id="PageLayoutMenu.Tooltip" DefaultValue="Khổ giấy, hướng trang, số trang và bảng."/>
-        <bt:String id="PageNumbers.Tooltip" DefaultValue="Đánh số trang góc trên giữa theo Nghị định 30."/>
-        <bt:String id="FixTableOverflow.Tooltip" DefaultValue="Co bảng vừa khít chiều rộng trang Word."/>
-        <bt:String id="DeleteBlankPages.Tooltip" DefaultValue="Xóa các trang trắng và dòng ngắt thừa ở cuối văn bản."/>
-
-        <bt:String id="SmartDrafting.Tooltip" DefaultValue="Mở hộp thoại soạn thảo với TVCI AI."/>
-        <bt:String id="LearnExperience.Tooltip" DefaultValue="Học kinh nghiệm và mẫu câu từ văn bản hoàn thiện."/>
-        <bt:String id="Knowledge.Tooltip" DefaultValue="Mở Kho tri thức về quy chế, kinh nghiệm và mẫu câu."/>
-        <bt:String id="Settings.Tooltip" DefaultValue="Cấu hình kết nối và tùy chọn AI."/>
+        <bt:String id="TemplateLibrary.Tooltip" DefaultValue="Mở Kho biểu mẫu để tìm kiếm, lọc và quản lý mẫu."/>
+        <bt:String id="SaveToSystem.Tooltip" DefaultValue="Lưu hoặc đồng bộ văn bản hiện tại lên hệ thống Web App."/>
+        <bt:String id="OpenWebApp.Tooltip" DefaultValue="Mở ứng dụng Web Văn bản và Thể chế trên trình duyệt."/>
+        <bt:String id="Settings.Tooltip" DefaultValue="Thiết lập đơn vị mặc định, AI cá nhân, từ điển và kết nối Web App."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

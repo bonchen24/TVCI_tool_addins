@@ -1,6 +1,17 @@
 import { ADMINISTRATIVE_AI_RULES } from "./administrative-rules";
 
-export type WritingStyleId = "administrative" | "formal" | "concise" | "clear" | "persuasive" | "neutral" | "preserve";
+export type WritingStyleId =
+  | "administrative"
+  | "formal"
+  | "scientific"
+  | "concise"
+  | "executive"
+  | "internal"
+  | "custom"
+  | "clear"
+  | "persuasive"
+  | "neutral"
+  | "preserve";
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -14,6 +25,10 @@ export interface WritingStylePreset {
 }
 
 export const WRITING_STYLES: WritingStylePreset[] = [
+  { id: "scientific", label: "Khoa học, kỹ thuật", instruction: "Viết chính xác về thuật ngữ khoa học, kỹ thuật, số liệu và lập luận logic." },
+  { id: "executive", label: "Báo cáo lãnh đạo", instruction: "Trình bày trọng tâm, nêu rõ kết quả, vấn đề tồn tại và kiến nghị để lãnh đạo ra quyết định nhanh." },
+  { id: "internal", label: "Trao đổi nội bộ", instruction: "Rõ ràng, phối hợp cụ thể, lịch sự và thực tế giữa các phòng ban nội bộ." },
+  { id: "custom", label: "Phong cách tùy chỉnh", instruction: "Tuân theo chỉ dẫn phong cách riêng do người dùng mô tả." },
   { id: "administrative", label: "Hành chính", instruction: "Viết theo văn phong hành chính, công vụ: chính xác, rõ ràng, khách quan, khuôn mẫu và phù hợp văn bản cơ quan." },
   { id: "formal", label: "Trang trọng", instruction: "Viết trang trọng, lịch sự, chuẩn mực nhưng không sáo rỗng." },
   { id: "concise", label: "Ngắn gọn", instruction: "Rút gọn câu chữ, ưu tiên trực tiếp và súc tích nhưng không làm mất dữ kiện." },

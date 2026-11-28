@@ -22,6 +22,10 @@ export interface TemplatesPanelProps {
   onGoToConvert: () => void;
 }
 
+function formatOrganizationLabel(org: string): string {
+  return org === "DANG" ? "Đảng" : org;
+}
+
 export function TemplatesPanel({
   templates,
   activeTemplateId,
@@ -53,6 +57,8 @@ export function TemplatesPanel({
     });
   }, [selectable, keyword, orgFilter, typeFilter]);
 
+  const hasActiveFilter = Boolean(keyword.trim() || orgFilter !== "all" || typeFilter !== "all");
+
   return (
     <section className="taskpanePanel" aria-label="Danh mục biểu mẫu">
       <div className="tpSectionHeader">
@@ -61,7 +67,7 @@ export function TemplatesPanel({
           <p className="tpSubtitle">Tìm kiếm không dấu, tạo văn bản hoặc điền thông tin.</p>
         </div>
         <button type="button" className="tpBtn tpBtnSecondary" onClick={onGoToConvert} disabled={busy}>
-          Chuyển đổi văn bản
+          Chuyển đổi
         </button>
       </div>
 
@@ -83,7 +89,7 @@ export function TemplatesPanel({
           >
             <option value="all">Tất cả đơn vị</option>
             {orgs.map((org) => (
-              <option key={org} value={org}>{org}</option>
+              <option key={org} value={org}>{formatOrganizationLabel(org)}</option>
             ))}
           </select>
           <select
@@ -97,6 +103,22 @@ export function TemplatesPanel({
               <option key={dt} value={dt}>{dt}</option>
             ))}
           </select>
+        </div>
+        <div className="tpFilterSummary">
+          <span>{filtered.length}/{selectable.length} biểu mẫu</span>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              className="tpLinkBtn"
+              onClick={() => {
+                setKeyword("");
+                setOrgFilter("all");
+                setTypeFilter("all");
+              }}
+            >
+              Xóa bộ lọc
+            </button>
+          )}
         </div>
       </div>
 
@@ -116,7 +138,7 @@ export function TemplatesPanel({
                   </span>
                 </div>
                 <div className="tpCardMeta">
-                  {tpl.organization} · {tpl.documentType}
+                  {formatOrganizationLabel(tpl.organization)} · {tpl.documentType}
                   {tpl.symbolHint ? ` · ${tpl.symbolHint}` : ""}
                 </div>
                 <div className="tpCardActions">

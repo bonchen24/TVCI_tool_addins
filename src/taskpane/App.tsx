@@ -16,7 +16,7 @@ import { distinctTemplateValues, isOfficialTemplateVerified, isTemplateSelectabl
 import { deleteUserTemplate, getUserTemplateData, listUserTemplates, saveUserTemplate } from "../templates/storage";
 import { makeUserTemplateRecord, updateUserTemplateRecord, type UserTemplateUpdateInput } from "../templates/user-template";
 import { insertTemplate } from "../word/template.service";
-import { addContentControlAtSelection, addContentControlAroundFirstMatch, listTaggedContentControls, setContentControlText, setMultipleContentControlTexts } from "../word/content-control.service";
+import { addContentControlAtSelection, addContentControlAroundFirstMatch, listTaggedContentControls, readTaggedContentControls, setContentControlText, setMultipleContentControlTexts } from "../word/content-control.service";
 import { exportCurrentDocumentAsDocx } from "../word/document-export.service";
 import { CONTENT_CONTROL_FIELDS } from "../content-controls/field-map";
 import { requestAiPromptDirect, type AiProviderName } from "../ai/direct-client";
@@ -56,7 +56,12 @@ import { describeTemplateFormSync, mergeAcceptedTemplateFormSuggestions } from "
 import { TemplateWizardModal } from "./components/TemplateWizardModal";
 import { evaluateDocumentRules } from "../rules/document-evaluator";
 import type { DocumentEvaluationSummary } from "../rules/models";
-import { getSuggestedQuickPrompts, buildAugmentedAiPrompt } from "../ai/contextual-pipeline";
+import {
+  getSuggestedQuickPrompts,
+  buildAugmentedAiPrompt,
+  buildContextualSelectionPrompt,
+  type ContextualSelectionActionId,
+} from "../ai/contextual-pipeline";
 import { buildTemplateApplyPlan, type TemplateApplyAction, type TemplateApplyPlan } from "../ai/apply-plan";
 import { getAllKnowledgeRecords, saveCustomKnowledgeRecord, deleteCustomKnowledgeRecord } from "../knowledge/storage";
 import type { KnowledgeRecord } from "../knowledge/models";
@@ -73,6 +78,9 @@ import { KnowledgeModal } from "./components/KnowledgeModal";
 import { TemplateFormModal } from "./components/TemplateFormModal";
 import { SmartDraftingModal } from "./components/SmartDraftingModal";
 import { LearnExperienceModal } from "./components/LearnExperienceModal";
+import { TaskpaneNav, type TaskpaneTabId } from "./components/TaskpaneNav";
+import { TemplatesPanel, SettingsPanel } from "./components/TaskpanePanels";
+import { CheckPanel, type CheckSubTab } from "./components/CheckPanel";
 import { openOfficeDialog } from "../commands/dialog";
 import { SmartDraftDialogBridge } from "../commands/smart-draft-bridge";
 import {
@@ -253,9 +261,11 @@ export default function App() {
   const [activeModal, setActiveModal] = useState<ActiveModalType>(() => {
     return isDialog ? getInitialDialogModal() : "none";
   });
+  const [activeTaskpaneTab, setActiveTaskpaneTab] = useState<TaskpaneTabId>("ai");
+  const [checkSubTab, setCheckSubTab] = useState<CheckSubTab>("format");
   const [documentSettings, setDocumentSettings] = useState<DocumentSettings>(() => loadSavedSettings());
   const [templateLibraryFilter, setTemplateLibraryFilter] = useState<"all" | "recent" | "favorite">("all");
-  const [status, setStatus] = useState("Sẵn sàng");
+  const [status, setStatus] = useState("");
   const [selection, setSelection] = useState("");
   const [issues, setIssues] = useState<ValidationIssue[]>([]);
   const [evaluationSummary, setEvaluationSummary] = useState<DocumentEvaluationSummary | null>(null);
@@ -450,6 +460,50 @@ export default function App() {
     }
   }, [chatHistory, aiPreview]);
 
+  useEffect(() => {
+    const consumeTaskpaneCommand = (raw: string | null) => {
+      if (!raw) return;
+      try {
+        const cmd = JSON.parse(raw) as {
+          tab?: TaskpaneTabId;
+          subTab?: string;
+          contextualAction?: ContextualSelectionActionId;
+          ts?: number;
+        };
+        if (cmd.tab && ["templates", "info", "ai", "check", "settings"].includes(cmd.tab)) {
+          setActiveTaskpaneTab(cmd.tab);
+        }
+        if (cmd.subTab === "spelling") setCheckSubTab("spelling");
+        else if (cmd.subTab === "format" || cmd.subTab === "content") setCheckSubTab("format");
+        if (cmd.contextualAction) {
+          void (async () => {
+            try {
+              const sel = (await readSelection()).trim();
+              if (!sel) {
+                setStatus("Hãy bôi đen đoạn văn bản trong Word trước khi thực hiện hiệu chỉnh.");
+                return;
+              }
+              const prompt = buildContextualSelectionPrompt(cmd.contextualAction!, sel);
+              await handleSendChat(prompt, undefined, undefined, sel);
+            } catch (err) {
+              setStatus(err instanceof Error ? err.message : String(err));
+            }
+          })();
+        }
+      } catch {}
+    };
+    try {
+      consumeTaskpaneCommand(localStorage.getItem("tvci_taskpane_command"));
+    } catch {}
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "tvci_taskpane_command") {
+        consumeTaskpaneCommand(event.newValue);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
   const initialPagePreset = getPageNumberPreset(ruleProfileId);
   const [tableRows, setTableRows] = useState(3);
   const [tableColumns, setTableColumns] = useState(3);
@@ -595,7 +649,7 @@ export default function App() {
     includeHidden: showHiddenTemplates,
   }), [allTemplates, templateOrg, templateType, templateQuery, showHiddenTemplates]);
   const templateEmptyMessage = !TEMPLATE_CATALOG.some(isOfficialTemplateVerified) && !templateQuery.trim()
-    ? "Hiện chưa có biểu mẫu chính thức nào được xác minh nguồn canonical. Các biểu mẫu chưa có nguồn chuẩn đã bị khóa khỏi danh sách sử dụng."
+    ? "Hiện chưa có biểu mẫu chính thức nào được xác minh nguồn chuẩn."
     : templateQuery.trim()
       ? "Không tìm thấy biểu mẫu phù hợp với từ khóa hoặc bộ lọc."
       : "Không tìm thấy biểu mẫu phù hợp.";
@@ -1053,6 +1107,17 @@ export default function App() {
     const hint = errors.length ? ` (còn ${errors.length} trường chưa nhập có thể sửa trực tiếp trên Word)` : "";
     setStatus(`Đã chèn mẫu và điền dữ liệu thành công cho "${template.name}"!${hint}`);
     sendDebug(`handleInsertTemplateAndFill succeeded: ${template.name}`);
+  });
+
+  const handleSyncFromWord = () => run(async () => {
+    const wordValues = await readTaggedContentControls();
+    const entries = Object.entries(wordValues).filter(([, v]) => Boolean(v?.trim()));
+    if (entries.length === 0) {
+      setStatus("Không tìm thấy trường Content Control có dữ liệu trong tài liệu Word.");
+      return;
+    }
+    setTemplateFormValues((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
+    setStatus(`Đã đồng bộ ${entries.length} trường từ tài liệu Word.`);
   });
 
   const handleApplyDraftDirectToTemplate = (template?: TemplateRecord) => run(async () => {
@@ -2057,33 +2122,163 @@ export default function App() {
   }
 
   return (
-    <main className="aiTaskpaneContainer" role="main" aria-label="TVCI AI Chatbot">
+    <main className="aiTaskpaneContainer" role="main" aria-label="Văn bản và Thể chế">
+      <TaskpaneNav
+        activeTab={activeTaskpaneTab}
+        onSelectTab={setActiveTaskpaneTab}
+        issueCount={issues.length}
+      />
       {status && (
-        <div
-          className="appStatusBanner"
-          aria-live="polite"
-          style={{
-            padding: "3px 6px",
-            background: "#eff6ff",
-            borderBottom: "1px solid #bfdbfe",
-            color: "#1e40af",
-            fontSize: "9px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span>{status}</span>
+        <div className="appStatusBanner" role="status" aria-live="polite">
+          <span className="appStatusText">{status}</span>
           <button
             type="button"
+            className="appStatusCloseBtn"
             onClick={() => setStatus("")}
-            style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", fontSize: "12px", lineHeight: 1 }}
             aria-label="Đóng thông báo"
           >
             ✕
           </button>
         </div>
       )}
+      {activeTaskpaneTab === "templates" && (
+        <TemplatesPanel
+          templates={allTemplates}
+          activeTemplateId={activeFormTemplate?.id}
+          busy={busy}
+          onCreateFromTemplate={(tpl) => {
+            void handleInsertTemplateBlank(tpl);
+          }}
+          onOpenFormForTemplate={(tpl) => {
+            handleOpenTemplateForm(tpl);
+            setActiveTaskpaneTab("info");
+          }}
+          onGoToConvert={() => {
+            setCheckSubTab("convert");
+            setActiveTaskpaneTab("check");
+          }}
+        />
+      )}
+
+      {activeTaskpaneTab === "info" && (
+        <section className="taskpanePanel" aria-label="Thông tin văn bản">
+          <div className="tpSectionHeader">
+            <div>
+              <h2 className="tpTitle">Thông tin văn bản</h2>
+              <p className="tpSubtitle">
+                {activeFormTemplate
+                  ? `Đang dùng mẫu: ${activeFormTemplate.name}`
+                  : "Chọn biểu mẫu để nhập và đồng bộ trường thông tin với Word."}
+              </p>
+            </div>
+          </div>
+          {!activeFormTemplate ? (
+            <div className="tpCard">
+              <div className="tpCardMeta">Chưa chọn biểu mẫu nào cho tài liệu hiện tại.</div>
+              <div className="tpCardActions">
+                <button
+                  type="button"
+                  className="tpBtn tpBtnPrimary"
+                  onClick={() => setActiveTaskpaneTab("templates")}
+                >
+                  Chọn biểu mẫu
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="tpCard">
+              <div className="tpCardMeta">
+                Biểu mẫu: <strong>{activeFormTemplate.name}</strong> ({activeFormTemplate.organization === "DANG" ? "Đảng" : activeFormTemplate.organization})
+              </div>
+              <div className="tpCardActions">
+                <button
+                  type="button"
+                  className="tpBtn tpBtnPrimary"
+                  onClick={() => handleOpenTemplateForm(activeFormTemplate)}
+                >
+                  Mở biểu mẫu nhập liệu
+                </button>
+                <button
+                  type="button"
+                  className="tpBtn tpBtnSecondary"
+                  onClick={handleSyncFromWord}
+                  disabled={busy}
+                >
+                  Đọc từ Word
+                </button>
+                <button
+                  type="button"
+                  className="tpBtn tpBtnSecondary"
+                  onClick={() => setActiveTaskpaneTab("templates")}
+                >
+                  Đổi biểu mẫu
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTaskpaneTab === "check" && (
+        <CheckPanel
+          subTab={checkSubTab}
+          onSubTabChange={setCheckSubTab}
+          busy={busy}
+          issues={issues}
+          evaluationSummary={evaluationSummary}
+          templates={allTemplates}
+          onCheckFormat={() => { void handleCheck(); }}
+          onLocateIssue={handleLocateIssue}
+          onFixIssue={handleFix}
+          onFixAllSafe={handleFixAllSafeIssues}
+          on1ClickStandardize={handle1ClickStandardize}
+          onRollback={handleRollbackLastAction}
+          onApplyConversion={async (targetTemplate, fieldValues) => {
+            await handleInsertTemplateBlank(targetTemplate);
+            const schema = getTemplateFormSchema(targetTemplate);
+            if (schema) {
+              await applyTemplateFormToWord(schema, fieldValues, targetTemplate.organization);
+            } else {
+              const items = Object.entries(fieldValues)
+                .filter(([, value]) => Boolean(value?.trim()))
+                .map(([tag, value]) => ({ tag, value }));
+              if (items.length > 0) await setMultipleContentControlTexts(items);
+            }
+          }}
+          onNotify={setStatus}
+        />
+      )}
+
+      {activeTaskpaneTab === "settings" && (
+        <SettingsPanel
+          ruleProfileId={ruleProfileId}
+          onRuleProfileChange={setRuleProfileId}
+          documentSettings={documentSettings}
+          aiProvider={aiProvider}
+          aiModel={aiModel}
+          aiApiKey={aiApiKey}
+          onOpenAiSettings={() => {
+            void openOfficeDialog("settings_modal");
+          }}
+          onOpenDocSettings={() => {
+            void openOfficeDialog("settings");
+          }}
+          onOpenWebApp={(url) => {
+            if (typeof Office !== "undefined" && typeof (Office.context?.ui as any)?.openBrowserWindow === "function") {
+              (Office.context.ui as any).openBrowserWindow(url);
+            } else {
+              window.open(url, "_blank", "noopener,noreferrer");
+            }
+          }}
+          onExportDocx={() => {
+            void handleExportTemplate();
+          }}
+          onNotify={setStatus}
+          busy={busy}
+        />
+      )}
+
+      {activeTaskpaneTab === "ai" && (
       <AiTaskpaneView
         documentSettings={documentSettings}
         activeTemplate={activeFormTemplate}
@@ -2171,6 +2366,7 @@ export default function App() {
         hasSelection={Boolean(selection.trim())}
         selectionWordCount={selection.trim() ? selection.trim().split(/\s+/).length : 0}
       />
+      )}
 
       <TemplateFormModal
         isOpen={Boolean(activeFormTemplate && activeFormSchema)}

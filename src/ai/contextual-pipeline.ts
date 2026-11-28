@@ -19,6 +19,50 @@ export interface ContextualPromptOptions {
   ruleProfileName?: string;
 }
 
+export type ContextualSelectionActionId =
+  | "rewrite"
+  | "fix_expression"
+  | "admin_tone"
+  | "shorten"
+  | "expand"
+  | "summarize"
+  | "to_table"
+  | "to_list"
+  | "check_logic"
+  | "translate"
+  | "standardize_terms";
+
+export const CONTEXTUAL_SELECTION_ACTIONS: Array<{
+  id: ContextualSelectionActionId;
+  label: string;
+  instruction: string;
+}> = [
+  { id: "rewrite", label: "Viết lại đoạn văn", instruction: "Viết lại đoạn văn mạch lạc, chuẩn mực nhưng giữ nguyên ý chính và số liệu." },
+  { id: "fix_expression", label: "Sửa lỗi diễn đạt", instruction: "Sửa lỗi câu chữ, lặp từ, diễn đạt lủng củng hoặc sai ngữ pháp tiếng Việt." },
+  { id: "admin_tone", label: "Chuẩn hóa văn phong hành chính", instruction: "Chuyển đoạn văn sang văn phong hành chính công vụ chuẩn Nghị định 30/2020/NĐ-CP." },
+  { id: "shorten", label: "Rút gọn", instruction: "Rút gọn cô đọng, bỏ từ thừa nhưng giữ nguyên mọi dữ kiện quan trọng." },
+  { id: "expand", label: "Mở rộng", instruction: "Mở rộng, làm rõ lập luận và chi tiết hành chính mà không bịa thêm số liệu." },
+  { id: "summarize", label: "Tóm tắt", instruction: "Tóm tắt các ý cốt lõi của đoạn văn thành 2-4 câu ngắn gọn." },
+  { id: "to_table", label: "Chuyển thành bảng", instruction: "Tổ chức lại thông tin trong đoạn văn thành cấu trúc bảng rõ ràng (cột/dòng phân tách bằng tab hoặc gạch đứng)." },
+  { id: "to_list", label: "Chuyển thành danh sách", instruction: "Chuyển đoạn văn thành danh sách gạch đầu dòng/đánh số mạch lạc." },
+  { id: "check_logic", label: "Kiểm tra lập luận", instruction: "Rà soát tính logic, mâu thuẫn hoặc điểm thiếu căn cứ trong đoạn văn và đề xuất cách sửa." },
+  { id: "translate", label: "Dịch thuật", instruction: "Dịch chuẩn xác ngữ cảnh hành chính/kỹ thuật (Việt <-> Anh)." },
+  { id: "standardize_terms", label: "Chuẩn hóa thuật ngữ", instruction: "Chuẩn hóa thuật ngữ hành chính, tên cơ quan và ký hiệu theo quy định hiện hành." },
+];
+
+export function buildContextualSelectionPrompt(
+  actionId: ContextualSelectionActionId,
+  selectedText: string,
+): string {
+  const action = CONTEXTUAL_SELECTION_ACTIONS.find((item) => item.id === actionId) ?? CONTEXTUAL_SELECTION_ACTIONS[0];
+  return [
+    ADMINISTRATIVE_AI_RULES,
+    `Thao tác yêu cầu: ${action.label}. ${action.instruction}`,
+    "Chỉ xử lý đoạn văn bản được chọn dưới đây, không sửa hoặc viết lại toàn bộ tài liệu.",
+    `Đoạn văn bản được chọn:\n${selectedText.trim()}`,
+  ].join("\n\n");
+}
+
 const CATEGORY_PRIORITY: Record<KnowledgeCategory, number> = {
   mandatory: 4,
   guideline: 3,

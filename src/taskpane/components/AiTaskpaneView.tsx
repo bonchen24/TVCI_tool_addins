@@ -208,7 +208,16 @@ export function AiTaskpaneView({
       : "Chèn vào Word";
 
   return (
-    <main className="aiTaskpaneContainer" role="main" aria-label="TVCI AI Chat">
+    <section
+      className="aiTaskpaneView"
+      aria-label="TVCI AI Chat"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          setHistoryOpen(false);
+          setQuickActionsOpen(false);
+        }
+      }}
+    >
       <header className="aiTaskpaneHeader" style={{ position: "relative" }}>
         <div className="aiBrandRow">
           <div className="aiBrandName">
@@ -218,17 +227,16 @@ export function AiTaskpaneView({
             {onOpenSmartDraft && (
               <button
                 type="button"
-                className="aiHeaderBtn"
+                className="aiHeaderBtn accent"
                 onClick={onOpenSmartDraft}
                 title="Soạn thảo AI theo mẫu chuẩn"
                 aria-label="Soạn thảo AI theo mẫu"
-                style={{ fontWeight: 600, color: "#0d4f8b", background: "#f0fdf4", borderColor: "#86efac" }}
               >
-                ✨ Soạn theo mẫu
+                Soạn theo mẫu
               </button>
             )}
             <button type="button" className="aiHeaderBtn" onClick={onNewConversation} title="Mở chat mới">
-              ＋ Chat mới
+              ＋ Mới
             </button>
             <button type="button" className="aiHeaderBtn" onClick={onOpenAiSettings} title="Cài đặt AI & API Key" aria-label="Cài đặt AI">
               ⚙
@@ -363,32 +371,29 @@ export function AiTaskpaneView({
           </div>
         </section>
         {applyPlan && (
-          <section
-            aria-label="Xem trước kế hoạch áp dụng"
-            style={{ margin: "6px 8px", padding: "8px", border: "1px solid #bfdbfe", borderRadius: "6px", background: "#f8fbff" }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-              <strong style={{ color: "#1e40af" }}>Xem trước áp dụng</strong>
-              <span style={{ fontSize: "11px", color: "#475569" }}>
+          <section className="aiApplyPlanCard" aria-label="Xem trước kế hoạch áp dụng">
+            <div className="aiApplyPlanHead">
+              <strong>Xem trước áp dụng</strong>
+              <span>
                 {applyPlan.items.filter((item) => item.status === "update").length} trường sẽ cập nhật
               </span>
             </div>
-            <div style={{ marginTop: "6px", display: "grid", gap: "4px" }}>
+            <div className="aiApplyPlanList">
               {applyPlan.items.filter((item) => item.status === "update").map((item) => (
-                <div key={item.tag} style={{ fontSize: "11px", lineHeight: 1.35 }}>
+                <div key={item.tag} className="aiApplyPlanItem">
                   <strong>{item.label}:</strong> {item.action === "APPEND" ? "ghi nối" : item.action === "REPLACE" ? "thay nội dung" : "điền mới"}
-                  <div style={{ color: "#334155", whiteSpace: "pre-wrap", maxHeight: "48px", overflow: "hidden" }}>{String(item.after ?? "")}</div>
+                  <div className="aiApplyPlanPreview">{String(item.after ?? "")}</div>
                 </div>
               ))}
               {applyPlan.items.filter((item) => item.status === "skip").length > 0 && (
-                <div style={{ marginTop: "3px", color: "#64748b", fontSize: "10px" }}>
+                <div className="aiApplyPlanSkipped">
                   Bỏ qua: {applyPlan.items.filter((item) => item.status === "skip").map((item) => `${item.label} — ${item.reason || "không thay đổi"}`).join("; ")}
                 </div>
               )}
             </div>
-            <div style={{ display: "flex", gap: "6px", alignItems: "center", marginTop: "8px", flexWrap: "wrap" }}>
-              <label style={{ fontSize: "11px", color: "#475569" }}>
-                Cách áp dụng:{" "}
+            <div className="aiApplyPlanActions">
+              <label className="aiApplyPlanMode">
+                Cách áp dụng:
                 <select
                   value={applyPlan.action}
                   onChange={(event) => onApplyPlanActionChange?.(event.target.value as TemplateApplyAction)}
@@ -483,7 +488,7 @@ export function AiTaskpaneView({
             onChange={(event) => void handleAttachmentChange(event)}
             style={{ display: "none" }}
           />
-          <button type="button" className="aiComposerAttachBtn" onClick={() => fileInputRef.current?.click()} disabled={attachmentBusy} title="Đính kèm tài liệu">＋</button>
+          <button type="button" className="aiComposerAttachBtn" onClick={() => fileInputRef.current?.click()} disabled={attachmentBusy} title="Đính kèm tài liệu" aria-label="Đính kèm tài liệu">＋</button>
           <textarea
             className="aiChatTextarea"
             value={composerText}
@@ -498,11 +503,11 @@ export function AiTaskpaneView({
             rows={1}
             aria-label="Nhập yêu cầu cho TVCI AI"
           />
-          <button type="button" className="aiComposerSendBtn" onClick={() => void handleSend()} disabled={busy || attachmentBusy || (!composerText.trim() && !attachment)} title="Gửi yêu cầu">
+          <button type="button" className="aiComposerSendBtn" onClick={() => void handleSend()} disabled={busy || attachmentBusy || (!composerText.trim() && !attachment)} title="Gửi yêu cầu" aria-label="Gửi yêu cầu">
             {busy ? "…" : "➤"}
           </button>
         </div>
       </footer>
-    </main>
+    </section>
   );
 }

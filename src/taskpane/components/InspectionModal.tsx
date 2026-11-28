@@ -126,7 +126,7 @@ export function InspectionModal({
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 6, padding: "8px 12px", marginBottom: 12 }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
                 <div>
-                  <span style={{ fontSize: 16, fontWeight: 700, color: "#0d4f8b" }}>{passCount} / {totalCount}</span>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: "#0f3f67" }}>{passCount} / {totalCount}</span>
                   <span style={{ fontSize: 11, color: "#64748b", marginLeft: 4 }}>đạt</span>
                 </div>
                 {failCount > 0 && <div style={{ color: "#dc2626", fontWeight: 700, fontSize: 12 }}>{failCount} lỗi cần sửa</div>}
@@ -209,7 +209,7 @@ export function InspectionModal({
                                     Đi tới
                                   </button>
                                   {canFix && (
-                                    <button type="button" className="btn btn-primary" style={{ minHeight: 26, fontSize: 10.5, padding: "0 8px", background: "#0d4f8b" }} onClick={() => onFixIssue(issue)} disabled={busy}>
+                                    <button type="button" className="btn btn-primary" style={{ minHeight: 26, fontSize: 10.5, padding: "0 8px", background: "#0f3f67" }} onClick={() => onFixIssue(issue)} disabled={busy}>
                                       Sửa
                                     </button>
                                   )}
@@ -238,7 +238,7 @@ export function InspectionModal({
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 16px", borderTop: "1px solid #e2e8f0", background: "#f8fafc" }}>
         <button type="button" className="btn btn-outline" style={{ minHeight: 32, fontSize: 11.5, padding: "0 14px" }} onClick={() => void onCheck()} disabled={busy}>
-          {busy ? "Đang quét..." : "🔄 Quét lại"}
+          {busy ? "Đang quét..." : "Quét lại"}
         </button>
 
         <div style={{ display: "flex", flex: "1 1 280px", flexWrap: "wrap", justifyContent: "flex-end", gap: 8, minWidth: 0 }}>
@@ -253,8 +253,8 @@ export function InspectionModal({
             </button>
           )}
           {safeIssuesCount > 0 && (
-            <button type="button" className="btn btn-primary" style={{ minHeight: 32, fontSize: 11.5, padding: "0 16px", background: "#0d4f8b" }} onClick={onFixAllSafe} disabled={busy}>
-              ⚡ Sửa tất cả {safeIssuesCount} lỗi an toàn
+            <button type="button" className="btn btn-primary" style={{ minHeight: 32, fontSize: 11.5, padding: "0 16px", background: "#0f3f67" }} onClick={onFixAllSafe} disabled={busy}>
+              Sửa tất cả {safeIssuesCount} lỗi an toàn
             </button>
           )}
           <button type="button" className="btn btn-outline" style={{ minHeight: 32, fontSize: 11.5, padding: "0 14px" }} onClick={onClose}>

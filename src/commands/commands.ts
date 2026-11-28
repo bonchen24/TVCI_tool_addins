@@ -551,7 +551,113 @@ g.insertTemplateGiamDinh = (event: CommandEvent) => runCommand(event, async () =
   });
 }, "Không thể mở mẫu Giám định");
 
+const TASKPANE_COMMAND_KEY = "tvci_taskpane_command";
+const WEBAPP_URL_KEY = "tvci_webapp_url";
+const DEFAULT_WEBAPP_URL = "http://localhost:1350";
+
+type TaskpaneTabTarget = "templates" | "info" | "ai" | "check" | "settings";
+
+async function dispatchTaskpaneCommand(
+  tab: TaskpaneTabTarget,
+  payload?: Record<string, unknown>,
+  fallbackDialog?: Parameters<typeof openOfficeDialog>[0],
+): Promise<void> {
+  try {
+    localStorage.setItem(TASKPANE_COMMAND_KEY, JSON.stringify({ tab, ...payload, ts: Date.now() }));
+  } catch {}
+  try {
+    const addin = typeof Office !== "undefined" ? (Office as any).addin : undefined;
+    if (addin && typeof addin.showAsTaskpane === "function") {
+      await addin.showAsTaskpane();
+      return;
+    }
+  } catch {}
+  if (fallbackDialog) {
+    await openOfficeDialog(fallbackDialog);
+  }
+}
+
+g.openTaskpaneTemplates = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("templates", { action: "browse" }, "template"), "Không thể mở mục Biểu mẫu", "openTaskpaneTemplates");
+
+g.openTaskpaneAiDraft = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("ai", { mode: "draft" }, "smart_draft"), "Không thể mở Trợ lý AI", "openTaskpaneAiDraft");
+
+g.openTaskpaneInfo = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("info", { action: "edit" }, "template-form"), "Không thể mở Thông tin văn bản", "openTaskpaneInfo");
+
+g.refineRewriteCmd = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("ai", { mode: "contextual", contextualAction: "rewrite" }), "Không thể chạy Viết lại nội dung", "refineRewriteCmd");
+
+g.refineToneCmd = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("ai", { mode: "contextual", contextualAction: "admin_tone" }), "Không thể chạy Điều chỉnh văn phong", "refineToneCmd");
+
+g.refineShortenCmd = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("ai", { mode: "contextual", contextualAction: "shorten" }), "Không thể chạy Rút gọn nội dung", "refineShortenCmd");
+
+g.refineExpandCmd = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("ai", { mode: "contextual", contextualAction: "expand" }), "Không thể chạy Mở rộng nội dung", "refineExpandCmd");
+
+g.refineTermsCmd = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("ai", { mode: "contextual", contextualAction: "standardize_terms" }), "Không thể chạy Chuẩn hóa thuật ngữ", "refineTermsCmd");
+
+g.openTaskpaneSpellcheck = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("check", { subTab: "spelling", autoRun: true }, "inspect"), "Không thể mở Kiểm tra chính tả", "openTaskpaneSpellcheck");
+
+g.openTaskpaneFormatCheck = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("check", { subTab: "format", autoRun: true }, "inspect"), "Không thể mở Kiểm tra thể thức", "openTaskpaneFormatCheck");
+
+g.openTaskpaneContentCheck = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("check", { subTab: "content", autoRun: true }, "inspect"), "Không thể mở Kiểm tra nội dung", "openTaskpaneContentCheck");
+
+g.saveDocumentToSystemCmd = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("settings", { action: "save_to_system" }), "Không thể mở lưu văn bản", "saveDocumentToSystemCmd");
+
+g.openWebAppCmd = (event: CommandEvent) =>
+  runCommand(event, async () => {
+    let url = DEFAULT_WEBAPP_URL;
+    try {
+      const saved = localStorage.getItem(WEBAPP_URL_KEY)?.trim();
+      if (saved && /^https?:\/\//i.test(saved)) url = saved;
+    } catch {}
+    if (typeof Office !== "undefined" && typeof (Office.context?.ui as any)?.openBrowserWindow === "function") {
+      (Office.context.ui as any).openBrowserWindow(url);
+      return;
+    }
+    if (typeof window !== "undefined" && typeof window.open === "function") {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  }, "Không thể mở Web App", "openWebAppCmd");
+
+g.openTaskpaneSettings = (event: CommandEvent) =>
+  runCommand(event, () => dispatchTaskpaneCommand("settings", { action: "open" }, "settings_modal"), "Không thể mở Thiết lập", "openTaskpaneSettings");
+
+g.createGiayDeNghi = (event: CommandEvent) => runCommand(event, async () => {
+  const context = await resolveCommandContext();
+  const settings = context.settings || PRESET_PRESETS.TVCI;
+  await createDocumentSkeleton("cong_van", {
+    ...settings,
+    docType: "Giấy đề nghị",
+    docTitle: "GIẤY ĐỀ NGHỊ",
+  });
+}, "Không thể tạo Giấy đề nghị", "createGiayDeNghi");
+
 const functionMap: Record<string, (event: CommandEvent) => Promise<void> | void> = {
+  openTaskpaneTemplates: g.openTaskpaneTemplates,
+  openTaskpaneAiDraft: g.openTaskpaneAiDraft,
+  openTaskpaneInfo: g.openTaskpaneInfo,
+  refineRewriteCmd: g.refineRewriteCmd,
+  refineToneCmd: g.refineToneCmd,
+  refineShortenCmd: g.refineShortenCmd,
+  refineExpandCmd: g.refineExpandCmd,
+  refineTermsCmd: g.refineTermsCmd,
+  openTaskpaneSpellcheck: g.openTaskpaneSpellcheck,
+  openTaskpaneFormatCheck: g.openTaskpaneFormatCheck,
+  openTaskpaneContentCheck: g.openTaskpaneContentCheck,
+  saveDocumentToSystemCmd: g.saveDocumentToSystemCmd,
+  openWebAppCmd: g.openWebAppCmd,
+  openTaskpaneSettings: g.openTaskpaneSettings,
+  createGiayDeNghi: g.createGiayDeNghi,
   openSmartDraftingDialog: g.openSmartDraftingDialog,
   openDocumentSettingsDialog: g.openDocumentSettingsDialog,
   openInspectorDialog: g.openInspectorDialog,

@@ -10,7 +10,7 @@
     window.callRepair = function(restart) {
       var statusEl = document.getElementById('repair-status');
       if (statusEl) {
-        statusEl.innerHTML = '<span style="color:#0078d4;font-weight:600;">⏳ Đang gửi lệnh sửa lỗi... ' +
+        statusEl.innerHTML = '<span style="color:#0f3f67;font-weight:600;">⏳ Đang gửi lệnh sửa lỗi... ' +
           (restart ? 'Word sẽ đóng và tự mở lại sau 2 giây!' : 'Đang thiết lập Registry...') + '</span>';
       }
 
@@ -52,7 +52,7 @@
             '<div id="repair-status" style="margin-bottom:12px;min-height:20px;"></div>' +
             '<div style="margin-bottom:10px;">' +
             '  <button type="button" onclick="window.callRepair(true)" style="background:#107c41;color:#fff;border:none;padding:9px 15px;border-radius:4px;font-size:13px;font-weight:600;cursor:pointer;margin-right:8px;margin-bottom:8px;">🔄 Tự Động Sửa & Khởi Động Lại Word</button>' +
-            '  <button type="button" onclick="window.callRepair(false)" style="background:#0078d4;color:#fff;border:none;padding:9px 15px;border-radius:4px;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:8px;">🛠 Chỉ Kích Hoạt WebView2</button>' +
+            '  <button type="button" onclick="window.callRepair(false)" style="background:#0f3f67;color:#fff;border:none;padding:9px 15px;border-radius:4px;font-size:13px;font-weight:600;cursor:pointer;margin-bottom:8px;">🛠 Chỉ Kích Hoạt WebView2</button>' +
             '</div>' +
             '<div style="font-size:11px;color:#666;border-top:1px solid #d2e3f8;padding-top:8px;">' +
             '  Hoặc chạy công cụ sửa lỗi thủ công:<br>' +
@@ -69,12 +69,12 @@
   </script>
   <script src="/assets/office-js/office.js"></script>
 </head>
-<body style="margin: 0; padding: 0; background: #faf9f8;">
+<body style="margin: 0; padding: 0; background: #f8fafc;">
   <div id="root">
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 40px 20px; text-align: center; color: #323130;">
-      <div style="width: 40px; height: 40px; margin: 0 auto 16px; border: 3px solid #e1dfdd; border-top-color: #0078d4; border-radius: 50%; animation: tvci-spin 1s linear infinite;"></div>
-      <div style="font-size: 16px; font-weight: 600; margin-bottom: 6px; color: #0078d4;">TVCI Word Tools</div>
-      <div style="font-size: 13px; color: #605e5c;" id="loading-status">Đang khởi tạo Add-in...</div>
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; padding: 40px 20px; text-align: center; color: #1e293b;">
+      <div style="width: 36px; height: 36px; margin: 0 auto 14px; border: 3px solid #e2e8f0; border-top-color: #0f3f67; border-radius: 50%; animation: tvci-spin 0.9s linear infinite;"></div>
+      <div style="font-size: 15px; font-weight: 700; margin-bottom: 6px; color: #0f3f67;">TVCI Word Tools</div>
+      <div style="font-size: 12.5px; color: #475569;" id="loading-status">Đang khởi tạo Add-in...</div>
     </div>
     <style>
       @keyframes tvci-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
