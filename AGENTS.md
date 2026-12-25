@@ -1,4 +1,4 @@
-﻿# Project Guidelines & Superpowers Protocol
+# Project Guidelines & Superpowers Protocol
 
 This project (`TVCI_word_addins`) uses the **Superpowers Engineering Discipline**. Any AI assistant operating in this codebase MUST follow these workflows and guidelines.
 
@@ -157,3 +157,46 @@ Always run these before declaring work complete:
 2. **Truy cập Khách ngay lập tức (Zero-Login Guest Mode)**: Trang chủ `/` phải cho phép người dùng sử dụng ngay không cần đăng nhập (chọn biểu mẫu, AI soạn thảo, biên tập A4, lưu bản nháp cục bộ trên trình duyệt, xóa dữ liệu cục bộ, xuất DOCX). Chỉ `/account` và `/admin` yêu cầu đăng nhập tài khoản đã xác thực.
 3. **Bộ nhớ cá nhân 6 nhóm do ứng dụng quản lý**: Dữ liệu của tài khoản đăng ký được tổ chức theo 6 nhóm (`Hồ sơ cá nhân`, `Phong cách viết`, `Thư viện văn bản cá nhân`, `Tri thức cá nhân`, `Lịch sử soạn thảo`, `Thiết lập cá nhân`), lưu trên PostgreSQL (hoặc SQLite fallback), cô lập tuyệt đối theo `user_id` (`401`/`403`/`404`) và luôn cho phép sao lưu/khôi phục JSON (`tvci-personal-memory-backup-v1`).
 4. **DOCX là đầu ra chính, AI là tùy chọn**: Mọi luồng lưu trữ/đồng bộ phải bảo toàn khả năng xuất DOCX chuẩn A4/NĐ30; AI phải hoạt động bình thường cả khi người dùng tắt hoặc chưa có bộ nhớ cá nhân, và ngữ cảnh bộ nhớ cá nhân chỉ nạp có chọn lọc (bounded, opt-in) mà không ghi đè chỉ dẫn trực tiếp hoặc thể thức văn bản.
+
+
+---
+
+<!-- SHARED-AGENT-SKILLS:START -->
+## HỆ THỐNG 19 KỸ NĂNG DÙNG CHUNG (`E:\coding\agent-skills\skills`)
+
+Dự án áp dụng thống nhất bộ **19 Shared Agent Skills** tại `E:\coding\agent-skills\skills` cho **ORCA (`codex`, `agy`, `claude`)**, Codex CLI, Antigravity Desktop / AGY CLI và Claude Code (đồng bộ tự động qua NTFS Junctions tới `~/.codex/skills/`, `%APPDATA%\orca\codex-accounts\*\home\skills\`, `~/.claude/skills/`, `~/.agents/skills/` và mirror thư mục thật tới `~/.gemini/config/plugins/agent-skills/`).
+- **Thứ bậc ưu tiên SSOT**: `User Global Rules` > `Project design.md` > `Project AGENTS.md` > `Shared Agent Skills` > `Obsidian Vault`. Kỹ năng dùng chung không bao giờ ghi đè quy tắc nghiệp vụ riêng trong `design.md` của dự án.
+- **Cổng Bắt Buộc Thực Thi Skill (Hard Skill Gate)**: Không nạp toàn bộ 19 file `SKILL.md` cùng lúc. Trước khi sửa code, sửa bug, chạy test, review hay tích hợp nhánh, Agent **bắt buộc dùng tool đọc trực tiếp 1–3 `SKILL.md` liên quan** theo bảng dưới đây (chỉ miễn cho câu hỏi thuần túy hoặc sửa typo 1 dòng Class A) và kết thúc báo cáo bằng dòng `Skills đã kích hoạt: <danh sách skill đã đọc & áp dụng>` (hoặc `none — <lý do>`):
+
+| Kỹ Năng (`skills/<name>/SKILL.md`) | Ngữ Cảnh Bắt Buộc Kích Hoạt | Quy Tắc Thực Thi Cốt Lõi |
+| :--- | :--- | :--- |
+| `graphify` | Tìm hiểu kiến trúc, luồng dữ liệu, tìm code sẵn có | Khi có `graphify-out/graph.json`, chạy `graphify query / explain / path` trước khi grep rộng hoặc viết mới; `graphify update .` sau thay đổi lớn |
+| `ponytail` | Viết code mới, thêm hàm/component/API, refactor | 6 bậc YAGNI (Xóa bỏ > Tái sử dụng qua Graphify > Stdlib > CSS/DB native > Dep có sẵn > Code tối thiểu), gắn `// ponytail: [trần -> hướng nâng cấp]` |
+| `impeccable` | Thiết kế mới, redesign, audit/polish UI/UX chuyên sâu | Chuẩn hóa layout, hierarchy, typography, bảng màu, motion, a11y theo `design.md` |
+| `gemini-frontend-design` | Thiết kế/redesign Web & Web App (đặc biệt trên Gemini 4) | Định hướng thị giác sắc nét, khử màu/bố cục sáo rỗng, kỷ luật <= 2 font + `tabular-nums`, tương phản WCAG AA |
+| `deep-research` | Nghiên cứu sâu đa góc độ, khảo sát tiêu chuẩn/tài liệu | Điều phối 3–5 subagent song song (trần 8–12 bước/worker), đối chiếu primary sources, tổng hợp báo cáo có trích dẫn |
+| `archify` | **Thuần On-Demand** (chỉ khi gọi `/archify` hoặc nêu tên) | Tạo sơ đồ kiến trúc/luồng/ERD/Story Mode ra HTML offline độc lập; cấm tự chạy sau khi sửa code |
+| `ui-ux-review` | Thêm/sửa form, bảng, modal, tìm kiếm, bộ lọc | Đối soát tokens `design.md`, tìm kiếm tiếng Việt không dấu, responsive mobile/desktop, chống lag/re-render |
+| `root-cause-debug` | Sửa lỗi (bugfix), lỗi 4xx/5xx, sai lệch dữ liệu | Tái hiện lỗi, truy nguyên 4 tầng UI → API → Nghiệp vụ → DB trước khi sửa; cấm đoán mò hoặc try-catch rỗng |
+| `cross-module-impact` | Sửa hàm/API/schema/store dùng chung liên module | Đánh giá blast radius; bảo vệ các luồng nghiệp vụ phụ thuộc (như PYC, BMGN, Lịch thử nghiệm, KQTN) |
+| `database-safety-guard` | Thao tác ghi/sửa/xóa PostgreSQL, Prisma, IndexedDB | Giao dịch nguyên tử, chống race condition, chặn SQL phá hủy (`DROP`, `TRUNCATE`), cấm tự reset DB |
+| `sync-conflict` | Đồng bộ offline-first, lỗi HTTP 409/404, outbox | Optimistic locking, CAS, kiểm tra revision, epoch fencing, bảo toàn bản nháp cục bộ |
+| `regression-test` | Sau khi sửa bug hoặc thay đổi nghiệp vụ/RBAC | Viết/chạy test tái hiện lỗi, quét biên liên module, kiểm tra phân quyền và stale state |
+| `independent-code-review` | Thay đổi phức tạp/rủi ro trung bình–cao trước merge | Review độc lập logic, side-effects, regression kèm bằng chứng test; không duyệt chỉ dựa trên build pass |
+| `behavior-validator` | Nghiệm thu tính năng người dùng, form lưu/tải | Anti-cheat probe: Lưu → Reload (F5) → Đối soát DB thực tế; phát hiện lỗi báo thành công giả |
+| `shared-branch-sync` | Hoàn thành task trên nhánh riêng / worktree | Chạy test, chiếm Integration Lock (`git-branch-sync.ps1`), merge sạch sẽ về nhánh `main` duy nhất |
+| `obsidian-knowledge` | Tra cứu quyết định cũ (Class B/C/D) & ghi bài học | Tìm trích đoạn gọn trong Vault Obsidian; chỉ ghi quyết định/Root Cause đã xác minh sau khi hoàn tất |
+| `knowledge-sync` | Cập nhật Rules, Skills hoặc cấu hình đa Agent | Giữ đồng bộ Junctions qua `sync-skills.ps1` & `sync-projects.ps1`, chống nhân bản bản sao cục bộ |
+| `agent-handoff` | Bàn giao công việc giữa Codex, Antigravity, Orca | Đóng gói Task Context Package (Mục tiêu, quyết định đã chốt, commit/file đã sửa, việc tiếp theo) |
+| `production-readiness` | Khi được phê duyệt đích danh build/deploy prod | Kiểm tra sạch nhánh `main`, lint, typecheck, test suite, bảo toàn Docker volume & PostgreSQL |
+
+- **Quy trình thực thi chuẩn**:
+  1. *Trước khi code*: Đọc `AGENTS.md` & mục liên quan `design.md` → Tra `graphify` tìm code sẵn có → Áp dụng `ponytail` / `cross-module-impact` / `database-safety-guard` / `impeccable` tùy tác vụ.
+  2. *Sau khi code*: Chạy `regression-test` → `ui-ux-review` / `independent-code-review` / `behavior-validator` khi cần → Tích hợp về `main` qua `shared-branch-sync` → Cập nhật `graphify update .` (nếu đổi cấu trúc lớn).
+- **Kỷ luật thi công chống lặp & ngân sách hội thoại (bắt buộc mọi agent/model)**:
+  1. *Đọc tối thiểu, có mục tiêu*: Dùng `rg -n "<symbol>"` hoặc `graphify query`/`graphify explain` (chạy từ repo root khi có `graphify-out/graph.json`) để khoanh đúng file/dòng; chỉ đọc dải dòng cần thiết. Không đọc lại cùng file/đoạn quá 2 lần trong một task; cấm đọc `transcript.jsonl` hoặc `steps/*/output.txt` của chính phiên.
+  2. *Ngân sách khảo sát & bắt tay sửa sớm*: Tối đa ~20–25 lượt đọc/lệnh khảo sát trước khi chốt plan ngắn (file + dòng + test) và thực hiện sửa đổi đầu tiên; nếu chưa đủ căn cứ thì báo rõ điểm thiếu thay vì đọc lặp vô hạn. Sau compaction chỉ dựa vào checkpoint + đọc đúng vùng cần, không nạp lại đồng loạt docs/skills.
+  3. *Skill Gate có thực thi*: Trước khi viết/sửa code hoặc refactor, bắt buộc đọc trực tiếp `ponytail/SKILL.md` (và `graphify/SKILL.md` khi điều hướng code); chọn đúng 1–3 `SKILL.md` sát ngữ cảnh, không nạp cả loạt; kết thúc báo cáo phải ghi `Skills đã kích hoạt: <danh sách>` (hoặc `none — <lý do>`).
+  4. *Chờ tác vụ nền không lạc đề*: Khi build/test/deploy chạy nền, chỉ theo dõi `manage_task status` hoặc chờ thông báo rồi làm đúng bước kế tiếp; không mở nhánh điều tra lịch sử migration/docs cũ, không tự tạo file báo cáo rời rạc trái `docs/DOCUMENTATION_RULES.md` (tổng kết trong hội thoại).
+  5. *Đồ thị & phát hành*: Chạy `graphify update .` sau thay đổi code đáng kể (không commit `graphify-out/`). Khi deploy Docker có cấu hình `APP_VERSION/BUILD_ID/GIT_REVISION` mặc định `unknown` trong compose, phải truyền đủ các biến này cho cả build args lẫn môi trường `docker-compose up` và kiểm chứng qua `/api/health`; không chạy `prisma migrate deploy`/`db push` trên production khi còn migration cũ pending — chỉ áp migration mới trong phạm vi sau khi xác minh ledger.
+<!-- SHARED-AGENT-SKILLS:END -->
